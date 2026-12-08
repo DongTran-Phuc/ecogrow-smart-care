@@ -10,5 +10,14 @@ desktop.ini
 .env.*
 *.log
 
+# Build artifacts
+*.exe
+*.o
+*.out
+firmware/build/
+
 # Netlify local link state
 .netlify/
+
+# Local-only handoff notes (do not push to GitHub)
+PROJECT_HANDOFF.md

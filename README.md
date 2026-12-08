@@ -3,22 +3,30 @@
 **EcoGrow Smart Care** là hệ thống IoT kết hợp **đo độ ẩm đất trực tiếp tại gốc cây** (ESP32 + 3 cảm biến độ ẩm đất + 3 van điện từ 12V) với **dự báo thời tiết thực tế (Open-Meteo API)** để tự chỉnh lượng nước, hẹn lịch tưới và điều khiển từ xa qua **MQTT**.
 
 - **Web Dashboard trực tuyến:** https://ecogrow-smart-care.netlify.app
-- **Tài liệu bàn giao & Danh sách linh kiện:** [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md)
+- **Quy trình làm việc & Chuẩn code MISRA-C:** [docs/development_workflow.md](docs/development_workflow.md)
+- **Kiến trúc & Bản đồ MQTT:** [docs/architecture.md](docs/architecture.md)
 
 ## Cấu trúc dự án
 
 ```text
 ecogrow-smart-care/
-├── dashboard/                  # Giao diện Web Dashboard (HTML/CSS/JS thuần, Light & Dark Mode)
+├── dashboard/                      # Giao diện Web Dashboard (HTML/CSS/JS thuần, Light & Dark Mode)
 │   ├── index.html
 │   ├── styles.css
 │   └── app.js
-├── firmware/                   # Mã nguồn Arduino/C++ tinh gọn cho ESP32 (3 van + 3 cảm biến đất)
-│   └── esp32_firmware_sample.ino
-├── docs/                       # Tài liệu kiến trúc, sơ đồ chân GPIO & MQTT Topic
-│   └── architecture.md
-├── netlify.toml                # Cấu hình publish thư mục dashboard/ khi deploy lên Netlify
-├── PROJECT_HANDOFF.md          # Tóm tắt dự án, BOM linh kiện & ghi chú kỹ thuật
+├── firmware/                       # Firmware nhúng chuẩn MISRA-C:2012 & Ganssle Standard
+│   ├── include/
+│   │   ├── irrigation_config.h     # Hằng số cấu hình, sơ đồ chân GPIO, buffer cố định
+│   │   └── irrigation_ctrl.h       # Prototype & kiểu dữ liệu lõi điều khiển van
+│   ├── src/
+│   │   └── irrigation_ctrl.c       # Logic C99 thuần (chống tràn millis, kiểm tra biên/NULL)
+│   ├── test/
+│   │   └── test_irrigation_ctrl.c  # Unit test chạy bằng GCC trên máy tính
+│   └── esp32_firmware_sample.ino   # Sketch Arduino nạp cho ESP32
+├── docs/                           # Tài liệu kiến trúc & quy trình SCM
+│   ├── architecture.md
+│   └── development_workflow.md
+├── netlify.toml                    # Cấu hình publish thư mục dashboard/ khi deploy lên Netlify
 └── README.md
 ```
 
@@ -31,13 +39,17 @@ ecogrow-smart-care/
 - **Chế độ Sáng / Tối:** Nền trắng khung xanh lá thiên nhiên tươi mát (Light Mode) và nền đen rừng sâu viền xanh ngọc (Dark Mode).
 - **Mô phỏng ESP32 & Kết nối MQTT thật:** Thử nghiệm ngay trên trình duyệt bằng chế độ Mô phỏng, hoặc tắt mô phỏng để kết nối tới MQTT Broker (`wss://...`).
 
-## Phần cứng & Nạp code ESP32
+## Phần cứng, Kiểm thử Host (GCC) & Nạp ESP32
 
 - **Phần cứng cốt lõi:** ESP32 DevKit V1, Module Relay 4 kênh 5V, 3 Van điện từ 12V DC (NC), 3 Cảm biến độ ẩm đất điện dung (`GPIO 34, 35, 32`), nguồn 12V + hạ áp LM2596 (5V) + Diode 1N4007. *(Không cần gắn thêm cảm biến nhiệt độ hay cảm biến mưa ngoài trời nhờ đã lấy từ Open-Meteo.)*
-- **Cài đặt Firmware:** Nạp [firmware/esp32_firmware_sample.ino](firmware/esp32_firmware_sample.ino) bằng Arduino IDE (chỉ cần cài 2 thư viện `PubSubClient` và `ArduinoJson`).
-- **Đồng bộ MQTT:** Cấu hình cùng **MQTT Broker** và **Topic Prefix** (`ecogrow/esp32`) giữa ESP32 và mục **Kết nối ESP32 (MQTT)** trên web.
+- **Kiểm thử logic Firmware trên máy tính (GCC C99 nghiêm ngặt):**
+  ```powershell
+  gcc -std=c99 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -I firmware/include firmware/src/irrigation_ctrl.c firmware/test/test_irrigation_ctrl.c -o firmware/test_runner.exe
+  .\firmware\test_runner.exe
+  ```
+- **Nạp lên ESP32:** Mở [firmware/esp32_firmware_sample.ino](firmware/esp32_firmware_sample.ino) bằng Arduino IDE (cài 2 thư viện `PubSubClient` và `ArduinoJson`), cấu hình Wi-Fi & MQTT Broker khớp với tab **Kết nối ESP32 (MQTT)** trên web.
 
-## Chạy thử trên máy cá nhân
+## Chạy thử Web trên máy cá nhân
 
 ```powershell
 python -m http.server 8765 --directory dashboard
@@ -50,5 +62,3 @@ Sau đó mở trình duyệt tại `http://localhost:8765`.
 File `netlify.toml` đã cấu hình sẵn `publish = "dashboard"` — mọi thay đổi đẩy lên nhánh `main` sẽ tự động cập nhật trang web trực tuyến qua HTTPS và kết nối ESP32 qua `wss://` mà không cần web MQTT riêng.
 
 [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/DongTran-Phuc/ecogrow-smart-care)
-
-Xem thêm chi tiết tại [docs/architecture.md](docs/architecture.md) và [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md).
