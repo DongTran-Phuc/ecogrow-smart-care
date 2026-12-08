@@ -361,10 +361,8 @@ async function fetchWeather() {
       code: daily.weather_code[idx],
     }));
 
-    if (state.simMode) {
-      state.sensors.airTemp = state.weather.temp;
-      state.sensors.airHum = cur.relative_humidity_2m ?? state.sensors.airHum;
-    }
+    state.sensors.airTemp = state.weather.temp;
+    state.sensors.airHum = cur.relative_humidity_2m ?? state.sensors.airHum;
 
     saveState();
     renderWeather();

@@ -1,18 +1,21 @@
 /*
- * EcoGrow ESP32 — Firmware mẫu kết nối Web Tưới Cây Thông Minh qua MQTT
+ * EcoGrow Smart Care — Firmware ESP32 tinh gọn
+ * Cấu hình phần cứng cốt lõi:
+ *   - 3 Van điện từ 12V (qua Relay 5V)
+ *   - 3 Cảm biến độ ẩm đất điện dung (chân ADC1)
+ *   - Thời tiết (nhiệt độ, độ ẩm không khí, mưa) lấy tự động từ Open-Meteo trên Web Dashboard
+ *
  * Thư viện cần cài trong Arduino IDE:
  *   1. PubSubClient (by Nick O'Leary)
  *   2. ArduinoJson (by Benoit Blanchon, v6+)
- *   3. DHT sensor library (by Adafruit)
  *
- * Lưu ý: Web chạy HTTPS/WebSocket (port 8884), còn ESP32 kết nối TCP MQTT (port 1883)
+ * Lưu ý: Web trên Netlify dùng WSS (port 8884), còn ESP32 kết nối MQTT TCP (port 1883)
  * trên cùng một Broker (ví dụ broker.hivemq.com).
  */
 
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
-#include <DHT.h>
 
 // -------- CẤU HÌNH WI-FI & MQTT --------
 const char* WIFI_SSID     = "TEN_WIFI_NHA_BAN";
@@ -26,29 +29,37 @@ const char* TOPIC_PREFIX  = "ecogrow/esp32";
 #define RELAY_VALVE_2   27   // Vườn rau sạch
 #define RELAY_VALVE_3   14   // Cây cảnh & Giàn hoa
 
-#define SOIL_PIN_1      34   // Cảm biến độ ẩm đất Analog 1
-#define SOIL_PIN_2      35   // Cảm biến độ ẩm đất Analog 2
-#define SOIL_PIN_3      32   // Cảm biến độ ẩm đất Analog 3
-#define RAIN_SENSOR_PIN 33   // Cảm biến mưa (LOW = đang mưa)
-#define DHT_PIN         4
-#define DHT_TYPE        DHT22
+// Cảm biến độ ẩm đất (đều dùng nhóm chân ADC1 để không xung đột Wi-Fi)
+#define SOIL_PIN_1      34   // Cảm biến độ ẩm đất 1
+#define SOIL_PIN_2      35   // Cảm biến độ ẩm đất 2
+#define SOIL_PIN_3      32   // Cảm biến độ ẩm đất 3
 
-// Relay kích mức LOW (nếu relay của bạn kích HIGH thì đảo ngược lại)
+// Mốc hiệu chuẩn cảm biến độ ẩm đất (đo thực tế khô/nhúng nước rồi chỉnh lại cho chuẩn)
+const int SOIL_DRY_RAW = 3200; // Giá trị khi cảm biến khô hoàn toàn
+const int SOIL_WET_RAW = 1200; // Giá trị khi nhúng vào nước / đất bão hòa
+
+// Relay kích mức LOW (nếu module relay của bạn kích HIGH thì đảo ngược 2 dòng dưới)
 #define RELAY_ON        LOW
 #define RELAY_OFF       HIGH
 
 WiFiClient espClient;
 PubSubClient mqtt(espClient);
-DHT dht(DHT_PIN, DHT_TYPE);
 
 const int relayPins[3] = { RELAY_VALVE_1, RELAY_VALVE_2, RELAY_VALVE_3 };
+const int soilPins[3]  = { SOIL_PIN_1, SOIL_PIN_2, SOIL_PIN_3 };
 bool valveState[3] = { false, false, false };
 unsigned long valveStopMillis[3] = { 0, 0, 0 };
 unsigned long lastTelemetryMs = 0;
 
 int readSoilPercent(int pin) {
-  int raw = analogRead(pin); // 0..4095 (khô ~3200, ướt ~1200)
-  int pct = map(raw, 3200, 1200, 0, 100);
+  // Đọc trung bình 5 lần để giảm nhiễu ADC
+  long sum = 0;
+  for (int i = 0; i < 5; i++) {
+    sum += analogRead(pin);
+    delay(5);
+  }
+  int raw = sum / 5;
+  int pct = map(raw, SOIL_DRY_RAW, SOIL_WET_RAW, 0, 100);
   return constrain(pct, 0, 100);
 }
 
@@ -102,24 +113,15 @@ void ensureConnections() {
 }
 
 void publishSensors() {
-  StaticJsonDocument<256> doc;
-  float t = dht.readTemperature();
-  float h = dht.readHumidity();
-
-  doc["airTemp"]   = isnan(t) ? 28.0 : t;
-  doc["airHum"]    = isnan(h) ? 65.0 : h;
-  doc["isRaining"] = (digitalRead(RAIN_SENSOR_PIN) == LOW);
-  doc["tankLevel"] = 85; // Có thể thay bằng cảm biến siêu âm HC-SR04
-
+  StaticJsonDocument<192> doc;
   JsonArray soil = doc.createNestedArray("soil");
-  soil.add(readSoilPercent(SOIL_PIN_1));
-  soil.add(readSoilPercent(SOIL_PIN_2));
-  soil.add(readSoilPercent(SOIL_PIN_3));
+  for (int i = 0; i < 3; i++) {
+    soil.add(readSoilPercent(soilPins[i]));
+  }
 
-  char buf[256];
+  char buf[192];
   serializeJson(doc, buf);
-  String topic = String(TOPIC_PREFIX) + "/sensors";
-  mqtt.publish(topic.c_str(), buf);
+  mqtt.publish((String(TOPIC_PREFIX) + "/sensors").c_str(), buf);
 
   // Gửi trạng thái thiết bị
   StaticJsonDocument<128> st;
@@ -133,8 +135,6 @@ void publishSensors() {
 
 void setup() {
   Serial.begin(115200);
-  dht.begin();
-  pinMode(RAIN_SENSOR_PIN, INPUT);
   for (int i = 0; i < 3; i++) {
     pinMode(relayPins[i], OUTPUT);
     digitalWrite(relayPins[i], RELAY_OFF);
