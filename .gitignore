@@ -9,3 +9,6 @@ desktop.ini
 .env
 .env.*
 *.log
+
+# Netlify local link state
+.netlify/

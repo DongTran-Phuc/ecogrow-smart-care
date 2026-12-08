@@ -41,4 +41,6 @@ Sau đó mở trình duyệt tại `http://localhost:8765`.
 2. Cấu hình cùng **MQTT Broker** và **Topic Prefix** (`ecogrow/esp32`) giữa ESP32 và mục **Kết nối ESP32 (MQTT)** trên web.
 3. File `netlify.toml` đã cấu hình sẵn `publish = "dashboard"` — chỉ cần kết nối repo GitHub này với Netlify là trang web hoạt động trực tuyến qua HTTPS và điều khiển được ESP32 qua `wss://` mà không cần web MQTT riêng.
 
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/DongTran-Phuc/ecogrow-smart-care)
+
 Xem thêm chi tiết tại [docs/architecture.md](docs/architecture.md).
