@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoGrow ESP32 — Hệ thống Tưới Cây Thông Minh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar (Desktop) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo">
+          <i data-lucide="sprout"></i>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">EcoGrow</span>
+          <span class="brand-sub">ESP32 Smart Irrigation</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu" aria-label="Điều hướng chính">
+        <button class="nav-item active" data-view="overview">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Tổng quan</span>
+        </button>
+        <button class="nav-item" data-view="valves">
+          <i data-lucide="droplets"></i>
+          <span>Điều khiển van</span>
+          <span class="nav-badge" id="activeValvesBadge">0</span>
+        </button>
+        <button class="nav-item" data-view="schedules">
+          <i data-lucide="calendar-clock"></i>
+          <span>Lịch tưới</span>
+        </button>
+        <button class="nav-item" data-view="weather">
+          <i data-lucide="cloud-sun-rain"></i>
+          <span>Thời tiết &amp; Tự chỉnh</span>
+        </button>
+        <button class="nav-item" data-view="analytics">
+          <i data-lucide="bar-chart-3"></i>
+          <span>Biểu đồ &amp; Nhật ký</span>
+        </button>
+        <button class="nav-item" data-view="mqtt">
+          <i data-lucide="cpu"></i>
+          <span>Kết nối ESP32 (MQTT)</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="esp-card">
+          <div class="esp-card-header">
+            <span class="status-dot online" id="sidebarStatusDot"></span>
+            <span class="esp-title" id="sidebarStatusText">Mô phỏng ESP32</span>
+          </div>
+          <div class="esp-meta">
+            <span><i data-lucide="wifi"></i> <strong id="sidebarRssi">-58 dBm</strong></span>
+            <span><i data-lucide="clock"></i> <strong id="sidebarUptime">00:00:00</strong></span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrap">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Mở menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <div>
+            <h1 class="page-title" id="pageTitle">Tổng quan hệ thống</h1>
+            <p class="page-subtitle" id="currentDateTime">Đang tải thời gian...</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="mode-pill" title="Chế độ hoạt động hiện tại">
+            <i data-lucide="sparkles"></i>
+            <span id="globalModeLabel">Tự động thông minh</span>
+          </div>
+
+          <button class="btn-emergency" id="emergencyStopBtn" title="Dừng khẩn cấp toàn bộ van nước">
+            <i data-lucide="octagon-alert"></i>
+            <span>Dừng tất cả</span>
+          </button>
+
+          <button class="theme-toggle" id="themeToggleBtn" aria-label="Chuyển giao diện Sáng / Tối">
+            <i data-lucide="moon" id="themeIcon"></i>
+            <span id="themeLabel">Chế độ tối</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Views Container -->
+      <main class="content-area">
+        <!-- VIEW 1: TỔNG QUAN -->
+        <section class="view active" id="view-overview">
+          <!-- Weather & Smart Decision Banner -->
+          <div class="smart-banner green-frame" id="smartBanner">
+            <div class="smart-banner-main">
+              <div class="smart-weather-icon" id="bannerWeatherIcon">
+                <i data-lucide="sun"></i>
+              </div>
+              <div>
+                <div class="smart-banner-top">
+                  <span class="badge badge-green" id="bannerCityBadge">Hà Nội</span>
+                  <span class="badge badge-outline" id="bannerMultiplierBadge">Hệ số tưới: 100%</span>
+                </div>
+                <h2 class="smart-banner-title" id="bannerWeatherSummary">Đang tải dữ liệu thời tiết...</h2>
+                <p class="smart-banner-desc" id="bannerDecisionText">Hệ thống đang phân tích độ ẩm đất và dự báo mưa để tối ưu lượng nước.</p>
+              </div>
+            </div>
+            <div class="smart-banner-actions">
+              <button class="btn btn-secondary" data-goto="weather">
+                <i data-lucide="sliders-horizontal"></i>
+                <span>Cấu hình tự chỉnh</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Cards Grid -->
+          <div class="kpi-grid">
+            <div class="card green-frame kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Độ ẩm đất TB</span>
+                <div class="kpi-icon kpi-green"><i data-lucide="sprout"></i></div>
+              </div>
+              <div class="kpi-value" id="kpiSoilAvg">54%</div>
+              <div class="kpi-sub">
+                <span class="badge badge-green" id="kpiSoilStatus">Lý tưởng</span>
+                <span class="muted">3 vùng cảm biến</span>
+              </div>
+            </div>
+
+            <div class="card green-frame kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Nhiệt độ &amp; Không khí</span>
+                <div class="kpi-icon kpi-amber"><i data-lucide="thermometer-sun"></i></div>
+              </div>
+              <div class="kpi-value"><span id="kpiAirTemp">28.4</span>°C</div>
+              <div class="kpi-sub">
+                <span>Độ ẩm KK: <strong id="kpiAirHum">68%</strong></span>
+                <span>Ánh sáng: <strong id="kpiLight">14.2k lux</strong></span>
+              </div>
+            </div>
+
+            <div class="card green-frame kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Lưu lượng &amp; Lượng nước</span>
+                <div class="kpi-icon kpi-cyan"><i data-lucide="waves"></i></div>
+              </div>
+              <div class="kpi-value"><span id="kpiFlow">0.0</span> <small>L/phút</small></div>
+              <div class="kpi-sub">
+                <span>Hôm nay: <strong id="kpiDailyWater">42.5 L</strong></span>
+                <span class="muted" id="kpiActiveValvesText">0 van đang mở</span>
+              </div>
+            </div>
+
+            <div class="card green-frame kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Bồn nước &amp; Cảm biến mưa</span>
+                <div class="kpi-icon kpi-teal"><i data-lucide="cloud-rain"></i></div>
+              </div>
+              <div class="kpi-value"><span id="kpiTankLevel">84</span>%</div>
+              <div class="kpi-sub">
+                <span class="badge" id="kpiRainBadge">Không mưa</span>
+                <span class="muted">Dung tích 500L</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Valves + Mini Chart -->
+          <div class="overview-split">
+            <div class="card green-frame">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Điều khiển nhanh các van nước</h3>
+                  <p class="card-sub">Bật/tắt trực tiếp van điện từ nối qua relay ESP32</p>
+                </div>
+                <button class="btn btn-ghost" data-goto="valves">Chi tiết <i data-lucide="arrow-right"></i></button>
+              </div>
+              <div class="quick-valves-list" id="quickValvesList"></div>
+            </div>
+
+            <div class="card green-frame">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Xu hướng độ ẩm đất &amp; nhiệt độ (24h)</h3>
+                  <p class="card-sub">Theo dõi biến thiên thực tế trong ngày</p>
+                </div>
+              </div>
+              <div class="chart-box">
+                <canvas id="overviewChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upcoming Schedules & Recent Logs -->
+          <div class="overview-split">
+            <div class="card green-frame">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Lịch tưới sắp tới</h3>
+                  <p class="card-sub">Tự động bỏ qua nếu trời mưa hoặc đất đủ ẩm</p>
+                </div>
+                <button class="btn btn-ghost" data-goto="schedules">Quản lý <i data-lucide="arrow-right"></i></button>
+              </div>
+              <div class="mini-list" id="overviewSchedulesList"></div>
+            </div>
+
+            <div class="card green-frame">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Nhật ký hoạt động gần đây</h3>
+                  <p class="card-sub">Các sự kiện van, cảm biến và đồng bộ MQTT</p>
+                </div>
+                <button class="btn btn-ghost" data-goto="analytics">Xem tất cả <i data-lucide="arrow-right"></i></button>
+              </div>
+              <div class="mini-list" id="overviewLogsList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: ĐIỀU KHIỂN VAN -->
+        <section class="view" id="view-valves">
+          <div class="card green-frame mode-selector-card">
+            <div class="mode-selector-info">
+              <h2 class="card-title">Chế độ vận hành hệ thống</h2>
+              <p class="card-sub">Chọn cách ESP32 ra quyết định đóng/mở van điện từ</p>
+            </div>
+            <div class="segmented-control" id="modeSegmented">
+              <button class="seg-btn active" data-mode="auto">
+                <i data-lucide="brain-circuit"></i> Tự động thông minh
+              </button>
+              <button class="seg-btn" data-mode="schedule">
+                <i data-lucide="calendar-check"></i> Theo lịch hẹn
+              </button>
+              <button class="seg-btn" data-mode="manual">
+                <i data-lucide="hand"></i> Thủ công
+              </button>
+            </div>
+          </div>
+
+          <div class="valves-grid" id="valvesGrid"></div>
+        </section>
+
+        <!-- VIEW 3: LỊCH TƯỚI -->
+        <section class="view" id="view-schedules">
+          <div class="schedules-layout">
+            <div class="card green-frame">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Tạo lịch tưới mới</h2>
+                  <p class="card-sub">Lịch được lưu và đồng bộ xuống ESP32 qua MQTT</p>
+                </div>
+              </div>
+              <form id="scheduleForm" class="form-stack">
+                <div class="form-group">
+                  <label for="schedZone">Chọn khu vực / van nước</label>
+                  <select id="schedZone" required></select>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="schedTime">Giờ bắt đầu</label>
+                    <input type="time" id="schedTime" value="06:00" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="schedDuration">Thời lượng (phút)</label>
+                    <input type="number" id="schedDuration" min="1" max="120" value="10" required />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>Lặp lại các ngày trong tuần</label>
+                  <div class="day-pills" id="schedDays">
+                    <button type="button" class="day-pill active" data-day="T2">T2</button>
+                    <button type="button" class="day-pill active" data-day="T3">T3</button>
+                    <button type="button" class="day-pill active" data-day="T4">T4</button>
+                    <button type="button" class="day-pill active" data-day="T5">T5</button>
+                    <button type="button" class="day-pill active" data-day="T6">T6</button>
+                    <button type="button" class="day-pill" data-day="T7">T7</button>
+                    <button type="button" class="day-pill" data-day="CN">CN</button>
+                  </div>
+                </div>
+
+                <label class="checkbox-row">
+                  <input type="checkbox" id="schedSmartSkip" checked />
+                  <span>Tự bỏ qua nếu trời mưa hoặc độ ẩm đất đã đạt ngưỡng tối đa</span>
+                </label>
+
+                <button type="submit" class="btn btn-primary btn-full">
+                  <i data-lucide="plus-circle"></i>
+                  <span>Thêm lịch tưới</span>
+                </button>
+              </form>
+            </div>
+
+            <div class="card green-frame">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Danh sách lịch tưới</h2>
+                  <p class="card-sub">Bật/tắt nhanh từng lịch hoặc xóa khi không cần</p>
+                </div>
+                <span class="badge badge-green" id="scheduleCountBadge">0 lịch</span>
+              </div>
+              <div class="schedule-list" id="scheduleList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: THỜI TIẾT & TỰ CHỈNH -->
+        <section class="view" id="view-weather">
+          <div class="weather-top-bar card green-frame">
+            <div class="weather-location-pick">
+              <label for="citySelect"><i data-lucide="map-pin"></i> Khu vực dự báo thời tiết:</label>
+              <select id="citySelect">
+                <option value="hanoi">Hà Nội</option>
+                <option value="hcm">TP. Hồ Chí Minh</option>
+                <option value="danang">Đà Nẵng</option>
+                <option value="dalat">Đà Lạt</option>
+                <option value="cantho">Cần Thơ</option>
+                <option value="haiphong">Hải Phòng</option>
+              </select>
+            </div>
+            <div class="weather-actions">
+              <span class="muted" id="weatherLastSync">Chưa đồng bộ</span>
+              <button class="btn btn-secondary" id="refreshWeatherBtn">
+                <i data-lucide="refresh-cw"></i>
+                <span>Cập nhật thời tiết</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="weather-grid">
+            <!-- Current & 5-day forecast -->
+            <div class="card green-frame">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Thời tiết hiện tại &amp; Dự báo 5 ngày</h2>
+                  <p class="card-sub">Dữ liệu thực từ Open-Meteo (tự động dự phòng nếu mất mạng)</p>
+                </div>
+              </div>
+              <div class="weather-now-box" id="weatherNowBox"></div>
+              <div class="forecast-grid" id="forecastGrid"></div>
+            </div>
+
+            <!-- Smart Auto-Adjust Rules -->
+            <div class="card green-frame">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Quy tắc tự chỉnh tưới theo thời tiết</h2>
+                  <p class="card-sub">Hệ thống tự động tăng/giảm thời lượng tưới và bảo vệ cây</p>
+                </div>
+              </div>
+
+              <div class="rules-list">
+                <div class="rule-item">
+                  <div class="rule-info">
+                    <strong>Hoãn tưới khi khả năng mưa cao</strong>
+                    <p>Bỏ qua lịch tưới nếu xác suất mưa ≥ <span id="rainThreshVal">60</span>% hoặc cảm biến mưa kích hoạt</p>
+                    <input type="range" id="rainThreshSlider" min="30" max="95" step="5" value="60" />
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="ruleSkipRain" checked />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+
+                <div class="rule-item">
+                  <div class="rule-info">
+                    <strong>Tăng nước khi nắng nóng (&gt; 34°C)</strong>
+                    <p>Tự động tăng thời lượng tưới thêm <strong>+25%</strong> để bù bay hơi</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="ruleHotBoost" checked />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+
+                <div class="rule-item">
+                  <div class="rule-info">
+                    <strong>Giảm nước khi trời mát / ẩm cao</strong>
+                    <p>Giảm <strong>-30%</strong> thời lượng khi nhiệt độ &lt; 22°C và độ ẩm KK &gt; 80%</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="ruleCoolReduce" checked />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+
+                <div class="rule-item">
+                  <div class="rule-info">
+                    <strong>Tránh tưới giữa trưa nắng gắt (11h–14h)</strong>
+                    <p>Hạn chế sốc nhiệt cho lá khi nhiệt độ &gt; 33°C vào buổi trưa</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="ruleMiddayGuard" checked />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="computed-decision-box" id="computedDecisionBox"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: BIỂU ĐỒ & NHẬT KÝ -->
+        <section class="view" id="view-analytics">
+          <div class="analytics-charts">
+            <div class="card green-frame">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Lượng nước tiêu thụ 7 ngày qua (Lít)</h2>
+                  <p class="card-sub">So sánh giữa tưới thực tế và mức tiết kiệm nhờ cảm biến mưa</p>
+                </div>
+              </div>
+              <div class="chart-box-tall">
+                <canvas id="waterUsageChart"></canvas>
+              </div>
+            </div>
+
+            <div class="card green-frame">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Độ ẩm đất theo từng khu vực (24h)</h2>
+                  <p class="card-sub">Theo dõi khả năng giữ ẩm của cỏ, rau và cây cảnh</p>
+                </div>
+              </div>
+              <div class="chart-box-tall">
+                <canvas id="zonesMoistureChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card green-frame">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Nhật ký hệ thống chi tiết</h2>
+                <p class="card-sub">Lưu lại mọi thao tác đóng/mở van, cảnh báo và đồng bộ</p>
+              </div>
+              <div class="log-controls">
+                <select id="logFilter">
+                  <option value="all">Tất cả sự kiện</option>
+                  <option value="valve">Van nước</option>
+                  <option value="auto">Tự động / Thời tiết</option>
+                  <option value="mqtt">MQTT / ESP32</option>
+                </select>
+                <button class="btn btn-ghost" id="clearLogsBtn">Xóa nhật ký</button>
+              </div>
+            </div>
+            <div class="log-table-wrap">
+              <table class="log-table">
+                <thead>
+                  <tr>
+                    <th>Thời gian</th>
+                    <th>Loại</th>
+                    <th>Nội dung</th>
+                  </tr>
+                </thead>
+                <tbody id="fullLogsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: KẾT NỐI ESP32 & MQTT -->
+        <section class="view" id="view-mqtt">
+          <div class="mqtt-grid">
+            <!-- Connection Settings -->
+            <div class="card green-frame">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Cấu hình kết nối ESP32 &amp; MQTT</h2>
+                  <p class="card-sub">Dùng mô phỏng để thử nghiệm hoặc kết nối trực tiếp MQTT Broker</p>
+                </div>
+              </div>
+
+              <div class="sim-toggle-box">
+                <div>
+                  <strong>Chế độ Mô phỏng ESP32 (Demo trực tiếp)</strong>
+                  <p class="card-sub">Tạo dữ liệu cảm biến, lưu lượng nước và phản hồi van ngay trên trình duyệt</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="simModeToggle" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="sim-test-actions" id="simTestActions">
+                <span class="muted">Kiểm tra nhanh tình huống cảm biến:</span>
+                <div class="btn-row">
+                  <button class="btn btn-secondary" id="simRainBtn">
+                    <i data-lucide="cloud-rain"></i> Giả lập Trời mưa
+                  </button>
+                  <button class="btn btn-secondary" id="simDryBtn">
+                    <i data-lucide="sun"></i> Giả lập Đất khô (22%)
+                  </button>
+                  <button class="btn btn-secondary" id="simTankLowBtn">
+                    <i data-lucide="alert-triangle"></i> Giả lập Cạn bồn (12%)
+                  </button>
+                </div>
+              </div>
+
+              <form id="mqttForm" class="form-stack">
+                <div class="form-group">
+                  <label for="mqttBrokerUrl">MQTT Broker WebSocket URL</label>
+                  <input type="text" id="mqttBrokerUrl" value="wss://broker.hivemq.com:8884/mqtt" />
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="mqttTopicPrefix">Topic Prefix</label>
+                    <input type="text" id="mqttTopicPrefix" value="ecogrow/esp32" />
+                  </div>
+                  <div class="form-group">
+                    <label for="mqttClientId">Client ID</label>
+                    <input type="text" id="mqttClientId" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="mqttUsername">Username (nếu có)</label>
+                    <input type="text" id="mqttUsername" placeholder="Để trống nếu dùng broker công cộng" />
+                  </div>
+                  <div class="form-group">
+                    <label for="mqttPassword">Password (nếu có)</label>
+                    <input type="password" id="mqttPassword" placeholder="••••••••" />
+                  </div>
+                </div>
+                <div class="btn-row">
+                  <button type="submit" class="btn btn-primary" id="mqttConnectBtn">
+                    <i data-lucide="plug"></i>
+                    <span>Kết nối MQTT thật</span>
+                  </button>
+                  <button type="button" class="btn btn-ghost" id="mqttDisconnectBtn" disabled>Ngắt kết nối</button>
+                </div>
+              </form>
+
+              <div class="mqtt-status-bar">
+                <span>Trạng thái Broker:</span>
+                <strong id="mqttConnState">Đang chạy chế độ Mô phỏng</strong>
+              </div>
+            </div>
+
+            <!-- MQTT Explanation & Topic Map -->
+            <div class="card green-frame">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">MQTT là gì &amp; Vì sao cần cho Web + ESP32?</h2>
+                  <p class="card-sub">Giải thích nhanh và bản đồ Topic cho code ESP32</p>
+                </div>
+              </div>
+
+              <div class="mqtt-guide">
+                <div class="guide-callout">
+                  <i data-lucide="info"></i>
+                  <div>
+                    <strong>Có bắt buộc dùng MQTT không?</strong>
+                    <p>Nếu chỉ điều khiển trong mạng Wi-Fi ở nhà, ESP32 có thể chạy Web Server cục bộ hoặc WebSocket. Nhưng để <strong>điều khiển từ xa qua Internet ở bất cứ đâu</strong> (mà không cần mở port modem), <strong>MQTT là lựa chọn chuẩn và nhẹ nhất</strong> cho ESP32.</p>
+                  </div>
+                </div>
+
+                <div class="guide-steps">
+                  <div class="guide-step">
+                    <span class="step-num">1</span>
+                    <div>
+                      <strong>ESP32</strong> kết nối Wi-Fi và gửi dữ liệu cảm biến lên <strong>MQTT Broker</strong> (trung gian, ví dụ HiveMQ / EMQX / Mosquitto).
+                    </div>
+                  </div>
+                  <div class="guide-step">
+                    <span class="step-num">2</span>
+                    <div>
+                      <strong>Trang Web này</strong> kết nối tới cùng Broker qua <strong>MQTT over WebSocket (WSS)</strong> để nhận số liệu tức thì và gửi lệnh bật/tắt van xuống ESP32.
+                    </div>
+                  </div>
+                </div>
+
+                <h3 class="sub-heading">Bản đồ MQTT Topic (dùng trong file <code>esp32_firmware_sample.ino</code>)</h3>
+                <div class="topic-list" id="topicList"></div>
+
+                <h3 class="sub-heading">Luồng gói tin trực tiếp (MQTT Monitor)</h3>
+                <div class="mqtt-console" id="mqttConsole"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Nav -->
+  <nav class="mobile-bottom-nav" aria-label="Menu di động">
+    <button class="m-nav-item active" data-view="overview"><i data-lucide="layout-dashboard"></i><span>Tổng quan</span></button>
+    <button class="m-nav-item" data-view="valves"><i data-lucide="droplets"></i><span>Van nước</span></button>
+    <button class="m-nav-item" data-view="schedules"><i data-lucide="calendar-clock"></i><span>Lịch</span></button>
+    <button class="m-nav-item" data-view="weather"><i data-lucide="cloud-sun-rain"></i><span>Thời tiết</span></button>
+    <button class="m-nav-item" data-view="mqtt"><i data-lucide="cpu"></i><span>ESP32</span></button>
+  </nav>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
