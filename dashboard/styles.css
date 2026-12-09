@@ -1065,9 +1065,135 @@ input[type="range"] {
 /* Schedules View */
 .schedules-layout {
   display: grid;
-  grid-template-columns: 380px minmax(0, 1fr);
+  grid-template-columns: 400px minmax(0, 1fr);
   gap: 1.25rem;
   align-items: start;
+}
+
+.schedules-left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Plant Recognition & Auto-Schedule */
+.plant-auto-card {
+  background: linear-gradient(155deg, var(--bg-card) 0%, var(--bg-subtle) 100%);
+}
+
+.plant-profile-box {
+  border-top: 1px dashed var(--border-soft);
+  padding-top: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.plant-box-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.plant-profile-box select,
+.plant-profile-box input[type="text"],
+.custom-plant-panel select,
+.custom-plant-panel input[type="text"] {
+  width: 100%;
+  padding: 0.54rem 0.72rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-frame);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  outline: none;
+}
+
+.plant-profile-box select:focus,
+.plant-profile-box input[type="text"]:focus,
+.custom-plant-panel select:focus,
+.custom-plant-panel input[type="text"]:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.custom-plant-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.custom-plant-panel[hidden] {
+  display: none;
+}
+
+.custom-plant-row {
+  display: flex;
+  gap: 0.45rem;
+  align-items: stretch;
+}
+
+.custom-plant-row input[type="text"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.custom-plant-row .btn {
+  flex-shrink: 0;
+  padding: 0.48rem 0.78rem;
+  font-size: 0.8rem;
+}
+
+.plant-preview-card {
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-soft);
+  border-radius: 12px;
+  padding: 0.75rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+}
+
+.plant-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.plant-preview-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  color: var(--text-secondary);
+}
+
+.plant-preview-stats strong {
+  color: var(--text-primary);
+}
+
+.plant-tip {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.plant-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.16rem 0.52rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .form-stack {

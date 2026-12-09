@@ -78,6 +78,15 @@
 /** @brief Maximum percentage bound. */
 #define SOIL_PCT_MAX               (100U)
 
+/** @brief Default minimum soil moisture threshold to trigger auto watering (%). */
+#define DEFAULT_MIN_MOISTURE_PCT   (40U)
+
+/** @brief Default maximum soil moisture threshold to auto-stop watering (%). */
+#define DEFAULT_MAX_MOISTURE_PCT   (72U)
+
+/** @brief Minimum required hysteresis gap between min and max thresholds (%). */
+#define MIN_HYSTERESIS_GAP_PCT     (5U)
+
 /* -------------------------------------------------------------------------- */
 /* Fixed-Size Communication Buffer Lengths                                    */
 /* -------------------------------------------------------------------------- */

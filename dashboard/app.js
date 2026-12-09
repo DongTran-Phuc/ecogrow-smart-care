@@ -4,6 +4,494 @@
 
 const STORAGE_KEY = 'ecogrow_esp32_state_v1';
 
+const PLANT_GROUPS = [
+  { id: 'grass', label: 'Thảm cỏ sân vườn' },
+  { id: 'veg', label: 'Rau sạch & Gia vị' },
+  { id: 'flower', label: 'Hoa & Cây cảnh sân vườn' },
+  { id: 'indoor', label: 'Cây nội thất & Mọng nước' },
+  { id: 'fruit', label: 'Cây ăn quả' },
+];
+
+const PLANT_PRESETS = [
+  {
+    id: 'zoysia_grass',
+    group: 'grass',
+    name: 'Cỏ nhung Nhật',
+    scientific: 'Zoysia japonica',
+    categoryLabel: 'Thảm cỏ sân vườn',
+    minMoisture: 40,
+    maxMoisture: 72,
+    duration: 10,
+    schedules: [{ time: '06:00', duration: 10, days: ['T2', 'T4', 'T6', 'CN'] }],
+    careTip: 'Ưa nắng, giữ ẩm vừa bề mặt, tưới sáng sớm tránh nấm rễ.',
+  },
+  {
+    id: 'carpet_grass',
+    group: 'grass',
+    name: 'Cỏ lá gừng / Cỏ lá tre',
+    scientific: 'Axonopus compressus',
+    categoryLabel: 'Thảm cỏ sân vườn',
+    minMoisture: 45,
+    maxMoisture: 75,
+    duration: 12,
+    schedules: [{ time: '06:00', duration: 12, days: ['T2', 'T3', 'T5', 'T7'] }],
+    careTip: 'Bản lá rộng, chịu bóng nhẹ, cần ẩm đều hơn cỏ nhung.',
+  },
+  {
+    id: 'bermuda_grass',
+    group: 'grass',
+    name: 'Cỏ lông heo / Cỏ chỉ (Bermuda)',
+    scientific: 'Cynodon dactylon',
+    categoryLabel: 'Thảm cỏ sân vườn',
+    minMoisture: 35,
+    maxMoisture: 68,
+    duration: 10,
+    schedules: [{ time: '06:00', duration: 10, days: ['T2', 'T5', 'CN'] }],
+    careTip: 'Rễ ăn sâu, chịu hạn và chịu giẫm đạp tốt.',
+  },
+  {
+    id: 'peanut_grass',
+    group: 'grass',
+    name: 'Cỏ lạc / Cỏ đậu phộng',
+    scientific: 'Arachis pintoi',
+    categoryLabel: 'Thảm cỏ sân vườn',
+    minMoisture: 45,
+    maxMoisture: 74,
+    duration: 10,
+    schedules: [{ time: '06:15', duration: 10, days: ['T2', 'T4', 'T6', 'CN'] }],
+    careTip: 'Thảm cỏ hoa vàng cố định đạm, ưa ẩm thoáng không ngập nước.',
+  },
+  {
+    id: 'leafy_veg',
+    group: 'veg',
+    name: 'Rau ăn lá (Cải, Xà lách, Rau muống, Mồng tơi)',
+    scientific: 'Brassica / Lactuca / Ipomoea',
+    categoryLabel: 'Rau ăn lá',
+    minMoisture: 55,
+    maxMoisture: 82,
+    duration: 8,
+    schedules: [
+      { time: '06:00', duration: 8, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+      { time: '17:00', duration: 6, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+    ],
+    careTip: 'Rễ chùm nông, lá bốc hơi mạnh nên cần tưới nhẹ 2 cử sáng – chiều.',
+  },
+  {
+    id: 'fruiting_veg',
+    group: 'veg',
+    name: 'Rau ăn quả (Cà chua, Dưa leo, Ớt, Dâu tây)',
+    scientific: 'Solanum / Cucumis / Fragaria',
+    categoryLabel: 'Rau ăn quả',
+    minMoisture: 50,
+    maxMoisture: 76,
+    duration: 10,
+    schedules: [
+      { time: '06:15', duration: 10, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+      { time: '17:15', duration: 8, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+    ],
+    careTip: 'Cần ẩm ổn định để đậu quả, tránh tưới quá đẫm gây nứt quả hoặc thối rễ.',
+  },
+  {
+    id: 'herbs_spice',
+    group: 'veg',
+    name: 'Rau thơm & Gia vị (Húng, Hành, Ngò, Bạc hà)',
+    scientific: 'Ocimum / Mentha / Coriandrum',
+    categoryLabel: 'Rau thơm & Gia vị',
+    minMoisture: 52,
+    maxMoisture: 78,
+    duration: 7,
+    schedules: [{ time: '06:15', duration: 7, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] }],
+    careTip: 'Ưa đất tơi xốp giữ ẩm mát, tránh nắng trưa gắt.',
+  },
+  {
+    id: 'rose',
+    group: 'flower',
+    name: 'Hoa hồng',
+    scientific: 'Rosa',
+    categoryLabel: 'Hoa sân vườn',
+    minMoisture: 45,
+    maxMoisture: 72,
+    duration: 10,
+    schedules: [{ time: '06:15', duration: 10, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] }],
+    careTip: 'Ưa ẩm vừa nhưng đất phải thoát nước nhanh, chỉ tưới gốc buổi sáng.',
+  },
+  {
+    id: 'bougainvillea',
+    group: 'flower',
+    name: 'Hoa giấy',
+    scientific: 'Bougainvillea',
+    categoryLabel: 'Hoa chịu nắng',
+    minMoisture: 30,
+    maxMoisture: 60,
+    duration: 6,
+    schedules: [{ time: '06:30', duration: 6, days: ['T2', 'T5', 'CN'] }],
+    careTip: 'Ưa nắng và hơi khô nhẹ để kích thích phân hóa mầm hoa rực rỡ.',
+  },
+  {
+    id: 'orchid',
+    group: 'flower',
+    name: 'Phong lan & Địa lan',
+    scientific: 'Orchidaceae',
+    categoryLabel: 'Phong lan',
+    minMoisture: 45,
+    maxMoisture: 70,
+    duration: 4,
+    schedules: [
+      { time: '06:30', duration: 4, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+      { time: '16:30', duration: 4, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+    ],
+    careTip: 'Giá thể thoáng khí nên cần phun tưới thời lượng ngắn sáng và chiều mát.',
+  },
+  {
+    id: 'bonsai',
+    group: 'flower',
+    name: 'Cây Bonsai (Sanh, Si, Tùng La Hán, Lộc vừng)',
+    scientific: 'Ficus / Podocarpus',
+    categoryLabel: 'Cây cảnh & Bonsai',
+    minMoisture: 42,
+    maxMoisture: 70,
+    duration: 7,
+    schedules: [{ time: '06:30', duration: 7, days: ['T2', 'T4', 'T6', 'CN'] }],
+    careTip: 'Chậu cạn ít đất, cần duy trì ẩm ổn định theo từng chậu.',
+  },
+  {
+    id: 'bedding_flower',
+    group: 'flower',
+    name: 'Hoa thảm (Cúc, Dạ yến thảo, Đồng tiền, Dâm bụt)',
+    scientific: 'Chrysanthemum / Petunia',
+    categoryLabel: 'Hoa thảm & Cây bụi',
+    minMoisture: 42,
+    maxMoisture: 70,
+    duration: 7,
+    schedules: [{ time: '06:15', duration: 7, days: ['T2', 'T3', 'T5', 'T6', 'CN'] }],
+    careTip: 'Giữ ẩm đều giúp hoa bền màu, tránh đọng nước ban đêm.',
+  },
+  {
+    id: 'succulent',
+    group: 'indoor',
+    name: 'Sen đá, Xương rồng & Nha đam',
+    scientific: 'Echeveria / Cactaceae / Aloe',
+    categoryLabel: 'Cây mọng nước',
+    minMoisture: 18,
+    maxMoisture: 48,
+    duration: 4,
+    schedules: [{ time: '07:00', duration: 4, days: ['T4', 'CN'] }],
+    careTip: 'Trữ nước trong thân lá, chỉ tưới khi đất đã khô hẳn để chống thối gốc.',
+  },
+  {
+    id: 'drought_indoor',
+    group: 'indoor',
+    name: 'Kim tiền & Lưỡi hổ',
+    scientific: 'Zamioculcas / Dracaena trifasciata',
+    categoryLabel: 'Cây nội thất chịu hạn',
+    minMoisture: 24,
+    maxMoisture: 54,
+    duration: 5,
+    schedules: [{ time: '07:00', duration: 5, days: ['T3', 'T7'] }],
+    careTip: 'Thân rễ mọng nước, chịu hạn rất tốt, kỵ đất sũng ẩm.',
+  },
+  {
+    id: 'humid_indoor',
+    group: 'indoor',
+    name: 'Trầu bà, Monstera, Dương xỉ & Lan ý',
+    scientific: 'Epipremnum / Monstera / Nephrolepis',
+    categoryLabel: 'Cây lá nhiệt đới ưa ẩm',
+    minMoisture: 50,
+    maxMoisture: 76,
+    duration: 6,
+    schedules: [{ time: '06:45', duration: 6, days: ['T2', 'T4', 'T6', 'CN'] }],
+    careTip: 'Cây lá nhiệt đới ưa ẩm mát đều và giá thể tơi thoáng.',
+  },
+  {
+    id: 'fruit_tree',
+    group: 'fruit',
+    name: 'Cây ăn quả (Cam, Chanh, Quất/Tắc, Bưởi, Ổi, Sung)',
+    scientific: 'Citrus / Psidium',
+    categoryLabel: 'Cây ăn quả',
+    minMoisture: 45,
+    maxMoisture: 74,
+    duration: 12,
+    schedules: [{ time: '06:15', duration: 12, days: ['T2', 'T3', 'T5', 'T6', 'CN'] }],
+    careTip: 'Tưới đẫm theo chu kỳ để rễ ăn sâu và nuôi trái tốt.',
+  },
+];
+
+const SOIL_ARCHETYPES = {
+  hydro_high: {
+    key: 'hydro_high',
+    label: 'Ưa ẩm cao / Rau ăn lá (55%–82%)',
+    categoryLabel: 'Ưa ẩm cao / Rau ăn lá',
+    minMoisture: 55,
+    maxMoisture: 82,
+    duration: 8,
+    schedules: [
+      { time: '06:00', duration: 8, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+      { time: '17:00', duration: 6, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+    ],
+    careTip: 'Nhóm cây ưa ẩm cao, bốc hơi nhanh; duy trì ẩm đều hai buổi sáng và chiều mát.',
+  },
+  moist_fruiting: {
+    key: 'moist_fruiting',
+    label: 'Ưa ẩm vừa / Rau quả & Lá nhiệt đới (50%–76%)',
+    categoryLabel: 'Ưa ẩm vừa / Rau quả & Cây lá',
+    minMoisture: 50,
+    maxMoisture: 76,
+    duration: 10,
+    schedules: [{ time: '06:15', duration: 10, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] }],
+    careTip: 'Giữ ẩm ổn định hàng ngày giúp cây nuôi lá, đậu quả tốt mà không bị úng.',
+  },
+  balanced_garden: {
+    key: 'balanced_garden',
+    label: 'Tiêu chuẩn sân vườn / Thảm cỏ & Cây ăn quả (42%–72%)',
+    categoryLabel: 'Sân vườn tiêu chuẩn',
+    minMoisture: 42,
+    maxMoisture: 72,
+    duration: 10,
+    schedules: [{ time: '06:00', duration: 10, days: ['T2', 'T4', 'T6', 'CN'] }],
+    careTip: 'Chế độ ẩm cân bằng, tưới sâu theo chu kỳ cách ngày vào sáng sớm.',
+  },
+  semi_dry_bloom: {
+    key: 'semi_dry_bloom',
+    label: 'Ưa thoáng khô nhẹ / Hoa chịu nắng (32%–62%)',
+    categoryLabel: 'Ưa thoáng khô nhẹ',
+    minMoisture: 32,
+    maxMoisture: 62,
+    duration: 6,
+    schedules: [{ time: '06:30', duration: 6, days: ['T2', 'T5', 'CN'] }],
+    careTip: 'Để bề mặt đất se nhẹ giữa các lần tưới giúp kích thích ra hoa và khỏe rễ.',
+  },
+  succulent_arid: {
+    key: 'succulent_arid',
+    label: 'Mọng nước / Rất chịu hạn (18%–48%)',
+    categoryLabel: 'Mọng nước / Chịu hạn',
+    minMoisture: 18,
+    maxMoisture: 48,
+    duration: 4,
+    schedules: [{ time: '07:00', duration: 4, days: ['T4', 'CN'] }],
+    careTip: 'Chỉ tưới lượng nhỏ khi đất khô sâu để bảo vệ rễ khỏi úng nước.',
+  },
+};
+
+const CUSTOM_PLANT_RULES = [
+  // Grasses & Turf
+  {
+    keywords: ['co nhung nhat', 'co nhung', 'zoysia'],
+    archetype: 'balanced_garden',
+    categoryLabel: 'Thảm cỏ sân vườn',
+    minMoisture: 40,
+    maxMoisture: 72,
+    duration: 10,
+    schedules: [{ time: '06:00', duration: 10, days: ['T2', 'T4', 'T6', 'CN'] }],
+    careTip: 'Cỏ nhung Nhật ưa nắng, tưới sáng sớm và giữ ẩm vừa bề mặt.',
+  },
+  {
+    keywords: ['co la gung', 'co la tre', 'axonopus', 'co gung'],
+    archetype: 'balanced_garden',
+    categoryLabel: 'Thảm cỏ sân vườn',
+    minMoisture: 45,
+    maxMoisture: 75,
+    duration: 12,
+    schedules: [{ time: '06:00', duration: 12, days: ['T2', 'T3', 'T5', 'T7'] }],
+    careTip: 'Cỏ lá gừng bản lá rộng, cần độ ẩm đều hơn cỏ nhung.',
+  },
+  {
+    keywords: ['co long heo', 'co chi', 'bermuda', 'cynodon', 'co san golf', 'bentgrass', 'paspalum'],
+    archetype: 'balanced_garden',
+    categoryLabel: 'Thảm cỏ chịu hạn / sân golf',
+    minMoisture: 35,
+    maxMoisture: 68,
+    duration: 10,
+    schedules: [{ time: '06:00', duration: 10, days: ['T2', 'T5', 'CN'] }],
+    careTip: 'Thảm cỏ rễ sâu, chịu nắng và chịu giẫm đạp tốt.',
+  },
+  {
+    keywords: ['co lac', 'co dau phong', 'arachis', 'co tai chuot', 'co ba la', 'clover'],
+    archetype: 'balanced_garden',
+    categoryLabel: 'Thảm cỏ phủ nền',
+    minMoisture: 45,
+    maxMoisture: 74,
+    duration: 10,
+    schedules: [{ time: '06:15', duration: 10, days: ['T2', 'T4', 'T6', 'CN'] }],
+    careTip: 'Thảm cỏ phủ đất ưa ẩm thoáng, hạn chế úng đọng lâu.',
+  },
+  {
+    keywords: ['co voi', 'co vetiver', 'co tranh', 'co my', 'co may', 'co sua'],
+    archetype: 'balanced_garden',
+    categoryLabel: 'Cỏ thân cao / cỏ chăn nuôi',
+    minMoisture: 38,
+    maxMoisture: 70,
+    duration: 10,
+    schedules: [{ time: '06:15', duration: 10, days: ['T2', 'T4', 'T6'] }],
+    careTip: 'Bộ rễ khỏe, chịu hạn khá, tưới định kỳ để phát triển sinh khối.',
+  },
+  // Leafy Greens & Herbs
+  {
+    keywords: [
+      'rau ma', 'centella', 'rau muong', 'xa lach', 'mong toi', 'rau den', 'rau day',
+      'cai ngot', 'cai thia', 'cai xanh', 'cai cuc', 'cai be', 'cai xoong', 'rau ram',
+      'rau ngo', 'can tay', 'bap cai', 'sup lo', 'rau thom', 'hung que', 'hung lui',
+      'bac ha', 'mint', 'kinh gioi', 'tia to', 'hanh la', 'he', 'ngo ri', 'mui tau',
+      'diep ca', 'la lot', 'rau ngot', 'spinach', 'lettuce', 'kale',
+    ],
+    archetype: 'hydro_high',
+    categoryLabel: 'Rau ăn lá & Rau gia vị',
+    minMoisture: 55,
+    maxMoisture: 82,
+    duration: 8,
+    schedules: [
+      { time: '06:00', duration: 8, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+      { time: '17:00', duration: 6, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+    ],
+    careTip: 'Rau thân mềm rễ nông, ưa ẩm cao và tưới mát 2 cử mỗi ngày.',
+  },
+  {
+    keywords: ['huong thao', 'rosemary', 'xa huong', 'thyme', 'oai huong', 'lavender', 'sage'],
+    archetype: 'semi_dry_bloom',
+    categoryLabel: 'Thảo mộc Địa Trung Hải',
+    minMoisture: 30,
+    maxMoisture: 60,
+    duration: 6,
+    schedules: [{ time: '06:30', duration: 6, days: ['T2', 'T4', 'T6', 'CN'] }],
+    careTip: 'Thảo mộc thân gỗ nhỏ ưa nắng và đất thoát nước nhanh, tránh sũng gốc.',
+  },
+  // Fruiting Vegetables & Root Crops
+  {
+    keywords: [
+      'ca chua', 'dua leo', 'dua chuot', 'dua luoi', 'dua hau', 'dau tay', 'strawberry',
+      'ca tim', 'ot', 'ot chuong', 'bau', 'bi do', 'bi xanh', 'muop', 'muop dang', 'kho qua',
+      'dau bap', 'dau dua', 'dau cove', 'tomato', 'cucumber', 'melon', 'pepper',
+    ],
+    archetype: 'moist_fruiting',
+    categoryLabel: 'Rau ăn quả & Dây leo',
+    minMoisture: 50,
+    maxMoisture: 76,
+    duration: 10,
+    schedules: [
+      { time: '06:15', duration: 10, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+      { time: '17:15', duration: 8, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+    ],
+    careTip: 'Duy trì độ ẩm ổn định khi ra hoa đậu trái, tránh tưới đẫm đột ngột.',
+  },
+  {
+    keywords: ['gung', 'sa', 'nghe', 'khoai lang', 'khoai tay', 'ca rot', 'cu cai', 'toi', 'cu hanh'],
+    archetype: 'balanced_garden',
+    categoryLabel: 'Cây gia vị & Cây lấy củ',
+    minMoisture: 45,
+    maxMoisture: 72,
+    duration: 9,
+    schedules: [{ time: '06:15', duration: 9, days: ['T2', 'T4', 'T6', 'CN'] }],
+    careTip: 'Ưa đất tơi xốp thoáng khí, giữ ẩm vừa để củ phát triển không bị thối.',
+  },
+  // Flowers & Ornamentals
+  {
+    keywords: ['hoa hong', 'rose'],
+    archetype: 'balanced_garden',
+    categoryLabel: 'Hoa hồng',
+    minMoisture: 45,
+    maxMoisture: 72,
+    duration: 10,
+    schedules: [{ time: '06:15', duration: 10, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] }],
+    careTip: 'Tưới trực tiếp vào gốc buổi sáng, tránh ướt lá ban đêm để ngừa nấm.',
+  },
+  {
+    keywords: ['hoa giay', 'bougainvillea', 'muoi gio', 'hoa su', 'su thai', 'adenium'],
+    archetype: 'semi_dry_bloom',
+    categoryLabel: 'Hoa chịu nắng & Khô nhẹ',
+    minMoisture: 28,
+    maxMoisture: 58,
+    duration: 6,
+    schedules: [{ time: '06:30', duration: 6, days: ['T2', 'T5', 'CN'] }],
+    careTip: 'Chịu nắng hạn rất tốt; giữ đất thoáng khô nhẹ giúp cây sai hoa.',
+  },
+  {
+    keywords: [
+      'phong lan', 'dia lan', 'lan ho diep', 'ho diep', 'phi diep', 'dendro', 'mokara',
+      'ngoc diem', 'catleya', 'cattleya', 'cam cu', 'hoya', 'orchid',
+    ],
+    archetype: 'moist_fruiting',
+    categoryLabel: 'Phong lan & Cây biểu sinh',
+    minMoisture: 45,
+    maxMoisture: 70,
+    duration: 4,
+    schedules: [
+      { time: '06:30', duration: 4, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+      { time: '16:30', duration: 4, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+    ],
+    careTip: 'Giá thể vỏ thông/than củi thoát nước nhanh, cần tưới nhẹ 2 lần/ngày.',
+  },
+  {
+    keywords: [
+      'hoa mai', 'mai vang', 'mai tu quy', 'hoa dao', 'bonsai', 'sanh', 'si', 'tung la han',
+      'linh sam', 'nguyet que', 'loc vung', 'chieu thuy', 'mai chieu thuy', 'tra mi',
+      'mau don', 'tuong vi', 'bang lang', 'phuong vi', 'hoa nhai', 'hoa lai',
+    ],
+    archetype: 'balanced_garden',
+    categoryLabel: 'Hoa gỗ & Cây cảnh Bonsai',
+    minMoisture: 42,
+    maxMoisture: 70,
+    duration: 7,
+    schedules: [{ time: '06:30', duration: 7, days: ['T2', 'T4', 'T6', 'CN'] }],
+    careTip: 'Chậu cảnh/cây thân gỗ ưa ẩm ổn định, đất tơi thoát nước tốt.',
+  },
+  {
+    keywords: ['cam tu cau', 'hydrangea', 'lan y', 'duong xi', 'trau ba', 'monstera', 'duoi cong', 'calathea', 'van nien thanh', 'thiet moc lan', 'bang singapore', 'kim ngan'],
+    archetype: 'moist_fruiting',
+    categoryLabel: 'Cây lá & Hoa ưa ẩm',
+    minMoisture: 50,
+    maxMoisture: 76,
+    duration: 6,
+    schedules: [{ time: '06:45', duration: 6, days: ['T2', 'T4', 'T6', 'CN'] }],
+    careTip: 'Ưa ẩm mát đều, tránh để giá thể khô kiệt làm cháy mép lá.',
+  },
+  {
+    keywords: ['hoa cuc', 'da yen thao', 'dong tien', 'dam but', 'huong duong', 'van tho', 'thuoc duoc', 'hoa ly', 'hoa hue', 'tulip', 'trang nguyen'],
+    archetype: 'balanced_garden',
+    categoryLabel: 'Hoa thảm & Hoa cắt cành',
+    minMoisture: 42,
+    maxMoisture: 70,
+    duration: 7,
+    schedules: [{ time: '06:15', duration: 7, days: ['T2', 'T3', 'T5', 'T6', 'CN'] }],
+    careTip: 'Giữ ẩm đều cho rễ nông để hoa nở bền màu.',
+  },
+  // Succulents & Arid Indoor
+  {
+    keywords: ['sen da', 'xuong rong', 'nha dam', 'lo hoi', 'song doi', 'succulent', 'cactus', 'aloe', 'echeveria', 'haworthia'],
+    archetype: 'succulent_arid',
+    categoryLabel: 'Cây mọng nước',
+    minMoisture: 18,
+    maxMoisture: 48,
+    duration: 4,
+    schedules: [{ time: '07:00', duration: 4, days: ['T4', 'CN'] }],
+    careTip: 'Đất phải khô hoàn toàn giữa các lần tưới để tránh thối nhũn thân rễ.',
+  },
+  {
+    keywords: ['kim tien', 'luoi ho', 'sansevieria', 'zamioculcas', 'xuong ca', 'truc phat du'],
+    archetype: 'succulent_arid',
+    categoryLabel: 'Cây nội thất chịu hạn',
+    minMoisture: 24,
+    maxMoisture: 54,
+    duration: 5,
+    schedules: [{ time: '07:00', duration: 5, days: ['T3', 'T7'] }],
+    careTip: 'Tích nước trong củ/lá dày, tưới thưa 1–2 lần/tuần là đủ.',
+  },
+  // Fruit Trees
+  {
+    keywords: [
+      'cay cam', 'cay chanh', 'cay quat', 'cay tac', 'cay buoi', 'cay oi', 'cay sung',
+      'cay xoai', 'cay mit', 'cay nho', 'cay luu', 'thanh long', 'sau rieng', 'cay bo',
+      'cay tao', 'cay le', 'cay man', 'cay vai', 'cay nhan', 'du du', 'cay chuoi',
+      'citrus', 'mango', 'guava', 'grape', 'fig',
+    ],
+    archetype: 'balanced_garden',
+    categoryLabel: 'Cây ăn quả',
+    minMoisture: 45,
+    maxMoisture: 74,
+    duration: 12,
+    schedules: [{ time: '06:15', duration: 12, days: ['T2', 'T3', 'T5', 'T6', 'CN'] }],
+    careTip: 'Tưới đủ sâu giúp rễ cọc ăn sâu và giữ ẩm nuôi hoa, đậu trái.',
+  },
+];
+
 const CITIES = {
   hanoi: { name: 'Hà Nội', lat: 21.0285, lon: 105.8542 },
   hcm: { name: 'TP. Hồ Chí Minh', lat: 10.8231, lon: 106.6297 },
@@ -46,6 +534,9 @@ const DEFAULT_STATE = {
       id: 1,
       name: 'Bãi cỏ sân trước',
       plantType: 'Cỏ nhung Nhật',
+      plantPresetId: 'zoysia_grass',
+      plantCategory: 'Thảm cỏ sân vườn',
+      plantCareTip: 'Ưa nắng, giữ ẩm vừa bề mặt, tưới sáng sớm tránh nấm rễ.',
       gpioPin: 'GPIO 26 (Relay 1)',
       soilMoisture: 48,
       minMoisture: 40,
@@ -58,26 +549,32 @@ const DEFAULT_STATE = {
     {
       id: 2,
       name: 'Vườn rau sạch',
-      plantType: 'Rau ăn lá & Cà chua',
+      plantType: 'Rau ăn quả (Cà chua, Dưa leo, Ớt, Dâu tây)',
+      plantPresetId: 'fruiting_veg',
+      plantCategory: 'Rau ăn quả',
+      plantCareTip: 'Cần ẩm ổn định để đậu quả, tránh tưới quá đẫm gây nứt quả hoặc thối rễ.',
       gpioPin: 'GPIO 27 (Relay 2)',
       soilMoisture: 55,
       minMoisture: 50,
-      maxMoisture: 78,
+      maxMoisture: 76,
       isOpen: false,
-      selectedDuration: 15,
+      selectedDuration: 10,
       remainingSec: 0,
       flowLpm: 5.2,
     },
     {
       id: 3,
       name: 'Cây cảnh & Giàn hoa',
-      plantType: 'Hoa giấy, Lan & Bonsai',
+      plantType: 'Cây Bonsai (Sanh, Si, Tùng La Hán, Lộc vừng)',
+      plantPresetId: 'bonsai',
+      plantCategory: 'Cây cảnh & Bonsai',
+      plantCareTip: 'Chậu cạn ít đất, cần duy trì ẩm ổn định theo từng chậu.',
       gpioPin: 'GPIO 14 (Relay 3)',
       soilMoisture: 60,
       minMoisture: 42,
       maxMoisture: 70,
       isOpen: false,
-      selectedDuration: 5,
+      selectedDuration: 7,
       remainingSec: 0,
       flowLpm: 3.8,
     },
@@ -87,19 +584,23 @@ const DEFAULT_STATE = {
       id: 's1',
       zoneId: 1,
       time: '06:00',
-      duration: 12,
+      duration: 10,
       days: ['T2', 'T4', 'T6', 'CN'],
       smartSkip: true,
       enabled: true,
+      autoGenerated: true,
+      plantName: 'Cỏ nhung Nhật',
     },
     {
       id: 's2',
       zoneId: 2,
-      time: '17:30',
-      duration: 15,
+      time: '06:15',
+      duration: 10,
       days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
       smartSkip: true,
       enabled: true,
+      autoGenerated: true,
+      plantName: 'Rau ăn quả (Cà chua, Dưa leo, Ớt, Dâu tây)',
     },
   ],
   rules: {
@@ -137,6 +638,15 @@ let mqttClient = null;
 let mqttConnected = false;
 let charts = {};
 let lastScheduleTriggerKey = '';
+const plantUiDrafts = {};
+const schedAutoDraft = {
+  zoneId: 1,
+  presetId: 'zoysia_grass',
+  customName: '',
+  archetypeKey: 'balanced_garden',
+  recognition: null,
+  loading: false,
+};
 
 // ---------------- Persistence ----------------
 function loadState() {
@@ -144,9 +654,16 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(DEFAULT_STATE);
     const parsed = JSON.parse(raw);
+    const mergedZones = DEFAULT_STATE.zones.map((defZone, idx) => {
+      const savedZone = Array.isArray(parsed.zones)
+        ? parsed.zones.find((item) => item.id === defZone.id) || parsed.zones[idx]
+        : null;
+      return savedZone ? { ...defZone, ...savedZone } : structuredClone(defZone);
+    });
     return {
       ...structuredClone(DEFAULT_STATE),
       ...parsed,
+      zones: mergedZones,
       esp: { ...DEFAULT_STATE.esp, ...(parsed.esp || {}) },
       sensors: { ...DEFAULT_STATE.sensors, ...(parsed.sensors || {}) },
       rules: { ...DEFAULT_STATE.rules, ...(parsed.rules || {}) },
@@ -211,6 +728,483 @@ function logMqttConsole(dir, topic, payload) {
   while (box.children.length > 40) {
     box.lastChild.remove();
   }
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// ---------------- Plant Recognition & Auto-Schedule Engine ----------------
+function normalizeViText(str) {
+  return String(str || '')
+    .trim()
+    .replace(/[đĐ]/g, 'd')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function getPresetById(presetId) {
+  return PLANT_PRESETS.find((p) => p.id === presetId) || null;
+}
+
+function formatScheduleSummary(schedules) {
+  if (!Array.isArray(schedules) || schedules.length === 0) return 'Chưa có lịch';
+  return schedules
+    .map((s) => `${s.time} (${s.duration}p • ${s.days.join(', ')})`)
+    .join(' | ');
+}
+
+function recognizeCustomPlant(rawName) {
+  const displayName = String(rawName || '').trim();
+  const norm = normalizeViText(displayName);
+
+  if (!norm) {
+    const base = SOIL_ARCHETYPES.balanced_garden;
+    return {
+      ...base,
+      id: 'custom',
+      displayName: 'Cây trồng tùy chỉnh',
+      confidence: 'low',
+      sourceLabel: 'Mặc định tiêu chuẩn',
+    };
+  }
+
+  // Layer 1: Exact / longest keyword phrase match in local botanical dictionary
+  let bestRule = null;
+  let bestScore = 0;
+  for (const rule of CUSTOM_PLANT_RULES) {
+    for (const kw of rule.keywords) {
+      if (norm === kw) {
+        bestRule = rule;
+        bestScore = 1000 + kw.length;
+        break;
+      }
+      const paddedNorm = ` ${norm} `;
+      const paddedKw = ` ${kw} `;
+      if (paddedNorm.includes(paddedKw) && kw.length > bestScore) {
+        bestRule = rule;
+        bestScore = kw.length;
+      } else if (kw.length >= 5 && norm.includes(kw) && kw.length > bestScore) {
+        bestRule = rule;
+        bestScore = kw.length;
+      }
+    }
+    if (bestScore >= 1000) break;
+  }
+
+  if (bestRule) {
+    return {
+      id: 'custom',
+      archetypeKey: bestRule.archetype,
+      categoryLabel: bestRule.categoryLabel,
+      minMoisture: bestRule.minMoisture,
+      maxMoisture: bestRule.maxMoisture,
+      duration: bestRule.duration,
+      schedules: structuredClone(bestRule.schedules),
+      careTip: bestRule.careTip,
+      displayName,
+      confidence: 'high',
+      sourceLabel: 'Nhận diện từ CSDL Thực vật',
+    };
+  }
+
+  // Layer 2: Vietnamese botanical prefix heuristics
+  if (norm.startsWith('co ') || norm.includes('tham co') || norm.includes('grass') || norm.includes('turf')) {
+    return {
+      ...SOIL_ARCHETYPES.balanced_garden,
+      id: 'custom',
+      archetypeKey: 'balanced_garden',
+      categoryLabel: 'Thảm cỏ sân vườn (Suy luận)',
+      minMoisture: 40,
+      maxMoisture: 72,
+      duration: 10,
+      schedules: [{ time: '06:00', duration: 10, days: ['T2', 'T4', 'T6', 'CN'] }],
+      careTip: 'Nhận diện nhóm thảm cỏ: giữ ẩm bề mặt đều, tưới sáng sớm.',
+      displayName,
+      confidence: 'medium',
+      sourceLabel: 'Nhận diện theo nhóm thực vật',
+    };
+  }
+
+  if (norm.startsWith('rau ') || norm.startsWith('cai ') || norm.includes('xa lach')) {
+    return {
+      ...SOIL_ARCHETYPES.hydro_high,
+      id: 'custom',
+      archetypeKey: 'hydro_high',
+      categoryLabel: 'Nhóm rau ăn lá (Suy luận)',
+      displayName,
+      confidence: 'medium',
+      sourceLabel: 'Nhận diện theo nhóm thực vật',
+    };
+  }
+
+  if (norm.startsWith('lan ') || norm.includes('phong lan') || norm.includes('orchid')) {
+    return {
+      ...SOIL_ARCHETYPES.moist_fruiting,
+      id: 'custom',
+      archetypeKey: 'moist_fruiting',
+      categoryLabel: 'Nhóm phong lan (Suy luận)',
+      minMoisture: 45,
+      maxMoisture: 70,
+      duration: 4,
+      schedules: [
+        { time: '06:30', duration: 4, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+        { time: '16:30', duration: 4, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+      ],
+      careTip: 'Nhóm lan ưa thoáng khí, tưới phun thời lượng ngắn sáng và chiều.',
+      displayName,
+      confidence: 'medium',
+      sourceLabel: 'Nhận diện theo nhóm thực vật',
+    };
+  }
+
+  if (norm.startsWith('hoa ') || norm.startsWith('bong ')) {
+    return {
+      ...SOIL_ARCHETYPES.balanced_garden,
+      id: 'custom',
+      archetypeKey: 'balanced_garden',
+      categoryLabel: 'Nhóm cây hoa (Suy luận)',
+      minMoisture: 42,
+      maxMoisture: 70,
+      duration: 7,
+      schedules: [{ time: '06:15', duration: 7, days: ['T2', 'T3', 'T5', 'T6', 'CN'] }],
+      careTip: 'Nhóm cây hoa cảnh: tưới gốc buổi sáng, tránh úng kéo dài.',
+      displayName,
+      confidence: 'medium',
+      sourceLabel: 'Nhận diện theo nhóm thực vật',
+    };
+  }
+
+  if (norm.includes('xuong rong') || norm.includes('sen da') || norm.includes('mong nuoc')) {
+    return {
+      ...SOIL_ARCHETYPES.succulent_arid,
+      id: 'custom',
+      archetypeKey: 'succulent_arid',
+      displayName,
+      confidence: 'medium',
+      sourceLabel: 'Nhận diện theo nhóm thực vật',
+    };
+  }
+
+  if (norm.startsWith('cay ') || norm.includes('an qua')) {
+    return {
+      ...SOIL_ARCHETYPES.balanced_garden,
+      id: 'custom',
+      archetypeKey: 'balanced_garden',
+      categoryLabel: 'Cây thân gỗ / Sân vườn',
+      minMoisture: 44,
+      maxMoisture: 73,
+      duration: 10,
+      displayName,
+      confidence: 'low',
+      sourceLabel: 'Nhận diện theo nhóm cây',
+    };
+  }
+
+  return {
+    ...SOIL_ARCHETYPES.balanced_garden,
+    id: 'custom',
+    archetypeKey: 'balanced_garden',
+    displayName,
+    confidence: 'low',
+    sourceLabel: 'Mặc định tiêu chuẩn (có thể chỉnh nhóm ẩm)',
+  };
+}
+
+function classifyWikipediaExtract(extractText, displayName) {
+  const norm = normalizeViText(extractText);
+  if (!norm) return null;
+
+  if (/(mong nuoc|xuong rong|succulent|cactaceae|cactus|xerophyte|crassulaceae|agave|aloe)/.test(norm)) {
+    return {
+      ...SOIL_ARCHETYPES.succulent_arid,
+      id: 'custom',
+      archetypeKey: 'succulent_arid',
+      categoryLabel: 'Cây mọng nước (Wikipedia)',
+      displayName,
+      confidence: 'high',
+      sourceLabel: 'CSDL Thực vật + Wikipedia',
+    };
+  }
+
+  if (/(phong lan|orchidaceae|bieu sinh|epiphyte)/.test(norm)) {
+    return {
+      ...SOIL_ARCHETYPES.moist_fruiting,
+      id: 'custom',
+      archetypeKey: 'moist_fruiting',
+      categoryLabel: 'Phong lan / Biểu sinh (Wikipedia)',
+      minMoisture: 45,
+      maxMoisture: 70,
+      duration: 4,
+      schedules: [
+        { time: '06:30', duration: 4, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+        { time: '16:30', duration: 4, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+      ],
+      careTip: 'Thực vật biểu sinh/lan cần giá thể thoáng và tưới phun ngắn 2 cử.',
+      displayName,
+      confidence: 'high',
+      sourceLabel: 'CSDL Thực vật + Wikipedia',
+    };
+  }
+
+  if (/(chiu han|kho han|drought|arid|mediterranean)/.test(norm)) {
+    return {
+      ...SOIL_ARCHETYPES.semi_dry_bloom,
+      id: 'custom',
+      archetypeKey: 'semi_dry_bloom',
+      categoryLabel: 'Cây chịu nắng hạn (Wikipedia)',
+      displayName,
+      confidence: 'high',
+      sourceLabel: 'CSDL Thực vật + Wikipedia',
+    };
+  }
+
+  if (/(thuy sinh|dam lay|duong xi|wetland|fern|aquatic|ua am|ban can)/.test(norm)) {
+    return {
+      ...SOIL_ARCHETYPES.hydro_high,
+      id: 'custom',
+      archetypeKey: 'hydro_high',
+      categoryLabel: 'Cây ưa ẩm cao (Wikipedia)',
+      displayName,
+      confidence: 'high',
+      sourceLabel: 'CSDL Thực vật + Wikipedia',
+    };
+  }
+
+  if (/(hoa thao|poaceae|tham co|grass|turfgrass)/.test(norm)) {
+    return {
+      ...SOIL_ARCHETYPES.balanced_garden,
+      id: 'custom',
+      archetypeKey: 'balanced_garden',
+      categoryLabel: 'Họ Hòa thảo / Cỏ (Wikipedia)',
+      minMoisture: 40,
+      maxMoisture: 72,
+      duration: 10,
+      displayName,
+      confidence: 'high',
+      sourceLabel: 'CSDL Thực vật + Wikipedia',
+    };
+  }
+
+  if (/(rau|than thao|gia vi|vegetable|herb|apiaceae|brassicaceae|solanaceae|cucurbitaceae)/.test(norm)) {
+    return {
+      ...SOIL_ARCHETYPES.moist_fruiting,
+      id: 'custom',
+      archetypeKey: 'moist_fruiting',
+      categoryLabel: 'Rau & Thảo mộc (Wikipedia)',
+      displayName,
+      confidence: 'high',
+      sourceLabel: 'CSDL Thực vật + Wikipedia',
+    };
+  }
+
+  if (/(cay an qua|than go|cay bui|fruit|tree|shrub|rutaceae)/.test(norm)) {
+    return {
+      ...SOIL_ARCHETYPES.balanced_garden,
+      id: 'custom',
+      archetypeKey: 'balanced_garden',
+      categoryLabel: 'Cây thân gỗ / Ăn quả (Wikipedia)',
+      minMoisture: 45,
+      maxMoisture: 74,
+      duration: 11,
+      displayName,
+      confidence: 'high',
+      sourceLabel: 'CSDL Thực vật + Wikipedia',
+    };
+  }
+
+  return null;
+}
+
+async function fetchWikiSummaryByLang(lang, query) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2500);
+  try {
+    const searchUrl = `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=1&format=json&origin=*`;
+    const searchRes = await fetch(searchUrl, { signal: controller.signal });
+    if (!searchRes.ok) return '';
+    const searchData = await searchRes.json();
+    const hit = searchData?.query?.search?.[0];
+    if (!hit?.pageid) return '';
+
+    const extUrl = `https://${lang}.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&pageids=${hit.pageid}&format=json&origin=*`;
+    const extRes = await fetch(extUrl, { signal: controller.signal });
+    if (!extRes.ok) return '';
+    const extData = await extRes.json();
+    return extData?.query?.pages?.[hit.pageid]?.extract || '';
+  } catch {
+    return '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function lookupPlantWikipedia(rawName) {
+  const query = String(rawName || '').trim();
+  if (!query) return null;
+
+  const viExtract = await fetchWikiSummaryByLang('vi', query);
+  const viResult = classifyWikipediaExtract(viExtract, query);
+  if (viResult) return viResult;
+
+  const enExtract = await fetchWikiSummaryByLang('en', query);
+  return classifyWikipediaExtract(enExtract, query);
+}
+
+async function recognizeCustomPlantAsync(rawName) {
+  const local = recognizeCustomPlant(rawName);
+  if (local.confidence === 'high') {
+    return local;
+  }
+  const wiki = await lookupPlantWikipedia(rawName);
+  return wiki || local;
+}
+
+function getZoneDraft(zone) {
+  if (!plantUiDrafts[zone.id]) {
+    const preset = getPresetById(zone.plantPresetId);
+    plantUiDrafts[zone.id] = {
+      selectedPreset: preset ? preset.id : 'custom',
+      customName: preset ? '' : zone.plantType,
+      archetypeKey: 'balanced_garden',
+      recognition: preset ? null : recognizeCustomPlant(zone.plantType),
+      autoSched: true,
+      loading: false,
+    };
+  }
+  return plantUiDrafts[zone.id];
+}
+
+function buildPlantSelectOptionsHtml(selectedValue) {
+  const groupsHtml = PLANT_GROUPS.map((grp) => {
+    const opts = PLANT_PRESETS.filter((p) => p.group === grp.id)
+      .map(
+        (p) =>
+          `<option value="${p.id}" ${selectedValue === p.id ? 'selected' : ''}>${escapeHtml(p.name)} (${p.minMoisture}%–${p.maxMoisture}%)</option>`
+      )
+      .join('');
+    return `<optgroup label="${escapeHtml(grp.label)}">${opts}</optgroup>`;
+  }).join('');
+
+  return `${groupsHtml}<option value="custom" ${selectedValue === 'custom' ? 'selected' : ''}>✏️ Tự cài tên cây / cỏ khác...</option>`;
+}
+
+function buildArchetypeOptionsHtml(selectedKey) {
+  return Object.values(SOIL_ARCHETYPES)
+    .map(
+      (a) =>
+        `<option value="${a.key}" ${selectedKey === a.key ? 'selected' : ''}>${escapeHtml(a.label)}</option>`
+    )
+    .join('');
+}
+
+function resolveDraftProfile(draft) {
+  if (draft.selectedPreset !== 'custom') {
+    const preset = getPresetById(draft.selectedPreset);
+    if (preset) {
+      return {
+        ...preset,
+        displayName: preset.name,
+        sourceLabel: 'Giống cây phổ biến',
+      };
+    }
+  }
+
+  const customName = (draft.customName || '').trim() || 'Cây trồng tùy chỉnh';
+  if (draft.recognition && normalizeViText(draft.recognition.displayName) === normalizeViText(customName)) {
+    if (draft.archetypeOverride && SOIL_ARCHETYPES[draft.archetypeKey]) {
+      const arch = SOIL_ARCHETYPES[draft.archetypeKey];
+      return {
+        ...arch,
+        id: 'custom',
+        displayName: customName,
+        sourceLabel: 'Tùy chỉnh nhóm độ ẩm',
+      };
+    }
+    return draft.recognition;
+  }
+
+  const arch = SOIL_ARCHETYPES[draft.archetypeKey] || SOIL_ARCHETYPES.balanced_garden;
+  return {
+    ...arch,
+    id: 'custom',
+    displayName: customName,
+    sourceLabel: 'Suy luận tự động',
+  };
+}
+
+function renderPlantPreviewHtml(profile, loading = false) {
+  if (loading) {
+    return `<div class="plant-tip">Đang tra cứu đặc tính sinh học &amp; độ ẩm đất cho giống cây...</div>`;
+  }
+  return `
+    <div class="plant-preview-head">
+      <span class="plant-badge">${escapeHtml(profile.categoryLabel)}</span>
+      <span class="muted">${escapeHtml(profile.sourceLabel || '')}</span>
+    </div>
+    <div class="plant-preview-stats">
+      <span>Độ ẩm đất mục tiêu: <strong>${profile.minMoisture}% – ${profile.maxMoisture}%</strong> (${profile.duration} phút/lần)</span>
+      <span>Lịch đề xuất: <strong>${escapeHtml(formatScheduleSummary(profile.schedules))}</strong></span>
+    </div>
+    <div class="plant-tip">${escapeHtml(profile.careTip)}</div>
+  `;
+}
+
+function applyPlantProfileToZone(zoneId, profile, displayName, autoCreateSchedule = true) {
+  const zone = state.zones.find((z) => z.id === zoneId);
+  if (!zone || !profile) return;
+
+  const cleanName = String(displayName || profile.displayName || profile.name || '').trim() || zone.plantType;
+  zone.plantType = cleanName;
+  zone.plantPresetId = profile.id || 'custom';
+  zone.plantCategory = profile.categoryLabel;
+  zone.plantCareTip = profile.careTip;
+  zone.minMoisture = profile.minMoisture;
+  zone.maxMoisture = profile.maxMoisture;
+  zone.selectedDuration = profile.duration;
+
+  publishMqtt(`zone/${zone.id}/config`, {
+    plantType: zone.plantType,
+    minMoisture: zone.minMoisture,
+    maxMoisture: zone.maxMoisture,
+    durationMin: zone.selectedDuration,
+  });
+
+  let createdCount = 0;
+  if (autoCreateSchedule && Array.isArray(profile.schedules) && profile.schedules.length > 0) {
+    state.schedules = state.schedules.filter((s) => !(s.zoneId === zone.id && s.autoGenerated));
+    const baseTs = Date.now();
+    profile.schedules.forEach((slot, idx) => {
+      state.schedules.push({
+        id: `s_auto_${zone.id}_${idx}_${baseTs}`,
+        zoneId: zone.id,
+        time: slot.time,
+        duration: slot.duration,
+        days: [...slot.days],
+        smartSkip: true,
+        enabled: true,
+        autoGenerated: true,
+        plantName: cleanName,
+      });
+      createdCount++;
+    });
+    publishMqtt('schedule/set', state.schedules);
+  }
+
+  saveState();
+  const schedSummary = createdCount > 0 ? ` & tạo ${createdCount} lịch tự động (${formatScheduleSummary(profile.schedules)})` : '';
+  addLog('auto', `Cài đặt Van ${zone.id} (${zone.name}) cho "${cleanName}": ẩm ${zone.minMoisture}%–${zone.maxMoisture}%${schedSummary}.`);
+  showToast(`Đã áp dụng "${cleanName}" (${zone.minMoisture}%–${zone.maxMoisture}%)${createdCount > 0 ? ' và tự lên lịch!' : '!'}`);
+  renderAll();
 }
 
 // ---------------- Theme ----------------
@@ -759,10 +1753,13 @@ function renderOverview() {
       : activeScheds
           .map((s) => {
             const z = state.zones.find((item) => item.id === s.zoneId);
+            const plantBadge = s.plantName
+              ? ` <span class="plant-badge">🌱 ${escapeHtml(s.plantName)}</span>`
+              : '';
             return `
             <div class="mini-item">
               <div>
-                <strong>${s.time}</strong> — ${z ? z.name : 'Van ' + s.zoneId}
+                <strong>${s.time}</strong> — ${escapeHtml(z ? z.name : 'Van ' + s.zoneId)}${plantBadge}
                 <div class="muted">${s.days.join(', ')} • ${s.duration} phút</div>
               </div>
               <span class="badge badge-green">Đang bật</span>
@@ -777,7 +1774,7 @@ function renderOverview() {
     .map(
       (l) => `
       <div class="mini-item">
-        <span>${l.text}</span>
+        <span>${escapeHtml(l.text)}</span>
         <span class="muted">${l.time}</span>
       </div>`
     )
@@ -796,14 +1793,17 @@ function renderValves() {
 
   const grid = document.getElementById('valvesGrid');
   grid.innerHTML = state.zones
-    .map(
-      (z) => `
+    .map((z) => {
+      const draft = getZoneDraft(z);
+      const isCustom = draft.selectedPreset === 'custom';
+      const previewProfile = resolveDraftProfile(draft);
+      return `
       <div class="card green-frame valve-card ${z.isOpen ? 'is-open' : ''}">
         <div class="valve-top">
           <div>
-            <h3 class="card-title">${z.name}</h3>
-            <p class="card-sub">${z.plantType}</p>
-            <span class="valve-pin">${z.gpioPin}</span>
+            <h3 class="card-title">${escapeHtml(z.name)}</h3>
+            <p class="card-sub">${escapeHtml(z.plantType)}</p>
+            <span class="valve-pin">${escapeHtml(z.gpioPin)}</span>
           </div>
           <label class="switch">
             <input type="checkbox" ${z.isOpen ? 'checked' : ''} data-valve-toggle="${z.id}" />
@@ -845,11 +1845,50 @@ function renderValves() {
           </div>
           <div class="threshold-row">
             <label><span>Tự ngắt khi đạt ẩm:</span> <strong>${z.maxMoisture}%</strong></label>
-            <input type="range" min="50" max="90" value="${z.maxMoisture}" data-max-zone="${z.id}" />
+            <input type="range" min="45" max="90" value="${z.maxMoisture}" data-max-zone="${z.id}" />
           </div>
         </div>
-      </div>`
-    )
+
+        <div class="plant-profile-box">
+          <div class="plant-box-title">
+            <span>🌱 Giống cây &amp; Tự lên lịch theo ẩm đất</span>
+          </div>
+          <select data-plant-select="${z.id}">
+            ${buildPlantSelectOptionsHtml(draft.selectedPreset)}
+          </select>
+
+          <div class="custom-plant-panel" id="customPlantPanel-${z.id}" ${isCustom ? '' : 'hidden'}>
+            <div class="custom-plant-row">
+              <input
+                type="text"
+                data-custom-plant-input="${z.id}"
+                value="${escapeHtml(draft.customName)}"
+                placeholder="Nhập tên cây/cỏ (VD: Rau má, Hoa mai, Sen đá...)"
+              />
+              <button type="button" class="btn btn-secondary" data-identify-btn="${z.id}">
+                Nhận diện
+              </button>
+            </div>
+            <select data-archetype-select="${z.id}" id="plantArchetype-${z.id}">
+              ${buildArchetypeOptionsHtml(draft.archetypeKey)}
+            </select>
+          </div>
+
+          <div class="plant-preview-card" id="plantPreview-${z.id}">
+            ${renderPlantPreviewHtml(previewProfile, draft.loading)}
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" data-auto-sched-chk="${z.id}" ${draft.autoSched ? 'checked' : ''} />
+            <span>Tự động cập nhật lịch tưới cho vùng này</span>
+          </label>
+
+          <button type="button" class="btn btn-primary btn-full" data-apply-plant="${z.id}">
+            Áp dụng ẩm đất &amp; Tự lên lịch
+          </button>
+        </div>
+      </div>`;
+    })
     .join('');
 
   grid.querySelectorAll('[data-valve-toggle]').forEach((el) => {
@@ -889,31 +1928,199 @@ function renderValves() {
       renderValves();
     });
   });
+
+  grid.querySelectorAll('[data-plant-select]').forEach((sel) => {
+    sel.addEventListener('change', (e) => {
+      const zoneId = Number(e.target.dataset.plantSelect);
+      const z = state.zones.find((item) => item.id === zoneId);
+      if (!z) return;
+      const draft = getZoneDraft(z);
+      draft.selectedPreset = e.target.value;
+      draft.archetypeOverride = false;
+      if (draft.selectedPreset === 'custom' && draft.customName) {
+        const rec = recognizeCustomPlant(draft.customName);
+        draft.recognition = rec;
+        draft.archetypeKey = rec.archetypeKey || 'balanced_garden';
+      }
+      renderValves();
+    });
+  });
+
+  grid.querySelectorAll('[data-custom-plant-input]').forEach((inp) => {
+    const syncCustomInput = (zoneId, value) => {
+      const z = state.zones.find((item) => item.id === zoneId);
+      if (!z) return;
+      const draft = getZoneDraft(z);
+      draft.customName = value;
+      draft.archetypeOverride = false;
+      const rec = recognizeCustomPlant(value);
+      draft.recognition = rec;
+      draft.archetypeKey = rec.archetypeKey || 'balanced_garden';
+
+      const archEl = document.getElementById(`plantArchetype-${zoneId}`);
+      if (archEl) archEl.value = draft.archetypeKey;
+      const prevEl = document.getElementById(`plantPreview-${zoneId}`);
+      if (prevEl) prevEl.innerHTML = renderPlantPreviewHtml(resolveDraftProfile(draft), false);
+    };
+
+    inp.addEventListener('input', (e) => {
+      syncCustomInput(Number(e.target.dataset.customPlantInput), e.target.value);
+    });
+
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const zoneId = Number(e.target.dataset.customPlantInput);
+        const btn = grid.querySelector(`[data-identify-btn="${zoneId}"]`);
+        if (btn) btn.click();
+      }
+    });
+  });
+
+  grid.querySelectorAll('[data-archetype-select]').forEach((sel) => {
+    sel.addEventListener('change', (e) => {
+      const zoneId = Number(e.target.dataset.archetypeSelect);
+      const z = state.zones.find((item) => item.id === zoneId);
+      if (!z) return;
+      const draft = getZoneDraft(z);
+      draft.archetypeKey = e.target.value;
+      draft.archetypeOverride = true;
+      const prevEl = document.getElementById(`plantPreview-${zoneId}`);
+      if (prevEl) prevEl.innerHTML = renderPlantPreviewHtml(resolveDraftProfile(draft), false);
+    });
+  });
+
+  grid.querySelectorAll('[data-identify-btn]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const zoneId = Number(btn.dataset.identifyBtn);
+      const z = state.zones.find((item) => item.id === zoneId);
+      if (!z) return;
+      const draft = getZoneDraft(z);
+      if (!draft.customName.trim()) {
+        showToast('Hãy nhập tên cây hoặc cỏ để hệ thống nhận diện.');
+        return;
+      }
+      draft.loading = true;
+      draft.archetypeOverride = false;
+      const prevEl = document.getElementById(`plantPreview-${zoneId}`);
+      if (prevEl) prevEl.innerHTML = renderPlantPreviewHtml(resolveDraftProfile(draft), true);
+
+      const rec = await recognizeCustomPlantAsync(draft.customName);
+      draft.loading = false;
+      draft.recognition = rec;
+      draft.archetypeKey = rec.archetypeKey || 'balanced_garden';
+      const archEl = document.getElementById(`plantArchetype-${zoneId}`);
+      if (archEl) archEl.value = draft.archetypeKey;
+      if (prevEl) prevEl.innerHTML = renderPlantPreviewHtml(resolveDraftProfile(draft), false);
+      showToast(`Đã nhận diện "${rec.displayName}": ${rec.minMoisture}%–${rec.maxMoisture}%`);
+    });
+  });
+
+  grid.querySelectorAll('[data-auto-sched-chk]').forEach((chk) => {
+    chk.addEventListener('change', (e) => {
+      const zoneId = Number(e.target.dataset.autoSchedChk);
+      const z = state.zones.find((item) => item.id === zoneId);
+      if (!z) return;
+      getZoneDraft(z).autoSched = e.target.checked;
+    });
+  });
+
+  grid.querySelectorAll('[data-apply-plant]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const zoneId = Number(btn.dataset.applyPlant);
+      const z = state.zones.find((item) => item.id === zoneId);
+      if (!z) return;
+      const draft = getZoneDraft(z);
+
+      if (draft.selectedPreset === 'custom') {
+        if (!draft.customName.trim()) {
+          showToast('Vui lòng nhập tên cây/cỏ trước khi áp dụng.');
+          return;
+        }
+        if (!draft.archetypeOverride &&
+            (!draft.recognition || normalizeViText(draft.recognition.displayName) !== normalizeViText(draft.customName))) {
+          draft.loading = true;
+          const prevEl = document.getElementById(`plantPreview-${zoneId}`);
+          if (prevEl) prevEl.innerHTML = renderPlantPreviewHtml(resolveDraftProfile(draft), true);
+          const rec = await recognizeCustomPlantAsync(draft.customName);
+          draft.loading = false;
+          draft.recognition = rec;
+          draft.archetypeKey = rec.archetypeKey || 'balanced_garden';
+        }
+      }
+
+      const profile = resolveDraftProfile(draft);
+      const displayName = draft.selectedPreset === 'custom' ? draft.customName.trim() : profile.name;
+      applyPlantProfileToZone(zoneId, profile, displayName, draft.autoSched);
+    });
+  });
+}
+
+function renderAutoSchedulePanel() {
+  const zoneSel = document.getElementById('autoSchedZone');
+  const plantSel = document.getElementById('autoSchedPlantSelect');
+  const customWrap = document.getElementById('autoSchedCustomWrap');
+  const customInp = document.getElementById('autoSchedCustomName');
+  const archSel = document.getElementById('autoSchedArchetype');
+  const prevBox = document.getElementById('autoSchedPreview');
+  if (!zoneSel || !plantSel || !customWrap || !customInp || !archSel || !prevBox) return;
+
+  zoneSel.innerHTML = state.zones
+    .map((z) => `<option value="${z.id}" ${schedAutoDraft.zoneId === z.id ? 'selected' : ''}>Van ${z.id}: ${escapeHtml(z.name)}</option>`)
+    .join('');
+
+  plantSel.innerHTML = buildPlantSelectOptionsHtml(schedAutoDraft.presetId);
+  archSel.innerHTML = buildArchetypeOptionsHtml(schedAutoDraft.archetypeKey);
+
+  const isCustom = schedAutoDraft.presetId === 'custom';
+  customWrap.hidden = !isCustom;
+  if (document.activeElement !== customInp) {
+    customInp.value = schedAutoDraft.customName;
+  }
+
+  const profile = resolveDraftProfile({
+    selectedPreset: schedAutoDraft.presetId,
+    customName: schedAutoDraft.customName,
+    archetypeKey: schedAutoDraft.archetypeKey,
+    archetypeOverride: schedAutoDraft.archetypeOverride,
+    recognition: schedAutoDraft.recognition,
+  });
+  prevBox.innerHTML = renderPlantPreviewHtml(profile, schedAutoDraft.loading);
 }
 
 function renderSchedules() {
   const select = document.getElementById('schedZone');
-  if (select.options.length === 0) {
-    select.innerHTML = state.zones.map((z) => `<option value="${z.id}">Van ${z.id}: ${z.name}</option>`).join('');
+  if (select) {
+    const prevVal = select.value;
+    select.innerHTML = state.zones.map((z) => `<option value="${z.id}">Van ${z.id}: ${escapeHtml(z.name)}</option>`).join('');
+    if (prevVal) select.value = prevVal;
   }
+
+  renderAutoSchedulePanel();
 
   document.getElementById('scheduleCountBadge').textContent = `${state.schedules.length} lịch`;
 
   const list = document.getElementById('scheduleList');
   if (state.schedules.length === 0) {
-    list.innerHTML = '<p class="muted">Chưa có lịch tưới nào. Hãy thêm lịch mới ở khung bên trái.</p>';
+    list.innerHTML = '<p class="muted">Chưa có lịch tưới nào. Hãy tạo tự động hoặc thêm lịch mới ở khung bên trái.</p>';
     return;
   }
 
   list.innerHTML = state.schedules
     .map((s) => {
       const z = state.zones.find((item) => item.id === s.zoneId);
+      const plantBadge = s.plantName
+        ? `<span class="plant-badge">🌱 ${escapeHtml(s.plantName)}</span>`
+        : '';
       return `
       <div class="schedule-item">
-        <div style="display:flex;align-items:center;gap:1rem">
+        <div style="display:flex;align-items:center;gap:1rem;min-width:0">
           <div class="schedule-time">${s.time}</div>
           <div class="schedule-meta">
-            <strong>${z ? z.name : 'Van ' + s.zoneId}</strong>
+            <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap">
+              <strong>${escapeHtml(z ? z.name : 'Van ' + s.zoneId)}</strong>
+              ${plantBadge}
+            </div>
             <span class="muted">${s.days.join(', ')} • ${s.duration} phút ${s.smartSkip ? '• Tránh mưa' : ''}</span>
           </div>
         </div>
@@ -1045,6 +2252,7 @@ function renderMqttView() {
     { role: 'ESP32 → Web (Cảm biến)', topic: `${prefix}/sensors` },
     { role: 'ESP32 → Web (Trạng thái)', topic: `${prefix}/status` },
     { role: 'Web → ESP32 (Đóng/Mở van 1..3)', topic: `${prefix}/valve/{id}/set` },
+    { role: 'Web → ESP32 (Ngưỡng ẩm theo giống cây)', topic: `${prefix}/zone/{id}/config` },
     { role: 'Web → ESP32 (Đồng bộ lịch)', topic: `${prefix}/schedule/set` },
   ];
   document.getElementById('topicList').innerHTML = topics
@@ -1207,6 +2415,145 @@ function initEvents() {
       renderValves();
     });
   });
+
+  // Auto plant recognition & schedule panel (View 3)
+  const autoZoneSel = document.getElementById('autoSchedZone');
+  if (autoZoneSel) {
+    autoZoneSel.addEventListener('change', (e) => {
+      schedAutoDraft.zoneId = Number(e.target.value);
+      const z = state.zones.find((item) => item.id === schedAutoDraft.zoneId);
+      if (z) {
+        const preset = getPresetById(z.plantPresetId);
+        schedAutoDraft.presetId = preset ? preset.id : 'custom';
+        schedAutoDraft.customName = preset ? '' : z.plantType;
+        schedAutoDraft.recognition = preset ? null : recognizeCustomPlant(z.plantType);
+        schedAutoDraft.archetypeOverride = false;
+      }
+      renderAutoSchedulePanel();
+    });
+  }
+
+  const autoPlantSel = document.getElementById('autoSchedPlantSelect');
+  if (autoPlantSel) {
+    autoPlantSel.addEventListener('change', (e) => {
+      schedAutoDraft.presetId = e.target.value;
+      schedAutoDraft.archetypeOverride = false;
+      if (schedAutoDraft.presetId === 'custom' && schedAutoDraft.customName) {
+        const rec = recognizeCustomPlant(schedAutoDraft.customName);
+        schedAutoDraft.recognition = rec;
+        schedAutoDraft.archetypeKey = rec.archetypeKey || 'balanced_garden';
+      }
+      renderAutoSchedulePanel();
+    });
+  }
+
+  const autoCustomInp = document.getElementById('autoSchedCustomName');
+  if (autoCustomInp) {
+    autoCustomInp.addEventListener('input', (e) => {
+      schedAutoDraft.customName = e.target.value;
+      schedAutoDraft.archetypeOverride = false;
+      const rec = recognizeCustomPlant(schedAutoDraft.customName);
+      schedAutoDraft.recognition = rec;
+      schedAutoDraft.archetypeKey = rec.archetypeKey || 'balanced_garden';
+
+      const archEl = document.getElementById('autoSchedArchetype');
+      if (archEl) archEl.value = schedAutoDraft.archetypeKey;
+      const prevEl = document.getElementById('autoSchedPreview');
+      if (prevEl) {
+        prevEl.innerHTML = renderPlantPreviewHtml(
+          resolveDraftProfile({
+            selectedPreset: schedAutoDraft.presetId,
+            customName: schedAutoDraft.customName,
+            archetypeKey: schedAutoDraft.archetypeKey,
+            archetypeOverride: false,
+            recognition: schedAutoDraft.recognition,
+          }),
+          false
+        );
+      }
+    });
+
+    autoCustomInp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('autoSchedIdentifyBtn')?.click();
+      }
+    });
+  }
+
+  const autoArchSel = document.getElementById('autoSchedArchetype');
+  if (autoArchSel) {
+    autoArchSel.addEventListener('change', (e) => {
+      schedAutoDraft.archetypeKey = e.target.value;
+      schedAutoDraft.archetypeOverride = true;
+      renderAutoSchedulePanel();
+    });
+  }
+
+  const autoIdentifyBtn = document.getElementById('autoSchedIdentifyBtn');
+  if (autoIdentifyBtn) {
+    autoIdentifyBtn.addEventListener('click', async () => {
+      if (!schedAutoDraft.customName.trim()) {
+        showToast('Hãy nhập tên cây hoặc cỏ để nhận diện.');
+        return;
+      }
+      schedAutoDraft.loading = true;
+      schedAutoDraft.archetypeOverride = false;
+      renderAutoSchedulePanel();
+
+      const rec = await recognizeCustomPlantAsync(schedAutoDraft.customName);
+      schedAutoDraft.loading = false;
+      schedAutoDraft.recognition = rec;
+      schedAutoDraft.archetypeKey = rec.archetypeKey || 'balanced_garden';
+      renderAutoSchedulePanel();
+      showToast(`Đã nhận diện "${rec.displayName}": ${rec.minMoisture}%–${rec.maxMoisture}%`);
+    });
+  }
+
+  const autoApplyBtn = document.getElementById('autoSchedApplyBtn');
+  if (autoApplyBtn) {
+    autoApplyBtn.addEventListener('click', async () => {
+      if (schedAutoDraft.presetId === 'custom') {
+        if (!schedAutoDraft.customName.trim()) {
+          showToast('Vui lòng nhập tên cây/cỏ trước khi tạo lịch.');
+          return;
+        }
+        if (!schedAutoDraft.archetypeOverride &&
+            (!schedAutoDraft.recognition ||
+              normalizeViText(schedAutoDraft.recognition.displayName) !== normalizeViText(schedAutoDraft.customName))) {
+          schedAutoDraft.loading = true;
+          renderAutoSchedulePanel();
+          const rec = await recognizeCustomPlantAsync(schedAutoDraft.customName);
+          schedAutoDraft.loading = false;
+          schedAutoDraft.recognition = rec;
+          schedAutoDraft.archetypeKey = rec.archetypeKey || 'balanced_garden';
+        }
+      }
+
+      const profile = resolveDraftProfile({
+        selectedPreset: schedAutoDraft.presetId,
+        customName: schedAutoDraft.customName,
+        archetypeKey: schedAutoDraft.archetypeKey,
+        archetypeOverride: schedAutoDraft.archetypeOverride,
+        recognition: schedAutoDraft.recognition,
+      });
+      const displayName = schedAutoDraft.presetId === 'custom'
+        ? schedAutoDraft.customName.trim()
+        : profile.name;
+
+      // Sync valve card draft so both views reflect the chosen plant
+      plantUiDrafts[schedAutoDraft.zoneId] = {
+        selectedPreset: schedAutoDraft.presetId,
+        customName: schedAutoDraft.presetId === 'custom' ? displayName : '',
+        archetypeKey: schedAutoDraft.archetypeKey,
+        archetypeOverride: Boolean(schedAutoDraft.archetypeOverride),
+        recognition: schedAutoDraft.recognition,
+        autoSched: true,
+        loading: false,
+      };
+      applyPlantProfileToZone(schedAutoDraft.zoneId, profile, displayName, true);
+    });
+  }
 
   // Schedule form
   document.querySelectorAll('#schedDays .day-pill').forEach((pill) => {

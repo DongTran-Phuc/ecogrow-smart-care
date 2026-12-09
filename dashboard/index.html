@@ -256,53 +256,101 @@
         <!-- VIEW 3: LỊCH TƯỚI -->
         <section class="view" id="view-schedules">
           <div class="schedules-layout">
-            <div class="card green-frame">
-              <div class="card-header">
-                <div>
-                  <h2 class="card-title">Tạo lịch tưới mới</h2>
-                  <p class="card-sub">Lịch được lưu và đồng bộ xuống ESP32 qua MQTT</p>
+            <div class="schedules-left-col">
+              <!-- Auto Plant Recognition & Schedule Generator -->
+              <div class="card green-frame plant-auto-card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Tự lên lịch theo giống cây &amp; cỏ</h2>
+                    <p class="card-sub">Chọn giống phổ biến hoặc nhập tên cây bất kỳ để tự tính độ ẩm đất &amp; lịch tưới</p>
+                  </div>
+                </div>
+                <div class="form-stack">
+                  <div class="form-group">
+                    <label for="autoSchedZone">Khu vực áp dụng</label>
+                    <select id="autoSchedZone"></select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="autoSchedPlantSelect">Giống cây / cỏ</label>
+                    <select id="autoSchedPlantSelect"></select>
+                  </div>
+
+                  <div class="custom-plant-panel" id="autoSchedCustomWrap" hidden>
+                    <div class="form-group">
+                      <label for="autoSchedCustomName">Tên cây / cỏ của bạn</label>
+                      <div class="custom-plant-row">
+                        <input type="text" id="autoSchedCustomName" placeholder="VD: Rau má, Hoa mai vàng, Sen đá..." />
+                        <button type="button" class="btn btn-secondary" id="autoSchedIdentifyBtn">
+                          <i data-lucide="sparkles"></i>
+                          <span>Nhận diện</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label for="autoSchedArchetype">Nhóm độ ẩm (tự nhận diện / chỉnh tay)</label>
+                      <select id="autoSchedArchetype"></select>
+                    </div>
+                  </div>
+
+                  <div class="plant-preview-card" id="autoSchedPreview"></div>
+
+                  <button type="button" class="btn btn-primary btn-full" id="autoSchedApplyBtn">
+                    <i data-lucide="wand-2"></i>
+                    <span>Nhận diện &amp; Tự tạo lịch tưới</span>
+                  </button>
                 </div>
               </div>
-              <form id="scheduleForm" class="form-stack">
-                <div class="form-group">
-                  <label for="schedZone">Chọn khu vực / van nước</label>
-                  <select id="schedZone" required></select>
-                </div>
 
-                <div class="form-row">
+              <!-- Manual Schedule Form -->
+              <div class="card green-frame">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Tạo lịch tưới thủ công</h2>
+                    <p class="card-sub">Lịch được lưu và đồng bộ xuống ESP32 qua MQTT</p>
+                  </div>
+                </div>
+                <form id="scheduleForm" class="form-stack">
                   <div class="form-group">
-                    <label for="schedTime">Giờ bắt đầu</label>
-                    <input type="time" id="schedTime" value="06:00" required />
+                    <label for="schedZone">Chọn khu vực / van nước</label>
+                    <select id="schedZone" required></select>
                   </div>
+
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="schedTime">Giờ bắt đầu</label>
+                      <input type="time" id="schedTime" value="06:00" required />
+                    </div>
+                    <div class="form-group">
+                      <label for="schedDuration">Thời lượng (phút)</label>
+                      <input type="number" id="schedDuration" min="1" max="120" value="10" required />
+                    </div>
+                  </div>
+
                   <div class="form-group">
-                    <label for="schedDuration">Thời lượng (phút)</label>
-                    <input type="number" id="schedDuration" min="1" max="120" value="10" required />
+                    <label>Lặp lại các ngày trong tuần</label>
+                    <div class="day-pills" id="schedDays">
+                      <button type="button" class="day-pill active" data-day="T2">T2</button>
+                      <button type="button" class="day-pill active" data-day="T3">T3</button>
+                      <button type="button" class="day-pill active" data-day="T4">T4</button>
+                      <button type="button" class="day-pill active" data-day="T5">T5</button>
+                      <button type="button" class="day-pill active" data-day="T6">T6</button>
+                      <button type="button" class="day-pill" data-day="T7">T7</button>
+                      <button type="button" class="day-pill" data-day="CN">CN</button>
+                    </div>
                   </div>
-                </div>
 
-                <div class="form-group">
-                  <label>Lặp lại các ngày trong tuần</label>
-                  <div class="day-pills" id="schedDays">
-                    <button type="button" class="day-pill active" data-day="T2">T2</button>
-                    <button type="button" class="day-pill active" data-day="T3">T3</button>
-                    <button type="button" class="day-pill active" data-day="T4">T4</button>
-                    <button type="button" class="day-pill active" data-day="T5">T5</button>
-                    <button type="button" class="day-pill active" data-day="T6">T6</button>
-                    <button type="button" class="day-pill" data-day="T7">T7</button>
-                    <button type="button" class="day-pill" data-day="CN">CN</button>
-                  </div>
-                </div>
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="schedSmartSkip" checked />
+                    <span>Tự bỏ qua nếu trời mưa hoặc độ ẩm đất đã đạt ngưỡng tối đa</span>
+                  </label>
 
-                <label class="checkbox-row">
-                  <input type="checkbox" id="schedSmartSkip" checked />
-                  <span>Tự bỏ qua nếu trời mưa hoặc độ ẩm đất đã đạt ngưỡng tối đa</span>
-                </label>
-
-                <button type="submit" class="btn btn-primary btn-full">
-                  <i data-lucide="plus-circle"></i>
-                  <span>Thêm lịch tưới</span>
-                </button>
-              </form>
+                  <button type="submit" class="btn btn-secondary btn-full">
+                    <i data-lucide="plus-circle"></i>
+                    <span>Thêm lịch tưới</span>
+                  </button>
+                </form>
+              </div>
             </div>
 
             <div class="card green-frame">
