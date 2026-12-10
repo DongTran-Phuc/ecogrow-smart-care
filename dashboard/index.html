@@ -2,8 +2,15 @@
 <html lang="vi" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>EcoGrow ESP32 — Hệ thống Tưới Cây Thông Minh</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#16a34a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="EcoGrow" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -14,47 +21,70 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Sidebar (Desktop) -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
       <div class="brand">
-        <div class="brand-logo">
-          <i data-lucide="sprout"></i>
+        <div class="brand-left">
+          <div class="brand-logo">
+            <i data-lucide="sprout"></i>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">EcoGrow</span>
+          </div>
         </div>
-        <div class="brand-text">
-          <span class="brand-name">EcoGrow</span>
-          <span class="brand-sub">ESP32 Smart Irrigation</span>
-        </div>
+        <button class="icon-btn sidebar-close-btn" id="sidebarCloseBtn" title="Đóng menu" aria-label="Đóng menu">
+          <i data-lucide="x"></i>
+        </button>
       </div>
 
+      <button class="sidebar-collapse-btn" id="sidebarCollapseBtn" type="button" aria-controls="sidebar" aria-expanded="true" title="Thu gọn thanh bên" aria-label="Thu gọn thanh bên">
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>
+      </button>
+
       <nav class="nav-menu" aria-label="Điều hướng chính">
-        <button class="nav-item active" data-view="overview">
-          <i data-lucide="layout-dashboard"></i>
-          <span>Tổng quan</span>
+        <div class="nav-active-pill" id="navActivePill" aria-hidden="true"></div>
+        <button class="nav-item active" data-view="overview" title="Trang chủ">
+          <i data-lucide="home"></i>
+          <span data-i18n="nav.overview">Trang chủ</span>
         </button>
-        <button class="nav-item" data-view="valves">
+        <button class="nav-item" data-view="valves" title="Điều khiển van">
           <i data-lucide="droplets"></i>
-          <span>Điều khiển van</span>
+          <span data-i18n="nav.valves">Điều khiển van</span>
           <span class="nav-badge" id="activeValvesBadge">0</span>
         </button>
-        <button class="nav-item" data-view="schedules">
+        <button class="nav-item" data-view="schedules" title="Lịch tưới">
           <i data-lucide="calendar-clock"></i>
-          <span>Lịch tưới</span>
+          <span data-i18n="nav.schedules">Lịch tưới</span>
         </button>
-        <button class="nav-item" data-view="weather">
+        <button class="nav-item" data-view="weather" title="Thời tiết">
           <i data-lucide="cloud-sun-rain"></i>
-          <span>Thời tiết &amp; Tự chỉnh</span>
+          <span data-i18n="nav.weather">Thời tiết</span>
         </button>
-        <button class="nav-item" data-view="analytics">
+        <button class="nav-item" data-view="analytics" title="Biểu đồ & Nhật ký">
           <i data-lucide="bar-chart-3"></i>
-          <span>Biểu đồ &amp; Nhật ký</span>
+          <span data-i18n="nav.analytics">Biểu đồ &amp; Nhật ký</span>
         </button>
-        <button class="nav-item" data-view="mqtt">
+        <button class="nav-item" data-view="mqtt" title="Kết nối ESP32 (MQTT)">
           <i data-lucide="cpu"></i>
-          <span>Kết nối ESP32 (MQTT)</span>
+          <span data-i18n="nav.mqtt">Kết nối ESP32 (MQTT)</span>
+        </button>
+        <button class="nav-item" data-view="settings" title="Cài đặt">
+          <i data-lucide="settings"></i>
+          <span data-i18n="nav.settings">Cài đặt</span>
+        </button>
+        <button class="nav-item" data-view="guide" title="Cẩm nang chăm sóc">
+          <i data-lucide="book-open"></i>
+          <span data-i18n="nav.guide">Cẩm nang chăm sóc</span>
         </button>
       </nav>
 
       <div class="sidebar-footer">
+        <button class="btn btn-secondary btn-full sidebar-install-btn" id="sidebarInstallAppBtn" title="Cài App điện thoại">
+          <i data-lucide="smartphone"></i>
+          <span data-i18n="action.installApp">Cài App điện thoại</span>
+        </button>
         <div class="esp-card">
           <div class="esp-card-header">
             <span class="status-dot online" id="sidebarStatusDot"></span>
@@ -77,7 +107,7 @@
             <i data-lucide="menu"></i>
           </button>
           <div>
-            <h1 class="page-title" id="pageTitle">Tổng quan hệ thống</h1>
+            <h1 class="page-title" id="pageTitle">Trang chủ</h1>
             <p class="page-subtitle" id="currentDateTime">Đang tải thời gian...</p>
           </div>
         </div>
@@ -90,22 +120,35 @@
 
           <button class="btn-emergency" id="emergencyStopBtn" title="Dừng khẩn cấp toàn bộ van nước">
             <i data-lucide="octagon-alert"></i>
-            <span>Dừng tất cả</span>
+            <span data-i18n="action.emergencyStop">Dừng tất cả</span>
           </button>
 
-          <button class="theme-toggle" id="themeToggleBtn" aria-label="Chuyển giao diện Sáng / Tối">
-            <i data-lucide="moon" id="themeIcon"></i>
-            <span id="themeLabel">Chế độ tối</span>
+          <div class="lang-switcher" id="langSwitcher">
+            <button type="button" class="lang-btn" id="langToggleBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Chọn ngôn ngữ" title="Ngôn ngữ">
+              <svg viewBox="0 0 14 14" aria-hidden="true">
+                <circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.3" />
+                <path d="M1.5 7h11M7 1.5c1.8 1.6 1.8 9.4 0 11M7 1.5c-1.8 1.6-1.8 9.4 0 11" fill="none" stroke="currentColor" stroke-width="1.3" />
+              </svg>
+              <span class="lang-code" id="langCodeLabel">VI</span>
+            </button>
+            <div class="lang-dd" id="langDropdown" role="listbox" aria-label="Chọn ngôn ngữ"></div>
+          </div>
+
+          <button class="theme-toggle" id="themeToggleBtn" aria-label="Chuyển giao diện Sáng / Tối" aria-pressed="false" title="Chế độ tối">
+            <span class="theme-icon-wrap" aria-hidden="true">
+              <svg class="theme-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></g></svg>
+              <svg class="theme-moon" viewBox="0 0 16 16"><path d="M13.5 9.8A5.6 5.6 0 0 1 6.2 2.5a5.6 5.6 0 1 0 7.3 7.3z" fill="currentColor"/></svg>
+            </span>
           </button>
         </div>
       </header>
 
       <!-- Views Container -->
       <main class="content-area">
-        <!-- VIEW 1: TỔNG QUAN -->
+        <!-- VIEW 1: TRANG CHỦ -->
         <section class="view active" id="view-overview">
-          <!-- Weather & Smart Decision Banner -->
-          <div class="smart-banner green-frame" id="smartBanner">
+          <!-- Clickable Weather & Smart Decision Banner -->
+          <div class="smart-banner green-frame smart-banner-clickable" id="smartBanner" data-goto="weather" role="button" tabindex="0" aria-label="Xem dự báo thời tiết chi tiết">
             <div class="smart-banner-main">
               <div class="smart-weather-icon" id="bannerWeatherIcon">
                 <i data-lucide="sun"></i>
@@ -116,66 +159,20 @@
                   <span class="badge badge-outline" id="bannerMultiplierBadge">Hệ số tưới: 100%</span>
                 </div>
                 <h2 class="smart-banner-title" id="bannerWeatherSummary">Đang tải dữ liệu thời tiết...</h2>
-                <p class="smart-banner-desc" id="bannerDecisionText">Hệ thống đang phân tích độ ẩm đất và dự báo mưa để tối ưu lượng nước.</p>
+                <p class="smart-banner-desc" id="bannerDecisionText">Hệ thống đang phân tích độ ẩm đất từng vùng và dự báo mưa để tối ưu lượng nước.</p>
               </div>
-            </div>
-            <div class="smart-banner-actions">
-              <button class="btn btn-secondary" data-goto="weather">
-                <i data-lucide="sliders-horizontal"></i>
-                <span>Cấu hình tự chỉnh</span>
-              </button>
             </div>
           </div>
 
-          <!-- KPI Cards Grid -->
-          <div class="kpi-grid">
-            <div class="card green-frame kpi-card">
-              <div class="kpi-head">
-                <span class="kpi-label">Độ ẩm đất TB</span>
-                <div class="kpi-icon kpi-green"><i data-lucide="sprout"></i></div>
+          <!-- Per-Zone Soil Moisture Sensors (Independent per area) -->
+          <div class="card green-frame">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title" data-i18n="card.zoneMoisture">Độ ẩm đất theo từng vùng</h3>
               </div>
-              <div class="kpi-value" id="kpiSoilAvg">54%</div>
-              <div class="kpi-sub">
-                <span class="badge badge-green" id="kpiSoilStatus">Lý tưởng</span>
-                <span class="muted">3 vùng cảm biến</span>
-              </div>
+              <button class="btn btn-ghost" data-goto="valves"><span data-i18n="nav.valves">Điều khiển van</span> <i data-lucide="arrow-right"></i></button>
             </div>
-
-            <div class="card green-frame kpi-card">
-              <div class="kpi-head">
-                <span class="kpi-label">Nhiệt độ &amp; Không khí</span>
-                <div class="kpi-icon kpi-amber"><i data-lucide="thermometer-sun"></i></div>
-              </div>
-              <div class="kpi-value"><span id="kpiAirTemp">28.4</span>°C</div>
-              <div class="kpi-sub">
-                <span>Độ ẩm KK: <strong id="kpiAirHum">68%</strong></span>
-                <span>Ánh sáng: <strong id="kpiLight">14.2k lux</strong></span>
-              </div>
-            </div>
-
-            <div class="card green-frame kpi-card">
-              <div class="kpi-head">
-                <span class="kpi-label">Lưu lượng &amp; Lượng nước</span>
-                <div class="kpi-icon kpi-cyan"><i data-lucide="waves"></i></div>
-              </div>
-              <div class="kpi-value"><span id="kpiFlow">0.0</span> <small>L/phút</small></div>
-              <div class="kpi-sub">
-                <span>Hôm nay: <strong id="kpiDailyWater">42.5 L</strong></span>
-                <span class="muted" id="kpiActiveValvesText">0 van đang mở</span>
-              </div>
-            </div>
-
-            <div class="card green-frame kpi-card">
-              <div class="kpi-head">
-                <span class="kpi-label">Bồn nước &amp; Cảm biến mưa</span>
-                <div class="kpi-icon kpi-teal"><i data-lucide="cloud-rain"></i></div>
-              </div>
-              <div class="kpi-value"><span id="kpiTankLevel">84</span>%</div>
-              <div class="kpi-sub">
-                <span class="badge" id="kpiRainBadge">Không mưa</span>
-                <span class="muted">Dung tích 500L</span>
-              </div>
-            </div>
+            <div class="zone-sensors-grid" id="zoneSensorsGrid"></div>
           </div>
 
           <!-- Quick Valves + Mini Chart -->
@@ -183,10 +180,9 @@
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title">Điều khiển nhanh các van nước</h3>
-                  <p class="card-sub">Bật/tắt trực tiếp van điện từ nối qua relay ESP32</p>
+                  <h3 class="card-title" data-i18n="card.quickControl">Điều khiển nhanh</h3>
                 </div>
-                <button class="btn btn-ghost" data-goto="valves">Chi tiết <i data-lucide="arrow-right"></i></button>
+                <button class="btn btn-ghost" data-goto="valves"><span data-i18n="action.details">Chi tiết</span> <i data-lucide="arrow-right"></i></button>
               </div>
               <div class="quick-valves-list" id="quickValvesList"></div>
             </div>
@@ -194,8 +190,7 @@
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title">Xu hướng độ ẩm đất &amp; nhiệt độ (24h)</h3>
-                  <p class="card-sub">Theo dõi biến thiên thực tế trong ngày</p>
+                  <h3 class="card-title" data-i18n="card.moistureChart24h">Biểu đồ độ ẩm đất (24h)</h3>
                 </div>
               </div>
               <div class="chart-box">
@@ -209,10 +204,9 @@
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title">Lịch tưới sắp tới</h3>
-                  <p class="card-sub">Tự động bỏ qua nếu trời mưa hoặc đất đủ ẩm</p>
+                  <h3 class="card-title" data-i18n="card.upcomingSchedules">Lịch tưới sắp tới</h3>
                 </div>
-                <button class="btn btn-ghost" data-goto="schedules">Quản lý <i data-lucide="arrow-right"></i></button>
+                <button class="btn btn-ghost" data-goto="schedules"><span data-i18n="action.manage">Quản lý</span> <i data-lucide="arrow-right"></i></button>
               </div>
               <div class="mini-list" id="overviewSchedulesList"></div>
             </div>
@@ -220,10 +214,9 @@
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title">Nhật ký hoạt động gần đây</h3>
-                  <p class="card-sub">Các sự kiện van, cảm biến và đồng bộ MQTT</p>
+                  <h3 class="card-title" data-i18n="card.recentLogs">Nhật ký gần đây</h3>
                 </div>
-                <button class="btn btn-ghost" data-goto="analytics">Xem tất cả <i data-lucide="arrow-right"></i></button>
+                <button class="btn btn-ghost" data-goto="analytics"><span data-i18n="action.viewAll">Xem tất cả</span> <i data-lucide="arrow-right"></i></button>
               </div>
               <div class="mini-list" id="overviewLogsList"></div>
             </div>
@@ -234,18 +227,17 @@
         <section class="view" id="view-valves">
           <div class="card green-frame mode-selector-card">
             <div class="mode-selector-info">
-              <h2 class="card-title">Chế độ vận hành hệ thống</h2>
-              <p class="card-sub">Chọn cách ESP32 ra quyết định đóng/mở van điện từ</p>
+              <h2 class="card-title" data-i18n="card.operatingMode">Chế độ vận hành</h2>
             </div>
             <div class="segmented-control" id="modeSegmented">
               <button class="seg-btn active" data-mode="auto">
-                <i data-lucide="brain-circuit"></i> Tự động thông minh
+                <i data-lucide="brain-circuit"></i> <span data-i18n="mode.auto">Tự động thông minh</span>
               </button>
               <button class="seg-btn" data-mode="schedule">
-                <i data-lucide="calendar-check"></i> Theo lịch hẹn
+                <i data-lucide="calendar-check"></i> <span data-i18n="mode.schedule">Theo lịch hẹn</span>
               </button>
               <button class="seg-btn" data-mode="manual">
-                <i data-lucide="hand"></i> Thủ công
+                <i data-lucide="hand"></i> <span data-i18n="mode.manual">Thủ công</span>
               </button>
             </div>
           </div>
@@ -253,76 +245,35 @@
           <div class="valves-grid" id="valvesGrid"></div>
         </section>
 
-        <!-- VIEW 3: LỊCH TƯỚI -->
+        <!-- VIEW 3: LỊCH TƯỚI (CHỈ DANH SÁCH + NÚT CÀI LỊCH) -->
         <section class="view" id="view-schedules">
-          <div class="schedules-layout">
-            <div class="card green-frame">
-              <div class="card-header">
-                <div>
-                  <h2 class="card-title">Tạo lịch tưới mới</h2>
-                  <p class="card-sub">Lịch được lưu và đồng bộ xuống ESP32 qua MQTT</p>
-                </div>
+          <div class="card green-frame">
+            <div class="card-header schedules-header">
+              <div>
+                <h2 class="card-title" data-i18n="card.scheduleList">Danh sách lịch tưới</h2>
               </div>
-              <form id="scheduleForm" class="form-stack">
-                <div class="form-group">
-                  <label for="schedZone">Chọn khu vực / van nước</label>
-                  <select id="schedZone" required></select>
-                </div>
-
-                <div class="form-row">
-                  <div class="form-group">
-                    <label for="schedTime">Giờ bắt đầu</label>
-                    <input type="time" id="schedTime" value="06:00" required />
-                  </div>
-                  <div class="form-group">
-                    <label for="schedDuration">Thời lượng (phút)</label>
-                    <input type="number" id="schedDuration" min="1" max="120" value="10" required />
-                  </div>
-                </div>
-
-                <div class="form-group">
-                  <label>Lặp lại các ngày trong tuần</label>
-                  <div class="day-pills" id="schedDays">
-                    <button type="button" class="day-pill active" data-day="T2">T2</button>
-                    <button type="button" class="day-pill active" data-day="T3">T3</button>
-                    <button type="button" class="day-pill active" data-day="T4">T4</button>
-                    <button type="button" class="day-pill active" data-day="T5">T5</button>
-                    <button type="button" class="day-pill active" data-day="T6">T6</button>
-                    <button type="button" class="day-pill" data-day="T7">T7</button>
-                    <button type="button" class="day-pill" data-day="CN">CN</button>
-                  </div>
-                </div>
-
-                <label class="checkbox-row">
-                  <input type="checkbox" id="schedSmartSkip" checked />
-                  <span>Tự bỏ qua nếu trời mưa hoặc độ ẩm đất đã đạt ngưỡng tối đa</span>
-                </label>
-
-                <button type="submit" class="btn btn-primary btn-full">
-                  <i data-lucide="plus-circle"></i>
-                  <span>Thêm lịch tưới</span>
-                </button>
-              </form>
-            </div>
-
-            <div class="card green-frame">
-              <div class="card-header">
-                <div>
-                  <h2 class="card-title">Danh sách lịch tưới</h2>
-                  <p class="card-sub">Bật/tắt nhanh từng lịch hoặc xóa khi không cần</p>
-                </div>
+              <div class="schedules-header-actions">
                 <span class="badge badge-green" id="scheduleCountBadge">0 lịch</span>
+                <select id="scheduleSortSelect" aria-label="Sắp xếp lịch tưới">
+                  <option value="time" data-i18n="sched.sortTime">Sắp xếp: Theo giờ</option>
+                  <option value="zone" data-i18n="sched.sortZone">Sắp xếp: Theo van</option>
+                </select>
+                <button type="button" class="btn btn-primary" id="openScheduleModalBtn">
+                  <i data-lucide="plus-circle"></i>
+                  <span data-i18n="action.addSchedule">Cài lịch tưới</span>
+                </button>
               </div>
-              <div class="schedule-list" id="scheduleList"></div>
             </div>
+
+            <div class="schedule-list" id="scheduleList"></div>
           </div>
         </section>
 
-        <!-- VIEW 4: THỜI TIẾT & TỰ CHỈNH -->
+        <!-- VIEW 4: THỜI TIẾT (CHỈ DỰ BÁO THỜI TIẾT) -->
         <section class="view" id="view-weather">
           <div class="weather-top-bar card green-frame">
             <div class="weather-location-pick">
-              <label for="citySelect"><i data-lucide="map-pin"></i> Khu vực dự báo thời tiết:</label>
+              <label for="citySelect"><i data-lucide="map-pin"></i> <span data-i18n="weather.areaLabel">Khu vực dự báo thời tiết:</span></label>
               <select id="citySelect">
                 <option value="hanoi">Hà Nội</option>
                 <option value="hcm">TP. Hồ Chí Minh</option>
@@ -336,82 +287,29 @@
               <span class="muted" id="weatherLastSync">Chưa đồng bộ</span>
               <button class="btn btn-secondary" id="refreshWeatherBtn">
                 <i data-lucide="refresh-cw"></i>
-                <span>Cập nhật thời tiết</span>
+                <span data-i18n="action.refreshWeather">Cập nhật thời tiết</span>
               </button>
             </div>
           </div>
 
-          <div class="weather-grid">
-            <!-- Current & 5-day forecast -->
-            <div class="card green-frame">
-              <div class="card-header">
-                <div>
-                  <h2 class="card-title">Thời tiết hiện tại &amp; Dự báo 5 ngày</h2>
-                  <p class="card-sub">Dữ liệu thực từ Open-Meteo (tự động dự phòng nếu mất mạng)</p>
-                </div>
+          <div class="card green-frame">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" data-i18n="card.weatherNow">Thời tiết hiện tại &amp; Dự báo 5 ngày</h2>
               </div>
-              <div class="weather-now-box" id="weatherNowBox"></div>
-              <div class="forecast-grid" id="forecastGrid"></div>
             </div>
+            <div class="weather-now-box" id="weatherNowBox"></div>
+            <div class="forecast-grid" id="forecastGrid"></div>
+          </div>
 
-            <!-- Smart Auto-Adjust Rules -->
-            <div class="card green-frame">
-              <div class="card-header">
-                <div>
-                  <h2 class="card-title">Quy tắc tự chỉnh tưới theo thời tiết</h2>
-                  <p class="card-sub">Hệ thống tự động tăng/giảm thời lượng tưới và bảo vệ cây</p>
-                </div>
-              </div>
-
-              <div class="rules-list">
-                <div class="rule-item">
-                  <div class="rule-info">
-                    <strong>Hoãn tưới khi khả năng mưa cao</strong>
-                    <p>Bỏ qua lịch tưới nếu xác suất mưa ≥ <span id="rainThreshVal">60</span>% hoặc cảm biến mưa kích hoạt</p>
-                    <input type="range" id="rainThreshSlider" min="30" max="95" step="5" value="60" />
-                  </div>
-                  <label class="switch">
-                    <input type="checkbox" id="ruleSkipRain" checked />
-                    <span class="slider"></span>
-                  </label>
-                </div>
-
-                <div class="rule-item">
-                  <div class="rule-info">
-                    <strong>Tăng nước khi nắng nóng (&gt; 34°C)</strong>
-                    <p>Tự động tăng thời lượng tưới thêm <strong>+25%</strong> để bù bay hơi</p>
-                  </div>
-                  <label class="switch">
-                    <input type="checkbox" id="ruleHotBoost" checked />
-                    <span class="slider"></span>
-                  </label>
-                </div>
-
-                <div class="rule-item">
-                  <div class="rule-info">
-                    <strong>Giảm nước khi trời mát / ẩm cao</strong>
-                    <p>Giảm <strong>-30%</strong> thời lượng khi nhiệt độ &lt; 22°C và độ ẩm KK &gt; 80%</p>
-                  </div>
-                  <label class="switch">
-                    <input type="checkbox" id="ruleCoolReduce" checked />
-                    <span class="slider"></span>
-                  </label>
-                </div>
-
-                <div class="rule-item">
-                  <div class="rule-info">
-                    <strong>Tránh tưới giữa trưa nắng gắt (11h–14h)</strong>
-                    <p>Hạn chế sốc nhiệt cho lá khi nhiệt độ &gt; 33°C vào buổi trưa</p>
-                  </div>
-                  <label class="switch">
-                    <input type="checkbox" id="ruleMiddayGuard" checked />
-                    <span class="slider"></span>
-                  </label>
-                </div>
-              </div>
-
-              <div class="computed-decision-box" id="computedDecisionBox"></div>
+          <div class="card green-frame weather-impact-card">
+            <div class="weather-impact-content">
+              <div id="weatherDecisionBox"></div>
             </div>
+            <button type="button" class="btn btn-secondary" data-goto="settings">
+              <i data-lucide="sliders-horizontal"></i>
+              <span data-i18n="action.weatherRules">Cài đặt quy tắc tự chỉnh</span>
+            </button>
           </div>
         </section>
 
@@ -421,8 +319,7 @@
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title">Lượng nước tiêu thụ 7 ngày qua (Lít)</h2>
-                  <p class="card-sub">So sánh giữa tưới thực tế và mức tiết kiệm nhờ cảm biến mưa</p>
+                  <h2 class="card-title" data-i18n="card.waterUsage7d">Lượng nước tiêu thụ 7 ngày qua (Lít)</h2>
                 </div>
               </div>
               <div class="chart-box-tall">
@@ -433,8 +330,7 @@
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title">Độ ẩm đất theo từng khu vực (24h)</h2>
-                  <p class="card-sub">Theo dõi khả năng giữ ẩm của cỏ, rau và cây cảnh</p>
+                  <h2 class="card-title" data-i18n="card.moistureZones24h">Độ ẩm đất theo từng khu vực (24h)</h2>
                 </div>
               </div>
               <div class="chart-box-tall">
@@ -446,26 +342,25 @@
           <div class="card green-frame">
             <div class="card-header">
               <div>
-                <h2 class="card-title">Nhật ký hệ thống chi tiết</h2>
-                <p class="card-sub">Lưu lại mọi thao tác đóng/mở van, cảnh báo và đồng bộ</p>
+                <h2 class="card-title" data-i18n="card.systemLogs">Nhật ký hệ thống</h2>
               </div>
               <div class="log-controls">
                 <select id="logFilter">
-                  <option value="all">Tất cả sự kiện</option>
-                  <option value="valve">Van nước</option>
-                  <option value="auto">Tự động / Thời tiết</option>
-                  <option value="mqtt">MQTT / ESP32</option>
+                  <option value="all" data-i18n="logs.all">Tất cả sự kiện</option>
+                  <option value="valve" data-i18n="logs.valve">Van nước</option>
+                  <option value="auto" data-i18n="logs.auto">Tự động / Thời tiết</option>
+                  <option value="mqtt" data-i18n="logs.mqtt">MQTT / ESP32</option>
                 </select>
-                <button class="btn btn-ghost" id="clearLogsBtn">Xóa nhật ký</button>
+                <button class="btn btn-ghost" id="clearLogsBtn" data-i18n="action.clearLogs">Xóa nhật ký</button>
               </div>
             </div>
             <div class="log-table-wrap">
               <table class="log-table">
                 <thead>
                   <tr>
-                    <th>Thời gian</th>
-                    <th>Loại</th>
-                    <th>Nội dung</th>
+                    <th data-i18n="table.time">Thời gian</th>
+                    <th data-i18n="table.type">Loại</th>
+                    <th data-i18n="table.content">Nội dung</th>
                   </tr>
                 </thead>
                 <tbody id="fullLogsBody"></tbody>
@@ -477,19 +372,16 @@
         <!-- VIEW 6: KẾT NỐI ESP32 & MQTT -->
         <section class="view" id="view-mqtt">
           <div class="mqtt-grid">
-            <!-- Connection Settings -->
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title">Cấu hình kết nối ESP32 &amp; MQTT</h2>
-                  <p class="card-sub">Dùng mô phỏng để thử nghiệm hoặc kết nối trực tiếp MQTT Broker</p>
+                  <h2 class="card-title" data-i18n="card.mqttConn">Kết nối ESP32 &amp; MQTT</h2>
                 </div>
               </div>
 
               <div class="sim-toggle-box">
                 <div>
-                  <strong>Chế độ Mô phỏng ESP32 (Demo trực tiếp)</strong>
-                  <p class="card-sub">Tạo dữ liệu cảm biến, lưu lượng nước và phản hồi van ngay trên trình duyệt</p>
+                  <strong data-i18n="mqtt.simMode">Chế độ Mô phỏng ESP32</strong>
                 </div>
                 <label class="switch">
                   <input type="checkbox" id="simModeToggle" checked />
@@ -498,16 +390,10 @@
               </div>
 
               <div class="sim-test-actions" id="simTestActions">
-                <span class="muted">Kiểm tra nhanh tình huống cảm biến:</span>
+                <span class="muted" data-i18n="mqtt.quickTest">Kiểm tra nhanh tình huống cảm biến:</span>
                 <div class="btn-row">
-                  <button class="btn btn-secondary" id="simRainBtn">
-                    <i data-lucide="cloud-rain"></i> Giả lập Trời mưa
-                  </button>
                   <button class="btn btn-secondary" id="simDryBtn">
-                    <i data-lucide="sun"></i> Giả lập Đất khô (22%)
-                  </button>
-                  <button class="btn btn-secondary" id="simTankLowBtn">
-                    <i data-lucide="alert-triangle"></i> Giả lập Cạn bồn (12%)
+                    <i data-lucide="sun"></i> <span data-i18n="mqtt.simDry">Giả lập Đất khô (22%)</span>
                   </button>
                 </div>
               </div>
@@ -529,69 +415,346 @@
                 </div>
                 <div class="form-row">
                   <div class="form-group">
-                    <label for="mqttUsername">Username (nếu có)</label>
-                    <input type="text" id="mqttUsername" placeholder="Để trống nếu dùng broker công cộng" />
+                    <label for="mqttUsername" data-i18n="mqtt.username">Username (nếu có)</label>
+                    <input type="text" id="mqttUsername" data-i18n-placeholder="mqtt.userPlaceholder" placeholder="Để trống nếu dùng broker công cộng" />
                   </div>
                   <div class="form-group">
-                    <label for="mqttPassword">Password (nếu có)</label>
+                    <label for="mqttPassword" data-i18n="mqtt.password">Password (nếu có)</label>
                     <input type="password" id="mqttPassword" placeholder="••••••••" />
                   </div>
                 </div>
                 <div class="btn-row">
                   <button type="submit" class="btn btn-primary" id="mqttConnectBtn">
                     <i data-lucide="plug"></i>
-                    <span>Kết nối MQTT thật</span>
+                    <span data-i18n="mqtt.connect">Kết nối Broker</span>
                   </button>
-                  <button type="button" class="btn btn-ghost" id="mqttDisconnectBtn" disabled>Ngắt kết nối</button>
+                  <button type="button" class="btn btn-ghost" id="mqttDisconnectBtn" disabled data-i18n="mqtt.disconnect">Ngắt kết nối</button>
                 </div>
               </form>
 
               <div class="mqtt-status-bar">
-                <span>Trạng thái Broker:</span>
+                <span data-i18n="mqtt.statusLabel">Trạng thái kết nối:</span>
                 <strong id="mqttConnState">Đang chạy chế độ Mô phỏng</strong>
               </div>
             </div>
 
-            <!-- MQTT Explanation & Topic Map -->
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title">MQTT là gì &amp; Vì sao cần cho Web + ESP32?</h2>
-                  <p class="card-sub">Giải thích nhanh và bản đồ Topic cho code ESP32</p>
+                  <h2 class="card-title" data-i18n="card.mqttTopics">Gói tin &amp; Topic ESP32</h2>
                 </div>
               </div>
 
               <div class="mqtt-guide">
-                <div class="guide-callout">
-                  <i data-lucide="info"></i>
-                  <div>
-                    <strong>Có bắt buộc dùng MQTT không?</strong>
-                    <p>Nếu chỉ điều khiển trong mạng Wi-Fi ở nhà, ESP32 có thể chạy Web Server cục bộ hoặc WebSocket. Nhưng để <strong>điều khiển từ xa qua Internet ở bất cứ đâu</strong> (mà không cần mở port modem), <strong>MQTT là lựa chọn chuẩn và nhẹ nhất</strong> cho ESP32.</p>
-                  </div>
-                </div>
-
-                <div class="guide-steps">
-                  <div class="guide-step">
-                    <span class="step-num">1</span>
-                    <div>
-                      <strong>ESP32</strong> kết nối Wi-Fi và gửi dữ liệu cảm biến lên <strong>MQTT Broker</strong> (trung gian, ví dụ HiveMQ / EMQX / Mosquitto).
-                    </div>
-                  </div>
-                  <div class="guide-step">
-                    <span class="step-num">2</span>
-                    <div>
-                      <strong>Trang Web này</strong> kết nối tới cùng Broker qua <strong>MQTT over WebSocket (WSS)</strong> để nhận số liệu tức thì và gửi lệnh bật/tắt van xuống ESP32.
-                    </div>
-                  </div>
-                </div>
-
-                <h3 class="sub-heading">Bản đồ MQTT Topic (dùng trong file <code>esp32_firmware_sample.ino</code>)</h3>
+                <h3 class="sub-heading" data-i18n="mqtt.topicList">Danh sách MQTT Topic</h3>
                 <div class="topic-list" id="topicList"></div>
 
-                <h3 class="sub-heading">Luồng gói tin trực tiếp (MQTT Monitor)</h3>
+                <h3 class="sub-heading" data-i18n="mqtt.liveStream">Luồng gói tin trực tiếp</h3>
                 <div class="mqtt-console" id="mqttConsole"></div>
               </div>
             </div>
+          </div>
+        </section>
+
+        <!-- VIEW 7: CÀI ĐẶT -->
+        <section class="view" id="view-settings">
+          <div class="settings-grid">
+            <!-- Smart Auto-Adjust Rules -->
+            <div class="card green-frame">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="card.weatherRules">Quy tắc tự chỉnh theo thời tiết</h2>
+                </div>
+              </div>
+
+              <div class="rules-list">
+                <div class="rule-item">
+                  <div class="rule-info">
+                    <strong data-i18n="rule.skipRain">Hoãn tưới khi khả năng mưa cao</strong>
+                    <p><span data-i18n="rule.skipRainDesc">Bỏ qua nếu dự báo xác suất mưa ≥</span> <span id="rainThreshVal">60</span>%</p>
+                    <input type="range" id="rainThreshSlider" min="30" max="95" step="5" value="60" />
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="ruleSkipRain" checked />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+
+                <div class="rule-item">
+                  <div class="rule-info">
+                    <strong data-i18n="rule.hotBoost">Tăng nước khi nắng nóng (&gt; 34°C)</strong>
+                    <p data-i18n="rule.hotBoostDesc">Tăng thêm +25% thời lượng tưới</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="ruleHotBoost" checked />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+
+                <div class="rule-item">
+                  <div class="rule-info">
+                    <strong data-i18n="rule.coolReduce">Giảm nước khi trời mát / ẩm cao</strong>
+                    <p data-i18n="rule.coolReduceDesc">Giảm -30% khi &lt; 22°C và độ ẩm KK &gt; 80%</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="ruleCoolReduce" checked />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+
+                <div class="rule-item">
+                  <div class="rule-info">
+                    <strong data-i18n="rule.middayGuard">Tránh tưới giữa trưa nắng gắt (11h–14h)</strong>
+                    <p data-i18n="rule.middayGuardDesc">Tạm hoãn khi nhiệt độ buổi trưa &gt; 33°C</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="ruleMiddayGuard" checked />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="computed-decision-box" id="computedDecisionBox"></div>
+            </div>
+
+            <div class="settings-right-col">
+              <!-- Mobile App PWA Card -->
+              <div class="card green-frame">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title" data-i18n="card.pwaApp">Ứng dụng điện thoại (PWA)</h2>
+                  </div>
+                  <span class="badge badge-green" id="pwaStatusBadge">Sẵn sàng cài đặt</span>
+                </div>
+
+                <button type="button" class="btn btn-primary btn-full" id="settingsInstallAppBtn">
+                  <i data-lucide="smartphone"></i>
+                  <span data-i18n="action.installAppSettings">Cài đặt App lên điện thoại</span>
+                </button>
+
+                <div class="pwa-steps-list">
+                  <div class="pwa-step-item" data-i18n="pwa.androidHint">
+                    <strong>Android (Chrome / Edge):</strong> Menu <code>⋮</code> → <em>Cài đặt ứng dụng</em>.
+                  </div>
+                  <div class="pwa-step-item" data-i18n="pwa.iosHint">
+                    <strong>iPhone / iPad (Safari):</strong> <em>Chia sẻ (Share)</em> → <em>Thêm vào MH chính</em>.
+                  </div>
+                </div>
+              </div>
+
+              <!-- System Reset -->
+              <div class="card green-frame">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title" data-i18n="card.system">Hệ thống</h2>
+                  </div>
+                </div>
+
+                <div class="settings-actions-list">
+                  <div class="rule-item">
+                    <div class="rule-info">
+                      <strong data-i18n="rule.resetTitle">Khôi phục dữ liệu mặc định</strong>
+                      <p data-i18n="rule.resetDesc">Đặt lại cấu hình van và lịch tưới gốc</p>
+                    </div>
+                    <button type="button" class="btn btn-emergency" id="resetStateBtn">
+                      <i data-lucide="rotate-ccw"></i>
+                      <span data-i18n="action.reset">Đặt lại</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 8: CẨM NANG CHĂM SÓC CÂY (TRANG CUỐI) -->
+        <section class="view" id="view-guide">
+
+          <div class="guide-filters" id="guideFilters">
+            <button type="button" class="chip-btn active" data-guide-filter="all" data-i18n="guide.all">Tất cả</button>
+            <button type="button" class="chip-btn" data-guide-filter="timing" data-i18n="guide.timing">Thời điểm tưới</button>
+            <button type="button" class="chip-btn" data-guide-filter="technique" data-i18n="guide.technique">Kỹ thuật tưới</button>
+            <button type="button" class="chip-btn" data-guide-filter="health" data-i18n="guide.health">Dấu hiệu &amp; Thời tiết</button>
+            <button type="button" class="chip-btn" data-guide-filter="plants" data-i18n="guide.plants">Bảng tra nhóm cây</button>
+          </div>
+
+          <div class="guide-grid" id="guideGrid">
+            <article class="card green-frame guide-card" data-guide-cat="timing">
+              <div class="guide-card-head">
+                <span class="badge badge-amber"><i data-lucide="sun"></i> Cảnh báo nắng trưa</span>
+                <span class="muted">11h00 – 14h00</span>
+              </div>
+              <h3>Có nên tưới cây giữa trời nắng to (11h–14h)?</h3>
+              <p><strong>Không nên.</strong> Khi trời nắng gắt, nước tưới gặp mặt đất nóng có thể <strong>bay hơi mất 30–50%</strong> trước khi thấm xuống vùng rễ, gây lãng phí nước nghiêm trọng.</p>
+              <ul class="guide-bullets">
+                <li><strong>Sốc nhiệt rễ &amp; thân non:</strong> Nước mát đổ đột ngột lên đất đang nóng trên 38–42°C làm rễ non co lại, giảm khả năng hút nước và khiến cây héo nhanh hơn.</li>
+                <li><strong>Cháy lá ở cây nhạy cảm:</strong> Lá nhẵn ít bị hiệu ứng kính lúp từ giọt nước, nhưng các loại <strong>lá có lông tơ</strong> (cà chua, bầu bí, hoa hồng non) giữ giọt nước nóng lâu có thể bị đốm cháy xém.</li>
+                <li><em>Ngoại lệ:</em> Nếu cây héo gục khẩn cấp giữa trưa, chỉ tưới nhẹ trực tiếp vào gốc để hạ nhiệt đất, tránh phun lên lá, rồi che lưới nắng.</li>
+              </ul>
+            </article>
+
+            <article class="card green-frame guide-card" data-guide-cat="timing">
+              <div class="guide-card-head">
+                <span class="badge badge-green"><i data-lucide="sunrise"></i> Khung giờ vàng</span>
+                <span class="muted">Ưu tiên #1</span>
+              </div>
+              <h3>Tưới vào sáng sớm (5h30–8h00) &amp; chiều mát (16h30–18h00)</h3>
+              <p><strong>Sáng sớm (5h30–8h00) là thời điểm lý tưởng nhất</strong> trong ngày vì không khí mát, ít gió nên nước thấm sâu xuống đất trước khi nắng lên.</p>
+              <ul class="guide-bullets">
+                <li><strong>Sáng sớm:</strong> Cây đủ nước chuẩn bị quang hợp cả ngày; nước đọng trên lá kịp khô nhanh khi có nắng nhẹ, hạn chế nấm bệnh.</li>
+                <li><strong>Chiều mát (16h30–18h00):</strong> Phù hợp bổ sung lần 2 cho rau ăn lá, phong lan hoặc ngày nắng nóng &gt;34°C. Cần tưới trước khi trời tối hẳn để lá kịp ráo.</li>
+              </ul>
+            </article>
+
+            <article class="card green-frame guide-card" data-guide-cat="timing">
+              <div class="guide-card-head">
+                <span class="badge badge-danger"><i data-lucide="moon"></i> Tránh ban đêm</span>
+                <span class="muted">Sau 19h00</span>
+              </div>
+              <h3>Hạn chế tưới đẫm vào ban đêm muộn</h3>
+              <p>Ban đêm cây ngừng thoát hơi nước qua khí khổng, độ ẩm không khí tăng cao. Nếu lá và gốc ẩm ướt kéo dài 8–10 tiếng trong đêm:</p>
+              <ul class="guide-bullets">
+                <li>Tạo môi trường lý tưởng cho <strong>nấm phấn trắng, thán thư, đốm lá và thối nhũn cổ rễ</strong> phát triển (đặc biệt ở hoa hồng, rau cải, sen đá).</li>
+                <li>Nên kết thúc mọi lịch tưới trước <strong>18h30</strong> để bề mặt lá kịp khô thoáng trước đêm.</li>
+              </ul>
+            </article>
+
+            <article class="card green-frame guide-card" data-guide-cat="technique">
+              <div class="guide-card-head">
+                <span class="badge badge-cyan"><i data-lucide="droplets"></i> Đúng vị trí</span>
+                <span class="muted">Vùng rễ</span>
+              </div>
+              <h3>Tưới vào gốc thay vì tưới tràn lên hoa và lá</h3>
+              <p>Bộ phận hấp thụ nước chính là <strong>lông hút ở rễ</strong>, không phải bề mặt lá.</p>
+              <ul class="guide-bullets">
+                <li>Đưa vòi nhỏ giọt hoặc béc thấp sát gốc giúp nước đi thẳng tới rễ, giảm thất thoát gió thổi và không làm dập cánh hoa.</li>
+                <li>Chỉ nên phun sương nhẹ lên tán đối với nhóm cây đặc thù như phong lan hoặc để rửa bụi lá vào buổi sáng.</li>
+              </ul>
+            </article>
+
+            <article class="card green-frame guide-card" data-guide-cat="technique">
+              <div class="guide-card-head">
+                <span class="badge badge-green"><i data-lucide="layers"></i> Tưới sâu</span>
+                <span class="muted">Kích thích rễ sâu</span>
+              </div>
+              <h3>Tưới đủ sâu &amp; giãn nhịp thay vì tưới lắt nhắt bề mặt</h3>
+              <p>Tưới quá ít mỗi lần chỉ làm ướt 2–3 cm lớp đất mặt: nước bốc hơi nhanh, còn rễ cây chỉ mọc nông sát mặt đất nên rất dễ chết héo khi gặp nắng gắt.</p>
+              <ul class="guide-bullets">
+                <li>Hãy để ESP32 tưới đủ thời lượng (thường 6–12 phút tùy lưu lượng) để ẩm thấm sâu 10–15 cm, sau đó đợi đất se về ngưỡng dưới mới tưới tiếp.</li>
+                <li>Phủ gốc bằng rơm rạ, xơ dừa hoặc vỏ thông mỏng giúp giảm 40–50% tốc độ bay hơi và ổn định nhiệt độ đất.</li>
+              </ul>
+            </article>
+
+            <article class="card green-frame guide-card" data-guide-cat="technique">
+              <div class="guide-card-head">
+                <span class="badge badge-outline"><i data-lucide="cpu"></i> Cảm biến đa vùng</span>
+                <span class="muted">EcoGrow ESP32</span>
+              </div>
+              <h3>Không dùng độ ẩm trung bình cho cả khu vườn</h3>
+              <p>Mỗi vùng trồng có nắng, gió, loại giá thể và giống cây khác nhau: thảm cỏ ngoài nắng bay hơi nhanh gấp đôi chậu bonsai dưới mái hiên.</p>
+              <ul class="guide-bullets">
+                <li>Đặt đầu dò cảm biến sâu <strong>5–10 cm</strong> tại vùng rễ chính, cách vòi nhỏ giọt 5–8 cm để đo đúng ẩm đất thực tế thay vì đo nước vừa chảy qua.</li>
+                <li>Cài đặt ngưỡng <em>Tự tưới / Tự ngắt</em> riêng cho từng van trong mục <strong>Điều khiển van</strong>.</li>
+              </ul>
+            </article>
+
+            <article class="card green-frame guide-card guide-card-wide" data-guide-cat="health">
+              <div class="guide-card-head">
+                <span class="badge badge-amber"><i data-lucide="heart-pulse"></i> Chẩn đoán nhanh</span>
+                <span class="muted">Tránh nhầm lẫn</span>
+              </div>
+              <h3>Phân biệt cây thiếu nước và cây bị úng (thừa nước)</h3>
+              <p>Cả thiếu nước lẫn úng rễ đều khiến cây bị héo rũ vì rễ không hút được nước. Nhìn nhầm rồi tưới thêm khi cây đang úng sẽ làm cây chết rất nhanh.</p>
+              <div class="compare-grid">
+                <div class="compare-box compare-dry">
+                  <strong>Dấu hiệu THIẾU NƯỚC</strong>
+                  <ul>
+                    <li>Đất mặt khô cứng, nứt nẻ, chậu nhấc lên thấy nhẹ bẫng.</li>
+                    <li>Lá héo rũ vào buổi trưa nắng, lá già dưới gốc khô giòn từ mép lá vào.</li>
+                    <li><em>Xử lý:</em> Tưới đẫm từ từ vào sáng sớm hoặc chiều mát.</li>
+                  </ul>
+                </div>
+                <div class="compare-box compare-wet">
+                  <strong>Dấu hiệu THỪA NƯỚC / ÚNG RỄ</strong>
+                  <ul>
+                    <li>Đất sũng nước lâu ngày, có rêu xanh hoặc mùi chua/hôi ở đáy chậu.</li>
+                    <li>Lá non lẫn lá già đều rũ mềm, chuyển vàng nhũn nhưng không giòn.</li>
+                    <li><em>Xử lý:</em> Tắt van ngay, kiểm tra lỗ thoát nước, tạm ngưng tưới đến khi đất khô thoáng.</li>
+                  </ul>
+                </div>
+              </div>
+            </article>
+
+            <article class="card green-frame guide-card" data-guide-cat="health">
+              <div class="guide-card-head">
+                <span class="badge badge-cyan"><i data-lucide="cloud-sun-rain"></i> Theo thời tiết</span>
+                <span class="muted">Tự động hóa</span>
+              </div>
+              <h3>Điều chỉnh lượng nước theo mưa, gió và nhiệt độ</h3>
+              <ul class="guide-bullets">
+                <li><strong>Trời mưa / Độ ẩm KK &gt; 80%:</strong> Tạm dừng tưới hoặc giảm 30–50% lượng nước vì cây thoát hơi nước rất chậm.</li>
+                <li><strong>Nắng nóng &gt; 34°C hoặc gió Lào khô:</strong> Tăng +25% thời lượng tưới vào sáng sớm; rau ăn lá cần thêm 1 cử nhẹ lúc 17h00.</li>
+                <li><strong>Nước giếng / nước máy có Clo:</strong> Nên chứa qua bồn trung gian 12–24 giờ để bay bớt Clo và cân bằng nhiệt độ nước với môi trường.</li>
+              </ul>
+            </article>
+
+            <article class="card green-frame guide-card guide-card-wide" data-guide-cat="plants">
+              <div class="guide-card-head">
+                <span class="badge badge-green"><i data-lucide="sprout"></i> Bảng tra nhanh</span>
+                <span class="muted">Ngưỡng gợi ý</span>
+              </div>
+              <h3>Bảng tham chiếu độ ẩm đất &amp; nhịp tưới theo nhóm cây</h3>
+              <div class="guide-table-wrap">
+                <table class="log-table">
+                  <thead>
+                    <tr>
+                      <th>Nhóm cây</th>
+                      <th>Ngưỡng ẩm mục tiêu</th>
+                      <th>Nhịp tưới gợi ý</th>
+                      <th>Lưu ý quan trọng</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Thảm cỏ sân vườn</strong></td>
+                      <td>40% – 72%</td>
+                      <td>Cách ngày (06:00, 10p)</td>
+                      <td>Tưới sáng sớm giúp cỏ xanh dày, hạn chế nấm vòng.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Rau ăn lá (Cải, Xà lách...)</strong></td>
+                      <td>55% – 82%</td>
+                      <td>Sáng 06:00 &amp; Chiều 17:00</td>
+                      <td>Rễ nông bốc hơi nhanh, tránh để khô kiệt giữa trưa.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Rau ăn quả (Cà chua, Dưa leo...)</strong></td>
+                      <td>50% – 76%</td>
+                      <td>Hàng ngày (06:15 &amp; 17:15)</td>
+                      <td>Ẩm ổn định giúp không rụng hoa, không nứt trái.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Hoa hồng &amp; Cây cảnh Bonsai</strong></td>
+                      <td>42% – 72%</td>
+                      <td>Sáng sớm (06:15 – 06:30)</td>
+                      <td>Tưới gốc, chậu phải thoát nước nhanh.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Phong lan (Giá thể vỏ thông)</strong></td>
+                      <td>45% – 70%</td>
+                      <td>Sáng 06:30 &amp; Chiều 16:30 (4p)</td>
+                      <td>Phun nhẹ nhiều lần thời gian ngắn, thoáng rễ.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Sen đá, Xương rồng, Kim tiền</strong></td>
+                      <td>18% – 48%</td>
+                      <td>1–2 lần/tuần (07:00)</td>
+                      <td>Chỉ tưới khi đất đã khô sâu để chống thối nhũn gốc.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
           </div>
         </section>
       </main>
@@ -600,12 +763,231 @@
 
   <!-- Mobile Bottom Nav -->
   <nav class="mobile-bottom-nav" aria-label="Menu di động">
-    <button class="m-nav-item active" data-view="overview"><i data-lucide="layout-dashboard"></i><span>Tổng quan</span></button>
-    <button class="m-nav-item" data-view="valves"><i data-lucide="droplets"></i><span>Van nước</span></button>
-    <button class="m-nav-item" data-view="schedules"><i data-lucide="calendar-clock"></i><span>Lịch</span></button>
-    <button class="m-nav-item" data-view="weather"><i data-lucide="cloud-sun-rain"></i><span>Thời tiết</span></button>
-    <button class="m-nav-item" data-view="mqtt"><i data-lucide="cpu"></i><span>ESP32</span></button>
+    <button class="m-nav-item active" data-view="overview"><i data-lucide="home"></i><span data-i18n="mnav.overview">Trang chủ</span></button>
+    <button class="m-nav-item" data-view="valves"><i data-lucide="droplets"></i><span data-i18n="mnav.valves">Van nước</span></button>
+    <button class="m-nav-item" data-view="schedules"><i data-lucide="calendar-clock"></i><span data-i18n="mnav.schedules">Lịch tưới</span></button>
+    <button class="m-nav-item" data-view="weather"><i data-lucide="cloud-sun-rain"></i><span data-i18n="mnav.weather">Thời tiết</span></button>
+    <button class="m-nav-item" data-view="guide"><i data-lucide="book-open"></i><span data-i18n="mnav.guide">Cẩm nang</span></button>
   </nav>
+
+  <!-- Modal 1: Valve Settings -->
+  <div class="modal-overlay" id="valveSettingsModal" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="dialog" aria-modal="true" aria-labelledby="valveSettingsTitle">
+      <div class="modal-header">
+        <div>
+          <h3 class="card-title" id="valveSettingsTitle">Cài đặt chi tiết van nước</h3>
+          <p class="card-sub" id="valveSettingsSub">Chỉnh chế độ, ngưỡng ẩm đất và giống cây cho khu vực</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeValveModalBtn" aria-label="Đóng cửa sổ cài đặt van">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body" id="valveSettingsBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Schedule Creator (Smart & Manual Tabs) -->
+  <div class="modal-overlay" id="scheduleModal" aria-hidden="true">
+    <div class="modal-dialog modal-md" role="dialog" aria-modal="true" aria-labelledby="scheduleModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 class="card-title" id="scheduleModalTitle">Cài lịch tưới mới</h3>
+          <p class="card-sub" id="scheduleModalSub">Chọn cài thông minh theo giống cây hoặc tự đặt giờ thủ công</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeScheduleModalBtn" aria-label="Đóng cửa sổ cài lịch">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-tabs" id="scheduleModalTabs" role="tablist">
+          <button type="button" class="modal-tab active" data-sched-tab="smart" role="tab" aria-selected="true">
+            <i data-lucide="sparkles"></i> <span data-i18n="schedModal.tabSmart">Thông minh (Theo giống cây)</span>
+          </button>
+          <button type="button" class="modal-tab" data-sched-tab="manual" role="tab" aria-selected="false">
+            <i data-lucide="clock"></i> <span data-i18n="schedModal.tabManual">Thủ công (Tự chọn giờ)</span>
+          </button>
+        </div>
+
+        <!-- Tab 1: Smart Plant Auto-Schedule -->
+        <div class="sched-tab-panel active" id="schedTabSmart">
+          <div class="form-stack">
+            <div class="form-group">
+              <label for="autoSchedZone" data-i18n="schedModal.zoneApply">Khu vực áp dụng</label>
+              <select id="autoSchedZone"></select>
+            </div>
+
+            <div class="form-group">
+              <label for="autoSchedPlantSelect" data-i18n="schedModal.plantType">Giống cây / cỏ</label>
+              <select id="autoSchedPlantSelect"></select>
+            </div>
+
+            <div class="custom-plant-panel" id="autoSchedCustomWrap" hidden>
+              <div class="form-group">
+                <label for="autoSchedCustomName" data-i18n="schedModal.customName">Tên cây / cỏ của bạn</label>
+                <div class="custom-plant-row">
+                  <input type="text" id="autoSchedCustomName" data-i18n-placeholder="schedModal.customPlaceholder" placeholder="VD: Rau má, Hoa mai vàng, Sen đá..." />
+                  <button type="button" class="btn btn-secondary" id="autoSchedIdentifyBtn">
+                    <i data-lucide="sparkles"></i>
+                    <span data-i18n="schedModal.identify">Nhận diện</span>
+                  </button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="autoSchedArchetype" data-i18n="schedModal.archetype">Nhóm độ ẩm (tự nhận diện / chỉnh tay)</label>
+                <select id="autoSchedArchetype"></select>
+              </div>
+            </div>
+
+            <div class="plant-preview-card" id="autoSchedPreview"></div>
+
+            <button type="button" class="btn btn-primary btn-full" id="autoSchedApplyBtn">
+              <i data-lucide="wand-2"></i>
+              <span data-i18n="schedModal.applySmart">Nhận diện &amp; Tạo lịch thông minh</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 2: Manual Schedule Form -->
+        <div class="sched-tab-panel" id="schedTabManual">
+          <form id="scheduleForm" class="form-stack">
+            <div class="form-group">
+              <label for="schedZone" data-i18n="schedModal.selectZone">Chọn khu vực / van nước</label>
+              <select id="schedZone" required></select>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="schedTime" data-i18n="schedModal.startTime">Giờ bắt đầu</label>
+                <input type="time" id="schedTime" value="06:00" required />
+              </div>
+              <div class="form-group">
+                <label for="schedDuration" data-i18n="schedModal.duration">Thời lượng (phút)</label>
+                <input type="number" id="schedDuration" min="1" max="120" value="10" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label data-i18n="schedModal.repeatDays">Lặp lại các ngày trong tuần</label>
+              <div class="day-pills" id="schedDays">
+                <button type="button" class="day-pill active" data-day="T2">T2</button>
+                <button type="button" class="day-pill active" data-day="T3">T3</button>
+                <button type="button" class="day-pill active" data-day="T4">T4</button>
+                <button type="button" class="day-pill active" data-day="T5">T5</button>
+                <button type="button" class="day-pill active" data-day="T6">T6</button>
+                <button type="button" class="day-pill" data-day="T7">T7</button>
+                <button type="button" class="day-pill" data-day="CN">CN</button>
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="schedSmartSkip" checked />
+              <span data-i18n="schedModal.smartSkip">Tự bỏ qua nếu trời mưa hoặc độ ẩm đất đã đạt ngưỡng tối đa</span>
+            </label>
+
+            <button type="submit" class="btn btn-primary btn-full" id="scheduleSubmitBtn">
+              <i data-lucide="check-circle"></i>
+              <span id="scheduleSubmitLabel" data-i18n="schedModal.save">Lưu lịch tưới</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Confirmation Dialog -->
+  <div class="modal-overlay" id="confirmModal" aria-hidden="true">
+    <div class="modal-dialog modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-header">
+        <div style="display:flex;align-items:center;gap:0.65rem">
+          <div class="confirm-icon"><i data-lucide="alert-circle"></i></div>
+          <h3 class="card-title" id="confirmTitle">Xác nhận chuyển chế độ</h3>
+        </div>
+        <button type="button" class="icon-btn" id="confirmCloseBtn" aria-label="Đóng">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" style="margin:0;color:var(--text-secondary);font-size:0.92rem;line-height:1.55"></p>
+        <div class="slide-confirm" id="slideConfirmRoot" hidden>
+          <div class="sc-tr">
+            <i class="sc-fill"></i>
+            <span class="sc-lb sc-sh" id="slideConfirmLabel" aria-hidden="true">Trượt để xác nhận</span>
+            <span class="sc-lb sc-ok" id="slideConfirmDoneLabel" aria-hidden="true">Đã xác nhận</span>
+            <div class="sc-th" id="slideConfirmThumb" role="slider" tabindex="0" aria-label="Trượt để xác nhận" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <svg class="sc-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/><path d="m4 7 5 5-5 5" transform="translate(-1 0)"/></svg>
+              <svg class="sc-ck" viewBox="0 0 24 24" aria-hidden="true"><path d="m5.5 12.5 4.5 4.5 8.5-9.5"/></svg>
+            </div>
+            <i class="sc-ring"></i>
+          </div>
+          <p class="sc-live" id="slideConfirmLive" role="status"></p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="confirmCancelBtn" data-i18n="action.cancel">Hủy</button>
+        <button type="button" class="btn btn-primary" id="confirmOkBtn">Xác nhận chuyển</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Install Mobile App (PWA) -->
+  <div class="modal-overlay" id="installAppModal" aria-hidden="true">
+    <div class="modal-dialog modal-sm" role="dialog" aria-modal="true" aria-labelledby="installAppTitle">
+      <div class="modal-header">
+        <div>
+          <h3 class="card-title" id="installAppTitle" data-i18n="pwaModal.title">Tạo App EcoGrow trên điện thoại</h3>
+          <p class="card-sub" data-i18n="pwaModal.sub">Mở trực tiếp từ màn hình chính như ứng dụng gốc</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeInstallModalBtn" aria-label="Đóng">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="install-hero">
+          <img src="icon.svg" alt="EcoGrow App Icon" width="56" height="56" style="border-radius:14px" />
+          <div>
+            <strong data-i18n="pwaModal.appName">EcoGrow — Tưới Cây Thông Minh</strong>
+            <p class="muted" id="installModalHint" style="margin:0.2rem 0 0">Hỗ trợ cài đặt nhanh trên Android &amp; iOS</p>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-full" id="pwaDirectInstallBtn" hidden style="margin-bottom:0.85rem">
+          <i data-lucide="download"></i>
+          <span data-i18n="pwaModal.installNow">Cài đặt App ngay (1 chạm)</span>
+        </button>
+
+        <div class="pwa-steps-list">
+          <div class="pwa-step-item" data-i18n="pwaModal.step1">
+            <strong>1. Trên Android (Chrome / Edge / Samsung Internet):</strong>
+            Mở bằng <code>http://</code> hoặc <code>https://</code>, bấm biểu tượng <code>⋮</code> (góc trên phải) → chọn <strong>Cài đặt ứng dụng</strong> hoặc <strong>Thêm vào màn hình chính</strong>.
+          </div>
+          <div class="pwa-step-item" data-i18n="pwaModal.step2">
+            <strong>2. Trên iPhone / iPad (Safari):</strong>
+            Bấm nút <strong>Chia sẻ (Share)</strong> ở giữa thanh dưới → cuộn xuống chọn <strong>Thêm vào MH chính (Add to Home Screen)</strong> → bấm <strong>Thêm</strong>.
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="installModalDoneBtn" data-i18n="action.gotIt">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Undo Floating Pill & Screen Reader Status -->
+  <button type="button" class="undo-pill" id="undoPill" tabindex="-1" aria-hidden="true">
+    <span class="undo-ring" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <circle class="bg" cx="12" cy="12" r="10" />
+        <circle class="fg" id="undoRingFg" cx="12" cy="12" r="10" />
+      </svg>
+      <b id="undoRingNum">5</b>
+    </span>
+    <span id="undoPillLabel" data-i18n="action.undo">Hoàn tác</span>
+    <svg class="undo-ar" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M4.5 3.5 2 6l2.5 2.5" />
+      <path d="M2.5 6h7a4 4 0 0 1 0 8H7" />
+    </svg>
+  </button>
+  <p class="sc-live" id="undoLive" role="status"></p>
 
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>

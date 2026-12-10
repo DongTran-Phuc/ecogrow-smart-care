@@ -57,6 +57,11 @@ static WiFiClient s_esp_client;
 static PubSubClient s_mqtt(s_esp_client);
 static irrigation_ctrl_t s_ctrl;
 static uint32_t s_last_telemetry_ms = 0UL;
+static uint32_t s_last_net_retry_ms = 0UL;
+static bool s_auto_mode = true;
+
+#define WIFI_CONNECT_TIMEOUT_MS   (10000UL)
+#define NET_RETRY_INTERVAL_MS     (15000UL)
 
 /* -------------------------------------------------------------------------- */
 /* Private Helper Prototypes                                                  */
@@ -144,6 +149,40 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                         apply_valve_gpio(zone_idx, (target == VALVE_OPEN));
                     }
                 }
+
+                (void)snprintf(expected_topic,
+                               sizeof(expected_topic),
+                               "%s/zone/%u/config",
+                               TOPIC_PREFIX,
+                               (unsigned int)(zone_idx + 1U));
+
+                if (strncmp(topic, expected_topic, sizeof(expected_topic)) == 0)
+                {
+                    uint8_t min_pct = (uint8_t)(doc["minMoisture"] | DEFAULT_MIN_MOISTURE_PCT);
+                    uint8_t max_pct = (uint8_t)(doc["maxMoisture"] | DEFAULT_MAX_MOISTURE_PCT);
+                    uint16_t dur_min = (uint16_t)(doc["durationMin"] | DEFAULT_WATERING_MIN);
+
+                    if (irrigation_set_zone_thresholds(&s_ctrl,
+                                                       zone_idx,
+                                                       min_pct,
+                                                       max_pct,
+                                                       dur_min) == IRRIGATION_OK)
+                    {
+                        Serial.printf("[CFG] Zone %u thresholds updated: %u%% - %u%% (%u min)\n",
+                                      (unsigned int)(zone_idx + 1U),
+                                      (unsigned int)min_pct,
+                                      (unsigned int)max_pct,
+                                      (unsigned int)dur_min);
+                    }
+                }
+            }
+
+            (void)snprintf(expected_topic, sizeof(expected_topic), "%s/mode/set", TOPIC_PREFIX);
+            if (strncmp(topic, expected_topic, sizeof(expected_topic)) == 0)
+            {
+                const char *mode_str = doc["mode"] | "auto";
+                s_auto_mode = (strncmp(mode_str, "auto", 5U) == 0);
+                Serial.printf("[MODE] Operating mode: %s\n", s_auto_mode ? "auto" : mode_str);
             }
         }
     }
@@ -155,22 +194,59 @@ static void ensure_network_connected(void)
     char sub_topic[MQTT_TOPIC_BUF_SIZE];
     char status_topic[MQTT_TOPIC_BUF_SIZE];
     uint8_t zone_idx = 0U;
+    uint32_t now_ms = (uint32_t)millis();
+    uint32_t start_ms = 0UL;
+
+    if (strncmp(WIFI_SSID, "TEN_WIFI_NHA_BAN", sizeof(WIFI_SSID)) == 0)
+    {
+        if ((s_last_net_retry_ms == 0UL) ||
+            ((uint32_t)(now_ms - s_last_net_retry_ms) >= NET_RETRY_INTERVAL_MS))
+        {
+            s_last_net_retry_ms = now_ms;
+            Serial.println("[WIFI] Placeholder SSID 'TEN_WIFI_NHA_BAN' detected; running local timer/threshold control.");
+        }
+        return;
+    }
 
     if (WiFi.status() != WL_CONNECTED)
     {
-        WiFi.begin(WIFI_SSID, WIFI_PASS);
-        while (WiFi.status() != WL_CONNECTED)
+        if ((s_last_net_retry_ms != 0UL) &&
+            ((uint32_t)(now_ms - s_last_net_retry_ms) < NET_RETRY_INTERVAL_MS))
         {
-            delay(500U);
+            return;
         }
+
+        s_last_net_retry_ms = now_ms;
+        Serial.printf("[WIFI] Connecting to %s ...\n", WIFI_SSID);
+        WiFi.begin(WIFI_SSID, WIFI_PASS);
+        start_ms = (uint32_t)millis();
+        while ((WiFi.status() != WL_CONNECTED) &&
+               ((uint32_t)((uint32_t)millis() - start_ms) < WIFI_CONNECT_TIMEOUT_MS))
+        {
+            delay(250U);
+        }
+
+        if (WiFi.status() != WL_CONNECTED)
+        {
+            Serial.println("[WIFI] Connection timeout; will retry in background.");
+            return;
+        }
+        Serial.printf("[WIFI] Connected, IP: %s, RSSI: %d dBm\n",
+                      WiFi.localIP().toString().c_str(),
+                      WiFi.RSSI());
     }
 
-    while (!s_mqtt.connected())
+    if (!s_mqtt.connected())
     {
         (void)snprintf(client_id,
                        sizeof(client_id),
                        "ecogrow-esp32-%08lx",
                        (unsigned long)ESP.getEfuseMac());
+
+        Serial.printf("[MQTT] Connecting to %s:%u as %s ...\n",
+                      MQTT_BROKER,
+                      (unsigned int)MQTT_PORT,
+                      client_id);
 
         if (s_mqtt.connect(client_id))
         {
@@ -182,14 +258,25 @@ static void ensure_network_connected(void)
                                TOPIC_PREFIX,
                                (unsigned int)(zone_idx + 1U));
                 (void)s_mqtt.subscribe(sub_topic);
+
+                (void)snprintf(sub_topic,
+                               sizeof(sub_topic),
+                               "%s/zone/%u/config",
+                               TOPIC_PREFIX,
+                               (unsigned int)(zone_idx + 1U));
+                (void)s_mqtt.subscribe(sub_topic);
             }
+
+            (void)snprintf(sub_topic, sizeof(sub_topic), "%s/mode/set", TOPIC_PREFIX);
+            (void)s_mqtt.subscribe(sub_topic);
 
             (void)snprintf(status_topic, sizeof(status_topic), "%s/status", TOPIC_PREFIX);
             (void)s_mqtt.publish(status_topic, "{\"online\":true}", true);
+            Serial.println("[MQTT] Connected and subscribed.");
         }
         else
         {
-            delay(2000U);
+            Serial.printf("[MQTT] Connect failed, rc=%d\n", s_mqtt.state());
         }
     }
 }
@@ -200,27 +287,49 @@ static void publish_telemetry(uint32_t now_ms)
     char status_topic[MQTT_TOPIC_BUF_SIZE];
     char payload[MQTT_PAYLOAD_BUF_SIZE];
     uint8_t zone_idx = 0U;
+    uint8_t soil_pct = 0U;
+    bool state_changed = false;
+    bool is_open = false;
 
     StaticJsonDocument<192> sensor_doc;
     JsonArray soil = sensor_doc.createNestedArray("soil");
     for (zone_idx = 0U; zone_idx < IRRIGATION_ZONE_COUNT; zone_idx++)
     {
-        s_ctrl.zones[zone_idx].soil_pct = sample_soil_moisture(zone_idx);
+        soil_pct = sample_soil_moisture(zone_idx);
+        s_ctrl.zones[zone_idx].soil_pct = soil_pct;
+        if (s_auto_mode)
+        {
+            if (irrigation_evaluate_auto_zone(&s_ctrl,
+                                              zone_idx,
+                                              soil_pct,
+                                              now_ms,
+                                              &state_changed) == IRRIGATION_OK)
+            {
+                if (state_changed &&
+                    (irrigation_is_valve_open(&s_ctrl, zone_idx, &is_open) == IRRIGATION_OK))
+                {
+                    apply_valve_gpio(zone_idx, is_open);
+                }
+            }
+        }
         (void)soil.add(s_ctrl.zones[zone_idx].soil_pct);
     }
 
-    (void)serializeJson(sensor_doc, payload, sizeof(payload));
-    (void)snprintf(sensor_topic, sizeof(sensor_topic), "%s/sensors", TOPIC_PREFIX);
-    (void)s_mqtt.publish(sensor_topic, payload);
+    if (s_mqtt.connected())
+    {
+        (void)serializeJson(sensor_doc, payload, sizeof(payload));
+        (void)snprintf(sensor_topic, sizeof(sensor_topic), "%s/sensors", TOPIC_PREFIX);
+        (void)s_mqtt.publish(sensor_topic, payload);
 
-    StaticJsonDocument<128> status_doc;
-    status_doc["online"] = true;
-    status_doc["rssi"] = WiFi.RSSI();
-    status_doc["uptime"] = (uint32_t)(now_ms / 1000UL);
+        StaticJsonDocument<128> status_doc;
+        status_doc["online"] = true;
+        status_doc["rssi"] = WiFi.RSSI();
+        status_doc["uptime"] = (uint32_t)(now_ms / 1000UL);
 
-    (void)serializeJson(status_doc, payload, sizeof(payload));
-    (void)snprintf(status_topic, sizeof(status_topic), "%s/status", TOPIC_PREFIX);
-    (void)s_mqtt.publish(status_topic, payload);
+        (void)serializeJson(status_doc, payload, sizeof(payload));
+        (void)snprintf(status_topic, sizeof(status_topic), "%s/status", TOPIC_PREFIX);
+        (void)s_mqtt.publish(status_topic, payload);
+    }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -232,6 +341,8 @@ void setup(void)
     uint8_t zone_idx = 0U;
 
     Serial.begin(115200UL);
+    delay(200U);
+    Serial.println("\n=== EcoGrow Smart Care ESP32 Booting ===");
     (void)irrigation_ctrl_init(&s_ctrl);
 
     for (zone_idx = 0U; zone_idx < IRRIGATION_ZONE_COUNT; zone_idx++)
@@ -251,7 +362,10 @@ void loop(void)
     uint8_t zone_idx = 0U;
 
     ensure_network_connected();
-    (void)s_mqtt.loop();
+    if (s_mqtt.connected())
+    {
+        (void)s_mqtt.loop();
+    }
 
     now_ms = (uint32_t)millis();
     if (irrigation_update_timers(&s_ctrl, now_ms, &expired_mask) == IRRIGATION_OK)

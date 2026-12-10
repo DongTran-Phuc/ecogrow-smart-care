@@ -41,6 +41,9 @@ typedef struct
     uint32_t      start_ms;
     uint32_t      duration_ms;
     uint8_t       soil_pct;
+    uint8_t       min_moisture_pct;
+    uint8_t       max_moisture_pct;
+    uint16_t      auto_duration_min;
 } irrigation_zone_t;
 
 /** @brief Top-level controller state holding all zones. */
@@ -111,6 +114,37 @@ irrigation_status_t irrigation_update_timers(irrigation_ctrl_t * const ctrl,
 irrigation_status_t irrigation_is_valve_open(const irrigation_ctrl_t * const ctrl,
                                              uint8_t zone_id,
                                              bool * const is_open);
+
+/**
+ * @brief  Configure per-zone soil moisture thresholds and auto watering duration
+ *         (matched to the selected plant/grass profile).
+ * @param  ctrl              Pointer to controller instance.
+ * @param  zone_id           Zero-based zone index (0 .. IRRIGATION_ZONE_COUNT - 1).
+ * @param  min_pct           Lower moisture threshold (%) to trigger watering.
+ * @param  max_pct           Upper moisture threshold (%) to stop watering.
+ * @param  auto_duration_min Watering duration in minutes when triggered automatically.
+ * @return IRRIGATION_OK on success, or error code on invalid parameters.
+ */
+irrigation_status_t irrigation_set_zone_thresholds(irrigation_ctrl_t * const ctrl,
+                                                   uint8_t zone_id,
+                                                   uint8_t min_pct,
+                                                   uint8_t max_pct,
+                                                   uint16_t auto_duration_min);
+
+/**
+ * @brief  Evaluate hysteresis-based auto irrigation for a zone from live soil moisture.
+ * @param  ctrl              Pointer to controller instance.
+ * @param  zone_id           Zero-based zone index (0 .. IRRIGATION_ZONE_COUNT - 1).
+ * @param  current_soil_pct  Latest measured soil moisture percentage (0..100).
+ * @param  now_ms            Current monotonic timestamp in milliseconds.
+ * @param  state_changed_out Optional output flag set to true if valve toggled.
+ * @return IRRIGATION_OK on success, or error code on invalid parameters.
+ */
+irrigation_status_t irrigation_evaluate_auto_zone(irrigation_ctrl_t * const ctrl,
+                                                uint8_t zone_id,
+                                                uint8_t current_soil_pct,
+                                                uint32_t now_ms,
+                                                bool * const state_changed_out);
 
 #ifdef __cplusplus
 }

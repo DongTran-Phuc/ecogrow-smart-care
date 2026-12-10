@@ -26,6 +26,9 @@ irrigation_status_t irrigation_ctrl_init(irrigation_ctrl_t * const ctrl)
             ctrl->zones[idx].start_ms = 0UL;
             ctrl->zones[idx].duration_ms = 0UL;
             ctrl->zones[idx].soil_pct = 0U;
+            ctrl->zones[idx].min_moisture_pct = (uint8_t)DEFAULT_MIN_MOISTURE_PCT;
+            ctrl->zones[idx].max_moisture_pct = (uint8_t)DEFAULT_MAX_MOISTURE_PCT;
+            ctrl->zones[idx].auto_duration_min = (uint16_t)DEFAULT_WATERING_MIN;
         }
     }
 
@@ -189,6 +192,109 @@ irrigation_status_t irrigation_is_valve_open(const irrigation_ctrl_t * const ctr
     else
     {
         *is_open = (ctrl->zones[zone_id].state == VALVE_OPEN);
+    }
+
+    return status;
+}
+
+irrigation_status_t irrigation_set_zone_thresholds(irrigation_ctrl_t * const ctrl,
+                                                   uint8_t zone_id,
+                                                   uint8_t min_pct,
+                                                   uint8_t max_pct,
+                                                   uint16_t auto_duration_min)
+{
+    irrigation_status_t status = IRRIGATION_OK;
+    uint16_t clamped_dur = auto_duration_min;
+
+    if (ctrl == NULL)
+    {
+        status = IRRIGATION_ERR_NULL_PTR;
+    }
+    else if (zone_id >= IRRIGATION_ZONE_COUNT)
+    {
+        status = IRRIGATION_ERR_INVALID_ZONE;
+    }
+    else if ((max_pct > (uint8_t)SOIL_PCT_MAX) ||
+             (((uint16_t)min_pct + (uint16_t)MIN_HYSTERESIS_GAP_PCT) > (uint16_t)max_pct) ||
+             (auto_duration_min == 0U))
+    {
+        status = IRRIGATION_ERR_INVALID_ARG;
+    }
+    else
+    {
+        if (clamped_dur > (uint16_t)MAX_WATERING_DURATION_MIN)
+        {
+            clamped_dur = (uint16_t)MAX_WATERING_DURATION_MIN;
+        }
+        ctrl->zones[zone_id].min_moisture_pct = min_pct;
+        ctrl->zones[zone_id].max_moisture_pct = max_pct;
+        ctrl->zones[zone_id].auto_duration_min = clamped_dur;
+    }
+
+    return status;
+}
+
+irrigation_status_t irrigation_evaluate_auto_zone(irrigation_ctrl_t * const ctrl,
+                                                uint8_t zone_id,
+                                                uint8_t current_soil_pct,
+                                                uint32_t now_ms,
+                                                bool * const state_changed_out)
+{
+    irrigation_status_t status = IRRIGATION_OK;
+    uint8_t clamped_soil = current_soil_pct;
+    bool changed = false;
+
+    if (ctrl == NULL)
+    {
+        status = IRRIGATION_ERR_NULL_PTR;
+    }
+    else if (zone_id >= IRRIGATION_ZONE_COUNT)
+    {
+        status = IRRIGATION_ERR_INVALID_ZONE;
+    }
+    else
+    {
+        if (clamped_soil > (uint8_t)SOIL_PCT_MAX)
+        {
+            clamped_soil = (uint8_t)SOIL_PCT_MAX;
+        }
+        ctrl->zones[zone_id].soil_pct = clamped_soil;
+
+        if ((ctrl->zones[zone_id].state == VALVE_CLOSED) &&
+            (clamped_soil < ctrl->zones[zone_id].min_moisture_pct))
+        {
+            status = irrigation_set_valve(ctrl,
+                                          zone_id,
+                                          VALVE_OPEN,
+                                          ctrl->zones[zone_id].auto_duration_min,
+                                          now_ms);
+            if (status == IRRIGATION_OK)
+            {
+                changed = true;
+            }
+        }
+        else if ((ctrl->zones[zone_id].state == VALVE_OPEN) &&
+                 (clamped_soil >= ctrl->zones[zone_id].max_moisture_pct))
+        {
+            status = irrigation_set_valve(ctrl,
+                                          zone_id,
+                                          VALVE_CLOSED,
+                                          0U,
+                                          now_ms);
+            if (status == IRRIGATION_OK)
+            {
+                changed = true;
+            }
+        }
+        else
+        {
+            changed = false;
+        }
+
+        if (state_changed_out != NULL)
+        {
+            *state_changed_out = changed;
+        }
     }
 
     return status;
