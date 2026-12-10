@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="EcoGrow Icon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#22c55e" />
+      <stop offset="100%" stop-color="#15803d" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <g fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 392V220" />
+    <path d="M256 268c0-66 52-116 122-116 0 70-48 116-122 116z" fill="rgba(255,255,255,0.22)" />
+    <path d="M256 308c0-62-48-108-114-108 0 64 46 108 114 108z" fill="rgba(255,255,255,0.22)" />
+    <path d="M168 392h176" />
+  </g>
+</svg>

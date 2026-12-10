@@ -82,7 +82,6 @@
 #define GPIO_ONBOARD_LED      (2U)
 #define SERIAL_CMD_BUF_SIZE   (64U)
 #define STREAM_INTERVAL_MS    (2000UL)
-#define HEARTBEAT_INTERVAL_MS (500UL)
 #define SWEEP_HOLD_MS         (1500UL)
 #define ADC_FLOAT_LOW_RAW     (50U)
 #define ADC_FLOAT_HIGH_RAW    (4050U)
@@ -114,9 +113,7 @@ static const uint8_t SOIL_PINS[IRRIGATION_ZONE_COUNT] =
 
 static bool s_relay_open[IRRIGATION_ZONE_COUNT] = { false, false, false };
 static bool s_stream_enabled = false;
-static bool s_led_state = false;
 static uint32_t s_last_stream_ms = 0UL;
-static uint32_t s_last_heartbeat_ms = 0UL;
 static char s_cmd_buf[SERIAL_CMD_BUF_SIZE];
 static uint8_t s_cmd_len = 0U;
 
@@ -518,13 +515,6 @@ void loop(void)
             s_cmd_buf[s_cmd_len] = ch;
             s_cmd_len++;
         }
-    }
-
-    if ((uint32_t)(now_ms - s_last_heartbeat_ms) >= HEARTBEAT_INTERVAL_MS)
-    {
-        s_last_heartbeat_ms = now_ms;
-        s_led_state = !s_led_state;
-        digitalWrite(GPIO_ONBOARD_LED, s_led_state ? HIGH : LOW);
     }
 
     if (s_stream_enabled &&
