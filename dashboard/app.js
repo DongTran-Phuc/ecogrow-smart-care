@@ -5,12 +5,39 @@
 const STORAGE_KEY = 'ecogrow_esp32_state_v2';
 
 const PLANT_GROUPS = [
-  { id: 'grass', label: 'Thảm cỏ sân vườn' },
-  { id: 'veg', label: 'Rau sạch & Gia vị' },
-  { id: 'flower', label: 'Hoa & Cây cảnh sân vườn' },
-  { id: 'indoor', label: 'Cây nội thất & Mọng nước' },
-  { id: 'fruit', label: 'Cây ăn quả' },
+  { id: 'grass', label: 'Thảm cỏ sân vườn', enLabel: 'Lawn & Turf Grass' },
+  { id: 'veg', label: 'Rau sạch & Gia vị', enLabel: 'Vegetables & Herbs' },
+  { id: 'flower', label: 'Hoa & Cây cảnh sân vườn', enLabel: 'Flowers & Ornamental Trees' },
+  { id: 'indoor', label: 'Cây nội thất & Mọng nước', enLabel: 'Indoor & Succulents' },
+  { id: 'fruit', label: 'Cây ăn quả', enLabel: 'Fruit Trees' },
 ];
+
+const PLANT_PRESET_EN = {
+  zoysia_grass: { name: 'Zoysia Lawn Grass', categoryLabel: 'Lawn Turf', careTip: 'Sun-loving; keep top layer moderately moist and water early morning to prevent root fungus.' },
+  carpet_grass: { name: 'Carpet / Broadleaf Grass', categoryLabel: 'Lawn Turf', careTip: 'Broad blades, handles light shade, prefers steadier soil moisture than Zoysia.' },
+  bermuda_grass: { name: 'Bermuda Turf Grass', categoryLabel: 'Lawn Turf', careTip: 'Deep-rooted turf with high drought and foot-traffic tolerance.' },
+  peanut_grass: { name: 'Pinto Peanut Groundcover', categoryLabel: 'Lawn Turf', careTip: 'Nitrogen-fixing flowering cover; prefers well-drained moist soil.' },
+  leafy_veg: { name: 'Leafy Greens (Bok Choy, Lettuce, Spinach)', categoryLabel: 'Leafy Greens', careTip: 'Shallow roots and high transpiration; needs 2 light waterings morning & late afternoon.' },
+  fruiting_veg: { name: 'Fruiting Vegetables (Tomato, Cucumber, Chili, Strawberry)', categoryLabel: 'Fruiting Veg', careTip: 'Requires steady moisture for fruit set; avoid over-soaking to prevent cracking.' },
+  herbs_spice: { name: 'Culinary Herbs (Basil, Scallion, Coriander, Mint)', categoryLabel: 'Herbs & Spices', careTip: 'Prefers loose, cool moist soil; shield from harsh midday sun.' },
+  rose: { name: 'Garden Roses', categoryLabel: 'Garden Flowers', careTip: 'Needs moderate moisture with fast drainage; water at root base in the morning.' },
+  bougainvillea: { name: 'Bougainvillea', categoryLabel: 'Sun-Hardy Flowers', careTip: 'Loves full sun and slightly dry intervals to stimulate vibrant blooms.' },
+  orchid: { name: 'Orchids (Epiphytic & Terrestrial)', categoryLabel: 'Orchids', careTip: 'Airy bark substrate requires short mist cycles morning and cool afternoon.' },
+  bonsai: { name: 'Bonsai & Ornamental Trees', categoryLabel: 'Bonsai & Ornamentals', careTip: 'Shallow pots hold limited moisture; maintain steady target humidity per pot.' },
+  bedding_flower: { name: 'Bedding Flowers (Chrysanthemum, Petunia, Hibiscus)', categoryLabel: 'Bedding & Shrubs', careTip: 'Even moisture extends bloom life; keep foliage dry overnight.' },
+  succulent: { name: 'Succulents, Cacti & Aloe', categoryLabel: 'Succulents', careTip: 'Stores water in fleshy leaves; water only when substrate dries out completely.' },
+  drought_indoor: { name: 'ZZ Plant & Snake Plant', categoryLabel: 'Drought-Tolerant Indoor', careTip: 'Rhizomes store water well; highly sensitive to soggy soil.' },
+  humid_indoor: { name: 'Pothos, Monstera, Ferns & Peace Lily', categoryLabel: 'Tropical Foliage', careTip: 'Tropical foliage loves cool consistent moisture and airy potting mix.' },
+  fruit_tree: { name: 'Fruit Trees (Citrus, Guava, Fig)', categoryLabel: 'Fruit Trees', careTip: 'Deep periodic soaking encourages taproot depth and healthy fruiting.' },
+};
+
+const ARCHETYPE_EN = {
+  hydro_high: { label: 'High Moisture / Leafy Greens (55%–82%)', categoryLabel: 'High Moisture / Leafy Greens', careTip: 'High-transpiration plants; keep soil evenly moist morning and afternoon.' },
+  moist_fruiting: { label: 'Moderate Moisture / Fruiting & Tropical (50%–76%)', categoryLabel: 'Moderate Moisture / Tropical', careTip: 'Daily steady hydration supports foliage and fruiting without waterlogging.' },
+  balanced_garden: { label: 'Balanced Garden / Turf & Fruit Trees (42%–72%)', categoryLabel: 'Balanced Garden', careTip: 'Balanced threshold; soak deeply every other day in early morning.' },
+  semi_dry_bloom: { label: 'Well-Drained / Sun-Hardy Flowers (32%–62%)', categoryLabel: 'Well-Drained / Light Dry', careTip: 'Let topsoil slightly dry between cycles to encourage blooming and healthy roots.' },
+  succulent_arid: { label: 'Succulent / Drought-Tolerant (18%–48%)', categoryLabel: 'Succulent / Arid', careTip: 'Apply minimal water only after deep soil dries to protect against rot.' },
+};
 
 const PLANT_PRESETS = [
   {
@@ -493,27 +520,716 @@ const CUSTOM_PLANT_RULES = [
 ];
 
 const CITIES = {
-  hanoi: { name: 'Hà Nội', lat: 21.0285, lon: 105.8542 },
-  hcm: { name: 'TP. Hồ Chí Minh', lat: 10.8231, lon: 106.6297 },
-  danang: { name: 'Đà Nẵng', lat: 16.0544, lon: 108.2022 },
-  dalat: { name: 'Đà Lạt', lat: 11.9404, lon: 108.4583 },
-  cantho: { name: 'Cần Thơ', lat: 10.0452, lon: 105.7469 },
-  haiphong: { name: 'Hải Phòng', lat: 20.8449, lon: 106.6881 },
+  hanoi: { name: 'Hà Nội', enName: 'Hanoi', lat: 21.0285, lon: 105.8542 },
+  hcm: { name: 'TP. Hồ Chí Minh', enName: 'Ho Chi Minh City', lat: 10.8231, lon: 106.6297 },
+  danang: { name: 'Đà Nẵng', enName: 'Da Nang', lat: 16.0544, lon: 108.2022 },
+  dalat: { name: 'Đà Lạt', enName: 'Da Lat', lat: 11.9404, lon: 108.4583 },
+  cantho: { name: 'Cần Thơ', enName: 'Can Tho', lat: 10.0452, lon: 105.7469 },
+  haiphong: { name: 'Hải Phòng', enName: 'Hai Phong', lat: 20.8449, lon: 106.6881 },
 };
 
-const VIEW_TITLES = {
-  overview: 'Trang chủ',
-  valves: 'Điều khiển van nước & Ngưỡng ẩm',
-  schedules: 'Lịch tưới tự động',
-  weather: 'Dự báo thời tiết',
-  analytics: 'Biểu đồ & Nhật ký hoạt động',
-  mqtt: 'Kết nối ESP32 & MQTT',
-  settings: 'Cài đặt hệ thống',
-  guide: 'Cẩm nang chăm sóc cây',
+const I18N = {
+  vi: {
+    'nav.overview': 'Trang chủ',
+    'nav.valves': 'Điều khiển van',
+    'nav.schedules': 'Lịch tưới',
+    'nav.weather': 'Thời tiết',
+    'nav.analytics': 'Biểu đồ & Nhật ký',
+    'nav.mqtt': 'Kết nối ESP32 (MQTT)',
+    'nav.settings': 'Cài đặt',
+    'nav.guide': 'Cẩm nang chăm sóc',
+    'mnav.overview': 'Trang chủ',
+    'mnav.valves': 'Van nước',
+    'mnav.schedules': 'Lịch tưới',
+    'mnav.weather': 'Thời tiết',
+    'mnav.guide': 'Cẩm nang',
+    'views.overview': 'Trang chủ',
+    'views.valves': 'Điều khiển van nước & Ngưỡng ẩm',
+    'views.schedules': 'Lịch tưới tự động',
+    'views.weather': 'Dự báo thời tiết',
+    'views.analytics': 'Biểu đồ & Nhật ký hoạt động',
+    'views.mqtt': 'Kết nối ESP32 & MQTT',
+    'views.settings': 'Cài đặt hệ thống',
+    'views.guide': 'Cẩm nang chăm sóc cây',
+    'action.installApp': 'Cài App điện thoại',
+    'action.installAppSettings': 'Cài đặt App lên điện thoại',
+    'action.emergencyStop': 'Dừng tất cả',
+    'action.details': 'Chi tiết',
+    'action.manage': 'Quản lý',
+    'action.viewAll': 'Xem tất cả',
+    'action.addSchedule': 'Cài lịch tưới',
+    'action.refreshWeather': 'Cập nhật thời tiết',
+    'action.weatherRules': 'Cài đặt quy tắc tự chỉnh',
+    'action.clearLogs': 'Xóa nhật ký',
+    'action.reset': 'Đặt lại',
+    'card.zoneMoisture': 'Độ ẩm đất theo từng vùng',
+    'card.quickControl': 'Điều khiển nhanh',
+    'card.moistureChart24h': 'Biểu đồ độ ẩm đất (24h)',
+    'card.upcomingSchedules': 'Lịch tưới sắp tới',
+    'card.recentLogs': 'Nhật ký gần đây',
+    'card.operatingMode': 'Chế độ vận hành',
+    'card.scheduleList': 'Danh sách lịch tưới',
+    'card.weatherNow': 'Thời tiết hiện tại & Dự báo 5 ngày',
+    'card.waterUsage7d': 'Lượng nước tiêu thụ 7 ngày qua (Lít)',
+    'card.moistureZones24h': 'Độ ẩm đất theo từng khu vực (24h)',
+    'card.systemLogs': 'Nhật ký hệ thống',
+    'card.mqttConn': 'Kết nối ESP32 & MQTT',
+    'card.mqttTopics': 'Gói tin & Topic ESP32',
+    'card.weatherRules': 'Quy tắc tự chỉnh theo thời tiết',
+    'card.pwaApp': 'Ứng dụng điện thoại (PWA)',
+    'card.system': 'Hệ thống',
+    'mode.auto': 'Tự động thông minh',
+    'mode.schedule': 'Theo lịch hẹn',
+    'mode.manual': 'Thủ công',
+    'mode.custom': 'Tùy chỉnh từng van',
+    'mode.smartShort': 'Thông minh',
+    'mode.schedShort': 'Theo lịch',
+    'sched.sortTime': 'Sắp xếp: Theo giờ',
+    'sched.sortZone': 'Sắp xếp: Theo van',
+    'sched.unit': 'lịch',
+    'sched.empty': 'Chưa có lịch tưới nào.',
+    'sched.rainSkip': 'Tránh mưa',
+    'weather.areaLabel': 'Khu vực dự báo thời tiết:',
+    'weather.rain': 'Mưa',
+    'weather.rainChance': 'Khả năng mưa:',
+    'weather.wind': 'Gió:',
+    'weather.airHum': 'Độ ẩm KK:',
+    'weather.light': 'Ánh sáng:',
+    'weather.defaultData': 'Đang dùng dữ liệu mặc định',
+    'weather.updatedAt': 'Cập nhật lúc',
+    'weather.factor': 'Hệ số tưới:',
+    'weather.impactTitle': 'Ảnh hưởng thời tiết đến tưới tiêu:',
+    'weather.decisionTitle': 'Quyết định tự chỉnh hiện tại:',
+    'logs.all': 'Tất cả sự kiện',
+    'logs.valve': 'Van nước',
+    'logs.auto': 'Tự động / Thời tiết',
+    'logs.mqtt': 'MQTT / ESP32',
+    'logs.empty': 'Không có nhật ký phù hợp.',
+    'table.time': 'Thời gian',
+    'table.type': 'Loại',
+    'table.content': 'Nội dung',
+    'mqtt.simMode': 'Chế độ Mô phỏng ESP32',
+    'mqtt.quickTest': 'Kiểm tra nhanh tình huống cảm biến:',
+    'mqtt.simDry': 'Giả lập Đất khô (22%)',
+    'mqtt.connect': 'Kết nối Broker',
+    'mqtt.disconnect': 'Ngắt kết nối',
+    'mqtt.statusLabel': 'Trạng thái kết nối:',
+    'mqtt.topicList': 'Danh sách MQTT Topic',
+    'mqtt.liveStream': 'Luồng gói tin trực tiếp',
+    'rule.skipRain': 'Hoãn tưới khi khả năng mưa cao',
+    'rule.skipRainDesc': 'Bỏ qua nếu dự báo xác suất mưa ≥',
+    'rule.hotBoost': 'Tăng nước khi nắng nóng (> 34°C)',
+    'rule.hotBoostDesc': 'Tăng thêm +25% thời lượng tưới',
+    'rule.coolReduce': 'Giảm nước khi trời mát / ẩm cao',
+    'rule.coolReduceDesc': 'Giảm -30% khi < 22°C và độ ẩm KK > 80%',
+    'rule.middayGuard': 'Tránh tưới giữa trưa nắng gắt (11h–14h)',
+    'rule.middayGuardDesc': 'Tạm hoãn khi nhiệt độ buổi trưa > 33°C',
+    'rule.resetTitle': 'Khôi phục dữ liệu mặc định',
+    'rule.resetDesc': 'Đặt lại cấu hình van và lịch tưới gốc',
+    'pwa.androidHint': '<strong>Android (Chrome / Edge):</strong> Menu <code>⋮</code> → <em>Cài đặt ứng dụng</em>.',
+    'pwa.iosHint': '<strong>iPhone / iPad (Safari):</strong> <em>Chia sẻ (Share)</em> → <em>Thêm vào MH chính</em>.',
+    'pwa.standalone': 'Đang chạy dạng App',
+    'pwa.quick': 'Cài nhanh 1 chạm',
+    'pwa.guide': 'Hướng dẫn cài đặt',
+    'guide.all': 'Tất cả',
+    'guide.timing': 'Thời điểm tưới',
+    'guide.technique': 'Kỹ thuật tưới',
+    'guide.health': 'Dấu hiệu & Thời tiết',
+    'guide.plants': 'Bảng tra nhóm cây',
+    'status.closed': 'Đang đóng',
+    'status.closedShort': 'Đóng',
+    'status.remaining': 'Còn',
+    'status.dry': 'Thiếu ẩm — Cần tưới',
+    'status.high': 'Ẩm cao',
+    'status.ideal': 'Lý tưởng',
+    'status.threshold': 'Ngưỡng',
+    'status.soilMoisture': 'Độ ẩm đất',
+    'status.flowUnit': 'L/phút',
+    'status.minute': 'phút',
+    'status.enabled': 'Đang bật',
+    'status.default': 'Mặc định',
+    'status.smartWaterWhen': 'Tưới khi ẩm <',
+    'status.dailyDefault': 'Chạy mặc định hàng ngày',
+    'esp.sim': 'Mô phỏng ESP32',
+    'esp.online': 'ESP32 trực tuyến',
+    'esp.waiting': 'Chờ thiết bị ESP32',
+    'esp.offline': 'Chưa kết nối',
+    'theme.toDark': 'Chuyển sang chế độ tối',
+    'theme.toLight': 'Chuyển sang chế độ sáng',
+    'lang.label': 'Chọn ngôn ngữ',
+    'doc.title': 'EcoGrow ESP32 — Hệ thống Tưới Cây Thông Minh',
+    'action.cancel': 'Hủy',
+    'action.gotIt': 'Đã hiểu',
+    'action.undo': 'Hoàn tác',
+    'action.confirmSwitch': 'Xác nhận chuyển',
+    'action.confirm': 'Xác nhận',
+    'mqtt.username': 'Username (nếu có)',
+    'mqtt.password': 'Password (nếu có)',
+    'mqtt.userPlaceholder': 'Để trống nếu dùng broker công cộng',
+    'mqtt.simState': 'Đang chạy chế độ Mô phỏng',
+    'mqtt.disconnectedState': 'Chưa kết nối Broker',
+    'mqtt.connecting': 'Đang kết nối Broker...',
+    'mqtt.waitingEsp': 'Đã nối Broker — Chờ tín hiệu ESP32...',
+    'mqtt.topicSensors': 'ESP32 → Web (Cảm biến)',
+    'mqtt.topicStatus': 'ESP32 → Web (Trạng thái)',
+    'mqtt.topicValveSet': 'Web → ESP32 (Đóng/Mở van 1..3)',
+    'mqtt.topicZoneConfig': 'Web → ESP32 (Ngưỡng ẩm theo giống cây)',
+    'mqtt.topicScheduleSet': 'Web → ESP32 (Đồng bộ lịch)',
+    'schedModal.titleNew': 'Cài lịch tưới mới',
+    'schedModal.subNew': 'Chọn cài thông minh theo giống cây hoặc tự đặt giờ thủ công',
+    'schedModal.titleEdit': 'Chỉnh sửa lịch tưới',
+    'schedModal.saveChanges': 'Lưu thay đổi',
+    'schedModal.tabSmart': 'Thông minh (Theo giống cây)',
+    'schedModal.tabManual': 'Thủ công (Tự chọn giờ)',
+    'schedModal.zoneApply': 'Khu vực áp dụng',
+    'schedModal.plantType': 'Giống cây / cỏ',
+    'schedModal.customName': 'Tên cây / cỏ của bạn',
+    'schedModal.customPlaceholder': 'VD: Rau má, Hoa mai vàng, Sen đá...',
+    'schedModal.identify': 'Nhận diện',
+    'schedModal.archetype': 'Nhóm độ ẩm (tự nhận diện / chỉnh tay)',
+    'schedModal.applySmart': 'Nhận diện & Tạo lịch thông minh',
+    'schedModal.selectZone': 'Chọn khu vực / van nước',
+    'schedModal.startTime': 'Giờ bắt đầu',
+    'schedModal.duration': 'Thời lượng (phút)',
+    'schedModal.repeatDays': 'Lặp lại các ngày trong tuần',
+    'schedModal.smartSkip': 'Tự bỏ qua nếu trời mưa hoặc độ ẩm đất đã đạt ngưỡng tối đa',
+    'schedModal.save': 'Lưu lịch tưới',
+    'pwaModal.title': 'Tạo App EcoGrow trên điện thoại',
+    'pwaModal.sub': 'Mở trực tiếp từ màn hình chính như ứng dụng gốc',
+    'pwaModal.appName': 'EcoGrow — Tưới Cây Thông Minh',
+    'pwaModal.installNow': 'Cài đặt App ngay (1 chạm)',
+    'pwaModal.step1': '<strong>1. Trên Android (Chrome / Edge / Samsung Internet):</strong> Mở bằng <code>http://</code> hoặc <code>https://</code>, bấm biểu tượng <code>⋮</code> (góc trên phải) → chọn <strong>Cài đặt ứng dụng</strong> hoặc <strong>Thêm vào màn hình chính</strong>.',
+    'pwaModal.step2': '<strong>2. Trên iPhone / iPad (Safari):</strong> Bấm nút <strong>Chia sẻ (Share)</strong> ở giữa thanh dưới → cuộn xuống chọn <strong>Thêm vào MH chính (Add to Home Screen)</strong> → bấm <strong>Thêm</strong>.',
+    'pwaModal.hintStandalone': 'Bạn đang sử dụng EcoGrow ở chế độ ứng dụng độc lập.',
+    'pwaModal.hintQuick': 'Trình duyệt hỗ trợ cài đặt EcoGrow trực tiếp về màn hình chính.',
+    'pwaModal.hintGuide': 'Làm theo hướng dẫn bên dưới cho Android hoặc iPhone.',
+    'slide.confirm': 'Trượt để xác nhận',
+    'slide.done': 'Đã xác nhận',
+    'chart.waterUsed': 'Nước đã tưới (Lít)',
+    'chart.rainSaved': 'Tiết kiệm nhờ dự báo mưa (Lít)',
+    'weather.clear': 'Trời quang đãng',
+    'weather.partlyCloudy': 'Có mây rải rác',
+    'weather.fog': 'Có sương mù nhẹ',
+    'weather.showers': 'Có mưa rào',
+    'weather.heavyRain': 'Mưa lớn / Mưa rào',
+    'weather.thunder': 'Mưa dông',
+    'weather.offline': '(ngoại tuyến)',
+    'status.valvePrefix': 'Van',
+    'status.daily': 'Hàng ngày',
+    'valveModal.toggleLabel': 'Trạng thái đóng/mở van',
+    'valveModal.modePrefix': 'Chế độ van:',
+    'valveModal.smartHint': 'Tự đóng/mở theo ngưỡng độ ẩm đất & thời tiết',
+    'valveModal.schedHint': 'Chỉ mở theo lịch người dùng hoặc lịch mặc định',
+    'valveModal.currentMoisture': 'Độ ẩm đất hiện tại',
+    'valveModal.quickDur': 'Thời lượng mở nhanh:',
+    'valveModal.autoWaterBelow': 'Tự tưới khi ẩm dưới:',
+    'valveModal.autoStopAt': 'Tự ngắt khi đạt ẩm:',
+    'valveModal.plantBoxTitle': '🌱 Giống cây & Ngưỡng ẩm đất',
+    'valveModal.customPlaceholder': 'Nhập tên cây/cỏ (VD: Rau má, Hoa mai, Sen đá...)',
+    'valveModal.identifyBtn': 'Nhận diện',
+    'valveModal.autoSchedChk': 'Tự động tạo lịch tưới cho vùng này khi áp dụng',
+    'valveModal.applyBtn': 'Áp dụng giống cây & Ngưỡng ẩm',
+  },
+  en: {
+    'nav.overview': 'Home',
+    'nav.valves': 'Valve Control',
+    'nav.schedules': 'Schedules',
+    'nav.weather': 'Weather',
+    'nav.analytics': 'Charts & Logs',
+    'nav.mqtt': 'ESP32 & MQTT',
+    'nav.settings': 'Settings',
+    'nav.guide': 'Plant Care Guide',
+    'mnav.overview': 'Home',
+    'mnav.valves': 'Valves',
+    'mnav.schedules': 'Schedules',
+    'mnav.weather': 'Weather',
+    'mnav.guide': 'Guide',
+    'views.overview': 'Home',
+    'views.valves': 'Valve Control & Thresholds',
+    'views.schedules': 'Irrigation Schedules',
+    'views.weather': 'Weather Forecast',
+    'views.analytics': 'Analytics & Activity Logs',
+    'views.mqtt': 'ESP32 & MQTT Connection',
+    'views.settings': 'System Settings',
+    'views.guide': 'Plant Care Guide',
+    'action.installApp': 'Install Mobile App',
+    'action.installAppSettings': 'Install App on Phone',
+    'action.emergencyStop': 'Stop All',
+    'action.details': 'Details',
+    'action.manage': 'Manage',
+    'action.viewAll': 'View All',
+    'action.addSchedule': 'Add Schedule',
+    'action.refreshWeather': 'Refresh Weather',
+    'action.weatherRules': 'Configure Auto Rules',
+    'action.clearLogs': 'Clear Logs',
+    'action.reset': 'Reset',
+    'card.zoneMoisture': 'Soil Moisture by Zone',
+    'card.quickControl': 'Quick Control',
+    'card.moistureChart24h': 'Soil Moisture Chart (24h)',
+    'card.upcomingSchedules': 'Upcoming Schedules',
+    'card.recentLogs': 'Recent Logs',
+    'card.operatingMode': 'Operating Mode',
+    'card.scheduleList': 'Irrigation Schedule List',
+    'card.weatherNow': 'Current Weather & 5-Day Forecast',
+    'card.waterUsage7d': 'Water Consumption (Last 7 Days, L)',
+    'card.moistureZones24h': 'Zone Soil Moisture History (24h)',
+    'card.systemLogs': 'System Logs',
+    'card.mqttConn': 'ESP32 & MQTT Connection',
+    'card.mqttTopics': 'ESP32 Packets & Topics',
+    'card.weatherRules': 'Weather Auto-Adjust Rules',
+    'card.pwaApp': 'Mobile App (PWA)',
+    'card.system': 'System',
+    'mode.auto': 'Smart Auto',
+    'mode.schedule': 'Scheduled',
+    'mode.manual': 'Manual',
+    'mode.custom': 'Per-Zone Custom',
+    'mode.smartShort': 'Smart',
+    'mode.schedShort': 'Scheduled',
+    'sched.sortTime': 'Sort: By Time',
+    'sched.sortZone': 'Sort: By Valve',
+    'sched.unit': 'items',
+    'sched.empty': 'No irrigation schedules yet.',
+    'sched.rainSkip': 'Rain skip',
+    'weather.areaLabel': 'Forecast Location:',
+    'weather.rain': 'Rain',
+    'weather.rainChance': 'Rain chance:',
+    'weather.wind': 'Wind:',
+    'weather.airHum': 'Air Humidity:',
+    'weather.light': 'Light:',
+    'weather.defaultData': 'Using default data',
+    'weather.updatedAt': 'Updated at',
+    'weather.factor': 'Irrigation factor:',
+    'weather.impactTitle': 'Weather impact on irrigation:',
+    'weather.decisionTitle': 'Current auto-adjust decision:',
+    'logs.all': 'All Events',
+    'logs.valve': 'Water Valves',
+    'logs.auto': 'Auto / Weather',
+    'logs.mqtt': 'MQTT / ESP32',
+    'logs.empty': 'No matching logs.',
+    'table.time': 'Time',
+    'table.type': 'Type',
+    'table.content': 'Details',
+    'mqtt.simMode': 'ESP32 Simulation Mode',
+    'mqtt.quickTest': 'Quick sensor scenario test:',
+    'mqtt.simDry': 'Simulate Dry Soil (22%)',
+    'mqtt.connect': 'Connect Broker',
+    'mqtt.disconnect': 'Disconnect',
+    'mqtt.statusLabel': 'Connection status:',
+    'mqtt.topicList': 'MQTT Topics',
+    'mqtt.liveStream': 'Live Packet Stream',
+    'rule.skipRain': 'Skip watering on high rain chance',
+    'rule.skipRainDesc': 'Skip when forecast rain probability ≥',
+    'rule.hotBoost': 'Boost watering in hot weather (> 34°C)',
+    'rule.hotBoostDesc': 'Add +25% watering duration',
+    'rule.coolReduce': 'Reduce watering when cool & humid',
+    'rule.coolReduceDesc': 'Reduce -30% when < 22°C and humidity > 80%',
+    'rule.middayGuard': 'Avoid midday peak heat (11:00–14:00)',
+    'rule.middayGuardDesc': 'Pause watering when midday temp > 33°C',
+    'rule.resetTitle': 'Restore Default Data',
+    'rule.resetDesc': 'Reset valve settings and default schedules',
+    'pwa.androidHint': '<strong>Android (Chrome / Edge):</strong> Menu <code>⋮</code> → <em>Install app</em>.',
+    'pwa.iosHint': '<strong>iPhone / iPad (Safari):</strong> <em>Share</em> → <em>Add to Home Screen</em>.',
+    'pwa.standalone': 'Running as App',
+    'pwa.quick': '1-Tap Install',
+    'pwa.guide': 'Install Guide',
+    'guide.all': 'All',
+    'guide.timing': 'Timing',
+    'guide.technique': 'Techniques',
+    'guide.health': 'Signs & Weather',
+    'guide.plants': 'Plant Lookup',
+    'status.closed': 'Closed',
+    'status.closedShort': 'Closed',
+    'status.remaining': 'Left',
+    'status.dry': 'Low moisture — Water needed',
+    'status.high': 'High moisture',
+    'status.ideal': 'Optimal',
+    'status.threshold': 'Target',
+    'status.soilMoisture': 'Soil moisture',
+    'status.flowUnit': 'L/min',
+    'status.minute': 'min',
+    'status.enabled': 'Active',
+    'status.default': 'Default',
+    'status.smartWaterWhen': 'Water when <',
+    'status.dailyDefault': 'Daily default schedule',
+    'esp.sim': 'ESP32 Simulation',
+    'esp.online': 'ESP32 Online',
+    'esp.waiting': 'Waiting for ESP32',
+    'esp.offline': 'Disconnected',
+    'theme.toDark': 'Switch to dark mode',
+    'theme.toLight': 'Switch to light mode',
+    'lang.label': 'Choose language',
+    'doc.title': 'EcoGrow ESP32 — Smart Irrigation Dashboard',
+    'action.cancel': 'Cancel',
+    'action.gotIt': 'Got it',
+    'action.undo': 'Undo',
+    'action.confirmSwitch': 'Confirm Switch',
+    'action.confirm': 'Confirm',
+    'mqtt.username': 'Username (optional)',
+    'mqtt.password': 'Password (optional)',
+    'mqtt.userPlaceholder': 'Leave blank for public broker',
+    'mqtt.simState': 'Running in Simulation Mode',
+    'mqtt.disconnectedState': 'Broker Disconnected',
+    'mqtt.connecting': 'Connecting to Broker...',
+    'mqtt.waitingEsp': 'Broker Connected — Waiting for ESP32...',
+    'mqtt.topicSensors': 'ESP32 → Web (Sensors)',
+    'mqtt.topicStatus': 'ESP32 → Web (Status)',
+    'mqtt.topicValveSet': 'Web → ESP32 (Open/Close Valve 1..3)',
+    'mqtt.topicZoneConfig': 'Web → ESP32 (Zone Soil Thresholds)',
+    'mqtt.topicScheduleSet': 'Web → ESP32 (Sync Schedules)',
+    'schedModal.titleNew': 'New Irrigation Schedule',
+    'schedModal.subNew': 'Pick a smart plant preset or set a custom time manually',
+    'schedModal.titleEdit': 'Edit Irrigation Schedule',
+    'schedModal.saveChanges': 'Save Changes',
+    'schedModal.tabSmart': 'Smart (By Plant Type)',
+    'schedModal.tabManual': 'Manual (Pick Time)',
+    'schedModal.zoneApply': 'Target Zone',
+    'schedModal.plantType': 'Plant / Grass Type',
+    'schedModal.customName': 'Your plant / grass name',
+    'schedModal.customPlaceholder': 'e.g. Pennywort, Marigold, Succulent...',
+    'schedModal.identify': 'Identify',
+    'schedModal.archetype': 'Moisture Group (auto / manual)',
+    'schedModal.applySmart': 'Identify & Create Smart Schedule',
+    'schedModal.selectZone': 'Select Zone / Valve',
+    'schedModal.startTime': 'Start Time',
+    'schedModal.duration': 'Duration (min)',
+    'schedModal.repeatDays': 'Repeat Days',
+    'schedModal.smartSkip': 'Auto-skip if raining or soil moisture is already at target max',
+    'schedModal.save': 'Save Schedule',
+    'pwaModal.title': 'Install EcoGrow Mobile App',
+    'pwaModal.sub': 'Launch directly from your home screen like a native app',
+    'pwaModal.appName': 'EcoGrow — Smart Irrigation',
+    'pwaModal.installNow': 'Install App Now (1-Tap)',
+    'pwaModal.step1': '<strong>1. Android (Chrome / Edge / Samsung Internet):</strong> Open via <code>http://</code> or <code>https://</code>, tap <code>⋮</code> (top-right) → choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.',
+    'pwaModal.step2': '<strong>2. iPhone / iPad (Safari):</strong> Tap <strong>Share</strong> at the bottom → scroll down and choose <strong>Add to Home Screen</strong> → tap <strong>Add</strong>.',
+    'pwaModal.hintStandalone': 'You are using EcoGrow in standalone app mode.',
+    'pwaModal.hintQuick': 'Your browser supports direct 1-tap installation of EcoGrow.',
+    'pwaModal.hintGuide': 'Follow the instructions below for Android or iPhone.',
+    'slide.confirm': 'Slide to confirm',
+    'slide.done': 'Confirmed',
+    'chart.waterUsed': 'Water Used (L)',
+    'chart.rainSaved': 'Saved by Rain Forecast (L)',
+    'weather.clear': 'Clear sky',
+    'weather.partlyCloudy': 'Partly cloudy',
+    'weather.fog': 'Light fog',
+    'weather.showers': 'Rain showers',
+    'weather.heavyRain': 'Heavy rain / Showers',
+    'weather.thunder': 'Thunderstorm',
+    'weather.offline': '(offline)',
+    'status.valvePrefix': 'Valve',
+    'status.daily': 'Daily',
+    'valveModal.toggleLabel': 'Valve Status',
+    'valveModal.modePrefix': 'Valve mode:',
+    'valveModal.smartHint': 'Auto-controls by soil moisture thresholds & weather',
+    'valveModal.schedHint': 'Runs strictly on user or default schedules',
+    'valveModal.currentMoisture': 'Current Soil Moisture',
+    'valveModal.quickDur': 'Quick Open Duration:',
+    'valveModal.autoWaterBelow': 'Auto-water below:',
+    'valveModal.autoStopAt': 'Auto-stop at:',
+    'valveModal.plantBoxTitle': '🌱 Plant Type & Soil Thresholds',
+    'valveModal.customPlaceholder': 'Enter plant name (e.g. Tomato, Mint, Succulent...)',
+    'valveModal.identifyBtn': 'Identify',
+    'valveModal.autoSchedChk': 'Auto-create watering schedule for this zone on apply',
+    'valveModal.applyBtn': 'Apply Plant Type & Thresholds',
+  },
 };
+
+const ZONE_NAME_EN = {
+  'Bãi cỏ sân trước': 'Front Lawn',
+  'Vườn rau sạch': 'Vegetable Garden',
+  'Cây cảnh & Giàn hoa': 'Ornamental & Flower Trellis',
+};
+
+const PLANT_NAME_EN = {
+  'Cỏ nhung Nhật': 'Zoysia Lawn Grass',
+  'Rau ăn quả (Cà chua, Dưa leo, Ớt, Dâu tây)': 'Fruiting Vegetables (Tomato, Cucumber, Chili, Strawberry)',
+  'Cây Bonsai (Sanh, Si, Tùng La Hán, Lộc vừng)': 'Bonsai & Ornamental Trees',
+};
+
+const DAY_EN_MAP = { T2: 'Mon', T3: 'Tue', T4: 'Wed', T5: 'Thu', T6: 'Fri', T7: 'Sat', CN: 'Sun' };
+const CHART_DAYS_VI = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const CHART_DAYS_EN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+const GUIDE_GRID_EN_HTML = `
+  <article class="card green-frame guide-card" data-guide-cat="timing">
+    <div class="guide-card-head">
+      <span class="badge badge-amber"><i data-lucide="sun"></i> Midday Heat Alert</span>
+      <span class="muted">11:00 – 14:00</span>
+    </div>
+    <h3>Should you water plants under strong midday sun (11:00–14:00)?</h3>
+    <p><strong>Avoid if possible.</strong> On hot midday soil, water can lose <strong>30–50% to evaporation</strong> before reaching the root zone.</p>
+    <ul class="guide-bullets">
+      <li><strong>Root thermal shock:</strong> Cold water poured onto 38–42°C heated soil shocks fine feeder roots and worsens wilting.</li>
+      <li><strong>Leaf scorch on fuzzy foliage:</strong> Pubescent leaves (tomato, squash, young roses) hold hot droplets that can scorch tissue.</li>
+      <li><em>Exception:</em> If a plant wilts critically at noon, gently water only the base soil to cool the roots, avoiding leaves.</li>
+    </ul>
+  </article>
+
+  <article class="card green-frame guide-card" data-guide-cat="timing">
+    <div class="guide-card-head">
+      <span class="badge badge-green"><i data-lucide="sunrise"></i> Golden Window</span>
+      <span class="muted">Priority #1</span>
+    </div>
+    <h3>Water early morning (5:30–8:00) &amp; late afternoon (16:30–18:00)</h3>
+    <p><strong>Early morning (5:30–8:00) is ideal</strong> because air is cool and calm, letting moisture soak deep before peak sunlight.</p>
+    <ul class="guide-bullets">
+      <li><strong>Early morning:</strong> Supplies full hydration before photosynthesis peaks; surface droplets dry rapidly to curb fungal disease.</li>
+      <li><strong>Late afternoon (16:30–18:00):</strong> Great for a second light cycle for leafy greens, orchids, or &gt;34°C heatwaves—finish before dusk.</li>
+    </ul>
+  </article>
+
+  <article class="card green-frame guide-card" data-guide-cat="timing">
+    <div class="guide-card-head">
+      <span class="badge badge-danger"><i data-lucide="moon"></i> Avoid Late Night</span>
+      <span class="muted">After 19:00</span>
+    </div>
+    <h3>Avoid heavy watering late at night</h3>
+    <p>At night plants close stomata and air humidity rises. Leaving foliage and crowns soaked for 8–10 hours invites pathogens:</p>
+    <ul class="guide-bullets">
+      <li>Encourages <strong>powdery mildew, anthracnose, leaf spot, and root collar rot</strong> (especially on roses, greens, succulents).</li>
+      <li>Wrap up scheduled irrigation cycles before <strong>18:30</strong> so surfaces dry out by nightfall.</li>
+    </ul>
+  </article>
+
+  <article class="card green-frame guide-card" data-guide-cat="technique">
+    <div class="guide-card-head">
+      <span class="badge badge-cyan"><i data-lucide="droplets"></i> Root Zone Target</span>
+      <span class="muted">Direct to Roots</span>
+    </div>
+    <h3>Water the root base rather than drenching flowers and foliage</h3>
+    <p>Plants absorb water through <strong>root hairs</strong>, not leaf blades.</p>
+    <ul class="guide-bullets">
+      <li>Place drip emitters or low sprinklers near the soil crown to minimize wind drift and protect blooms.</li>
+      <li>Only mist foliage lightly for epiphytes like orchids or morning dust rinsing.</li>
+    </ul>
+  </article>
+
+  <article class="card green-frame guide-card" data-guide-cat="technique">
+    <div class="guide-card-head">
+      <span class="badge badge-green"><i data-lucide="layers"></i> Deep Soak</span>
+      <span class="muted">Deeper Root Growth</span>
+    </div>
+    <h3>Water deeply &amp; less frequently instead of shallow sprinkles</h3>
+    <p>Light surface sprinkles wet only the top 2–3 cm: water evaporates quickly and roots stay shallow, making plants vulnerable to drought.</p>
+    <ul class="guide-bullets">
+      <li>Run ESP32 cycles long enough (typically 6–12 min) to soak 10–15 cm deep, then wait until soil approaches the lower threshold.</li>
+      <li>Mulching with straw, coco coir, or pine bark cuts evaporation by 40–50% and buffers soil temperature.</li>
+    </ul>
+  </article>
+
+  <article class="card green-frame guide-card" data-guide-cat="technique">
+    <div class="guide-card-head">
+      <span class="badge badge-outline"><i data-lucide="cpu"></i> Multi-Zone Sensors</span>
+      <span class="muted">EcoGrow ESP32</span>
+    </div>
+    <h3>Avoid using a single average moisture value across zones</h3>
+    <p>Sun exposure, wind, soil mix, and plant species vary: an exposed lawn dries twice as fast as shaded bonsai pots.</p>
+    <ul class="guide-bullets">
+      <li>Insert moisture probes <strong>5–10 cm</strong> deep in the active root zone, 5–8 cm away from drip emitters for true readings.</li>
+      <li>Tune independent <em>Auto-Water / Auto-Stop</em> thresholds for each valve under <strong>Valve Control</strong>.</li>
+    </ul>
+  </article>
+
+  <article class="card green-frame guide-card guide-card-wide" data-guide-cat="health">
+    <div class="guide-card-head">
+      <span class="badge badge-amber"><i data-lucide="heart-pulse"></i> Quick Diagnosis</span>
+      <span class="muted">Know the Signs</span>
+    </div>
+    <h3>Distinguishing Underwatering vs. Overwatering (Root Rot)</h3>
+    <p>Both conditions cause wilting because damaged roots cannot transport water. Adding water to waterlogged roots accelerates decline.</p>
+    <div class="compare-grid">
+      <div class="compare-box compare-dry">
+        <strong>UNDERWATERING Signs</strong>
+        <ul>
+          <li>Surface soil is hard, cracked, and pots feel light when lifted.</li>
+          <li>Leaves droop in afternoon heat; older lower leaves crisp and dry from the edges.</li>
+          <li><em>Fix:</em> Soak thoroughly and slowly in early morning or cool afternoon.</li>
+        </ul>
+      </div>
+      <div class="compare-box compare-wet">
+        <strong>OVERWATERING / ROOT ROT Signs</strong>
+        <ul>
+          <li>Soil remains soggy for days with green algae or sour odor near drainage holes.</li>
+          <li>Both young and old leaves droop softly, turning yellow and mushy rather than crispy.</li>
+          <li><em>Fix:</em> Shut valve off immediately, clear drainage, pause watering until topsoil airs out.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="card green-frame guide-card" data-guide-cat="health">
+    <div class="guide-card-head">
+      <span class="badge badge-cyan"><i data-lucide="cloud-sun-rain"></i> Weather Adaptive</span>
+      <span class="muted">Automation</span>
+    </div>
+    <h3>Adapting irrigation volume to rain, wind, and temperature</h3>
+    <ul class="guide-bullets">
+      <li><strong>Rain / Air Humidity &gt; 80%:</strong> Pause cycles or reduce duration by 30–50% as transpiration slows sharply.</li>
+      <li><strong>Heatwaves &gt; 34°C or dry winds:</strong> Boost early-morning duration +25%; add a brief 17:00 cycle for leafy greens.</li>
+      <li><strong>Chlorinated tap / well water:</strong> Rest water in an intermediate tank 12–24 hours to off-gas chlorine and equalize temperature.</li>
+    </ul>
+  </article>
+
+  <article class="card green-frame guide-card guide-card-wide" data-guide-cat="plants">
+    <div class="guide-card-head">
+      <span class="badge badge-green"><i data-lucide="sprout"></i> Reference Table</span>
+      <span class="muted">Recommended Thresholds</span>
+    </div>
+    <h3>Soil Moisture Thresholds &amp; Watering Rhythm by Plant Group</h3>
+    <div class="guide-table-wrap">
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>Plant Group</th>
+            <th>Target Moisture</th>
+            <th>Suggested Rhythm</th>
+            <th>Key Care Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Lawn Turf (Zoysia / Bermuda)</strong></td>
+            <td>40% – 72%</td>
+            <td>Alternate days (06:00, 10m)</td>
+            <td>Morning soak builds dense green turf and curbs fungal rings.</td>
+          </tr>
+          <tr>
+            <td><strong>Leafy Greens (Lettuce, Bok Choy...)</strong></td>
+            <td>55% – 82%</td>
+            <td>06:00 AM &amp; 17:00 PM</td>
+            <td>Shallow roots dry fast; keep top 10 cm consistently moist.</td>
+          </tr>
+          <tr>
+            <td><strong>Fruiting Veg (Tomato, Cucumber...)</strong></td>
+            <td>50% – 76%</td>
+            <td>Daily (06:15 &amp; 17:15)</td>
+            <td>Steady moisture prevents blossom drop and fruit cracking.</td>
+          </tr>
+          <tr>
+            <td><strong>Roses &amp; Bonsai Trees</strong></td>
+            <td>42% – 72%</td>
+            <td>Early morning (06:15 – 06:30)</td>
+            <td>Water root zone directly; ensure fast-draining potting mix.</td>
+          </tr>
+          <tr>
+            <td><strong>Orchids (Bark Substrate)</strong></td>
+            <td>45% – 70%</td>
+            <td>06:30 AM &amp; 16:30 PM (4m)</td>
+            <td>Short frequent mists with high airflow around roots.</td>
+          </tr>
+          <tr>
+            <td><strong>Succulents, Cacti &amp; ZZ Plant</strong></td>
+            <td>18% – 48%</td>
+            <td>1–2 times/week (07:00)</td>
+            <td>Wait until substrate dries deeply to prevent stem rot.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </article>`;
+
+let cachedGuideViHtml = null;
+
+function renderGuide() {
+  const grid = document.getElementById('guideGrid');
+  if (!grid) return;
+  if (cachedGuideViHtml === null) {
+    cachedGuideViHtml = grid.innerHTML;
+  }
+  grid.innerHTML = getLang() === 'en' ? GUIDE_GRID_EN_HTML : cachedGuideViHtml;
+  const activeChip = document.querySelector('[data-guide-filter].active');
+  const cat = activeChip ? activeChip.dataset.guideFilter : 'all';
+  grid.querySelectorAll('.guide-card').forEach((card) => {
+    card.hidden = cat !== 'all' && card.dataset.guideCat !== cat;
+  });
+  lucide.createIcons();
+}
+
+function getCityName(cityKey) {
+  const c = CITIES[cityKey] || CITIES.hanoi;
+  return getLang() === 'en' && c.enName ? c.enName : c.name;
+}
+
+function getZoneDisplayName(zone) {
+  if (!zone) return '';
+  if (getLang() === 'en' && ZONE_NAME_EN[zone.name]) return ZONE_NAME_EN[zone.name];
+  return zone.name;
+}
+
+function getZonePlantDisplayName(zone) {
+  if (!zone) return '';
+  if (getLang() === 'en' && PLANT_NAME_EN[zone.plantType]) return PLANT_NAME_EN[zone.plantType];
+  return zone.plantType;
+}
+
+function formatForecastDateLabel(dayItem, idx) {
+  const locale = getLang() === 'en' ? 'en-US' : 'vi-VN';
+  if (dayItem.isoDate) {
+    const parts = dayItem.isoDate.split('-').map(Number);
+    if (parts.length === 3) {
+      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+      return dt.toLocaleDateString(locale, { weekday: 'short', day: '2-digit', month: '2-digit' });
+    }
+  }
+  if (getLang() === 'vi' && dayItem.date) return dayItem.date;
+  const dt = new Date();
+  dt.setDate(dt.getDate() + idx);
+  return dt.toLocaleDateString(locale, { weekday: 'short', day: '2-digit', month: '2-digit' });
+}
+
+function formatLogText(log) {
+  if (!log) return '';
+  if (getLang() !== 'en') return log.text || '';
+  if (log.textEn) return log.textEn;
+
+  const txt = String(log.text || '');
+  const exactMap = {
+    'Chạy lịch sáng: Mở Van 1 (Bãi cỏ sân trước) 12 phút.': 'Morning schedule: Opened Valve 1 (Front Lawn) for 12 min.',
+    'Tự động đóng Van 1 khi hoàn tất chu kỳ.': 'Auto-closed Valve 1 upon cycle completion.',
+    'Đồng bộ cảm biến ESP32 thành công (RSSI -58 dBm).': 'ESP32 sensors synced successfully (RSSI -58 dBm).',
+    'Giả lập đất khô 22% tại Bãi cỏ sân trước.': 'Simulated dry soil (22%) at Front Lawn.',
+  };
+  if (exactMap[txt]) return exactMap[txt];
+
+  let m = txt.match(/^Mở Van (\d+) \(([^)]+)\) — (\d+) phút \[([^\]]+)\]\.$/);
+  if (m) {
+    const src = m[4] === 'Thủ công' ? 'Manual' : m[4] === 'Lịch tưới' ? 'Schedule' : m[4] === 'Tự động thông minh' ? 'Smart Auto' : m[4];
+    const zName = ZONE_NAME_EN[m[2]] || m[2];
+    return `Opened Valve ${m[1]} (${zName}) — ${m[3]} min [${src}].`;
+  }
+  m = txt.match(/^Đóng Van (\d+) \(([^)]+)\) \[([^\]]+)\]\.$/);
+  if (m) {
+    const src = m[3] === 'Thủ công' ? 'Manual' : m[3] === 'Lịch tưới' ? 'Schedule' : m[3] === 'Tự động thông minh' ? 'Smart Auto' : m[3];
+    const zName = ZONE_NAME_EN[m[2]] || m[2];
+    return `Closed Valve ${m[1]} (${zName}) [${src}].`;
+  }
+  m = txt.match(/^DỪNG KHẨN CẤP toàn bộ van \((\d+) van đã đóng\)\.$/);
+  if (m) return `EMERGENCY STOP on all valves (${m[1]} closed).`;
+  m = txt.match(/^Đã thêm lịch mới: Van (\d+) lúc (\S+) \((\d+) phút\)\.$/);
+  if (m) return `Added schedule: Valve ${m[1]} at ${m[2]} (${m[3]} min).`;
+  m = txt.match(/^Đã sửa lịch tưới: Van (\d+) lúc (\S+) \((\d+) phút\)\.$/);
+  if (m) return `Updated schedule: Valve ${m[1]} at ${m[2]} (${m[3]} min).`;
+  return txt;
+}
+
+const LANG_OPTIONS = [
+  { id: 'vi', code: 'VI', name: 'Tiếng Việt' },
+  { id: 'en', code: 'EN', name: 'English' },
+];
+
+const HTML_I18N_KEYS = new Set(['pwa.androidHint', 'pwa.iosHint', 'pwaModal.step1', 'pwaModal.step2']);
+
+function getLang() {
+  return state && state.lang === 'en' ? 'en' : 'vi';
+}
+
+function t(key) {
+  const lang = getLang();
+  return (I18N[lang] && I18N[lang][key]) || I18N.vi[key] || key;
+}
 
 const DEFAULT_STATE = {
   theme: 'light',
+  lang: 'vi',
   sidebarCollapsed: false,
   mode: 'auto', // 'auto' | 'schedule' | 'manual'
   simMode: true,
@@ -630,6 +1346,10 @@ let editingScheduleId = null;
 let scheduleSortBy = 'time';
 let deferredInstallPrompt = null;
 let confirmModalState = null;
+let slideConfirmCtrl = null;
+let undoCtrl = null;
+let themeTransitionToken = 0;
+let isThemeTransitioning = false;
 const plantUiDrafts = {};
 const schedAutoDraft = {
   zoneId: 1,
@@ -699,8 +1419,8 @@ function formatCountdown(sec) {
   return `${m}:${s}`;
 }
 
-function addLog(type, text) {
-  state.logs.unshift({ time: nowTimeStr(), type, text });
+function addLog(type, text, textEn = '') {
+  state.logs.unshift({ time: nowTimeStr(), type, text, textEn: textEn || undefined });
   if (state.logs.length > 80) state.logs.pop();
   saveState();
   renderLogs();
@@ -755,9 +1475,11 @@ function getPresetById(presetId) {
 }
 
 function formatScheduleSummary(schedules) {
-  if (!Array.isArray(schedules) || schedules.length === 0) return 'Chưa có lịch';
+  const isEn = getLang() === 'en';
+  if (!Array.isArray(schedules) || schedules.length === 0) return isEn ? 'No schedule' : 'Chưa có lịch';
+  const unit = isEn ? 'm' : 'p';
   return schedules
-    .map((s) => `${s.time} (${s.duration}p • ${s.days.join(', ')})`)
+    .map((s) => `${s.time} (${s.duration}${unit} • ${formatDaysCompact(s.days)})`)
     .join(' | ');
 }
 
@@ -1082,78 +1804,97 @@ function getZoneDraft(zone) {
   return plantUiDrafts[zone.id];
 }
 
+function localizePlantObj(obj) {
+  if (!obj || getLang() !== 'en') return obj;
+  const pEn = obj.id && PLANT_PRESET_EN[obj.id];
+  if (pEn) return { ...obj, name: pEn.name, categoryLabel: pEn.categoryLabel, careTip: pEn.careTip };
+  const aEn = (obj.archetype || obj.key) && ARCHETYPE_EN[obj.archetype || obj.key];
+  if (aEn) return { ...obj, categoryLabel: aEn.categoryLabel, careTip: aEn.careTip };
+  return obj;
+}
+
 function buildPlantSelectOptionsHtml(selectedValue) {
+  const isEn = getLang() === 'en';
   const groupsHtml = PLANT_GROUPS.map((grp) => {
     const opts = PLANT_PRESETS.filter((p) => p.group === grp.id)
-      .map(
-        (p) =>
-          `<option value="${p.id}" ${selectedValue === p.id ? 'selected' : ''}>${escapeHtml(p.name)} (${p.minMoisture}%–${p.maxMoisture}%)</option>`
-      )
+      .map((p) => {
+        const lp = localizePlantObj(p);
+        return `<option value="${p.id}" ${selectedValue === p.id ? 'selected' : ''}>${escapeHtml(lp.name)} (${p.minMoisture}%–${p.maxMoisture}%)</option>`;
+      })
       .join('');
-    return `<optgroup label="${escapeHtml(grp.label)}">${opts}</optgroup>`;
+    return `<optgroup label="${escapeHtml(isEn && grp.enLabel ? grp.enLabel : grp.label)}">${opts}</optgroup>`;
   }).join('');
 
-  return `${groupsHtml}<option value="custom" ${selectedValue === 'custom' ? 'selected' : ''}>✏️ Tự cài tên cây / cỏ khác...</option>`;
+  const customLbl = isEn ? '✏️ Custom plant / grass name...' : '✏️ Tự cài tên cây / cỏ khác...';
+  return `${groupsHtml}<option value="custom" ${selectedValue === 'custom' ? 'selected' : ''}>${customLbl}</option>`;
 }
 
 function buildArchetypeOptionsHtml(selectedKey) {
+  const isEn = getLang() === 'en';
   return Object.values(SOIL_ARCHETYPES)
-    .map(
-      (a) =>
-        `<option value="${a.key}" ${selectedKey === a.key ? 'selected' : ''}>${escapeHtml(a.label)}</option>`
-    )
+    .map((a) => {
+      const lbl = isEn && ARCHETYPE_EN[a.key] ? ARCHETYPE_EN[a.key].label : a.label;
+      return `<option value="${a.key}" ${selectedKey === a.key ? 'selected' : ''}>${escapeHtml(lbl)}</option>`;
+    })
     .join('');
 }
 
 function resolveDraftProfile(draft) {
+  const isEn = getLang() === 'en';
   if (draft.selectedPreset !== 'custom') {
     const preset = getPresetById(draft.selectedPreset);
     if (preset) {
+      const lp = localizePlantObj(preset);
       return {
-        ...preset,
-        displayName: preset.name,
-        sourceLabel: 'Giống cây phổ biến',
+        ...lp,
+        displayName: lp.name,
+        sourceLabel: isEn ? 'Common Preset' : 'Giống cây phổ biến',
       };
     }
   }
 
-  const customName = (draft.customName || '').trim() || 'Cây trồng tùy chỉnh';
+  const customName = (draft.customName || '').trim() || (isEn ? 'Custom Plant' : 'Cây trồng tùy chỉnh');
   if (draft.recognition && normalizeViText(draft.recognition.displayName) === normalizeViText(customName)) {
     if (draft.archetypeOverride && SOIL_ARCHETYPES[draft.archetypeKey]) {
-      const arch = SOIL_ARCHETYPES[draft.archetypeKey];
+      const arch = localizePlantObj(SOIL_ARCHETYPES[draft.archetypeKey]);
       return {
         ...arch,
         id: 'custom',
         displayName: customName,
-        sourceLabel: 'Tùy chỉnh nhóm độ ẩm',
+        sourceLabel: isEn ? 'Custom Moisture Group' : 'Tùy chỉnh nhóm độ ẩm',
       };
     }
-    return draft.recognition;
+    return localizePlantObj(draft.recognition);
   }
 
-  const arch = SOIL_ARCHETYPES[draft.archetypeKey] || SOIL_ARCHETYPES.balanced_garden;
+  const arch = localizePlantObj(SOIL_ARCHETYPES[draft.archetypeKey] || SOIL_ARCHETYPES.balanced_garden);
   return {
     ...arch,
     id: 'custom',
     displayName: customName,
-    sourceLabel: 'Suy luận tự động',
+    sourceLabel: isEn ? 'Auto-Detected' : 'Suy luận tự động',
   };
 }
 
 function renderPlantPreviewHtml(profile, loading = false) {
+  const isEn = getLang() === 'en';
   if (loading) {
-    return `<div class="plant-tip">Đang tra cứu đặc tính sinh học &amp; độ ẩm đất cho giống cây...</div>`;
+    return `<div class="plant-tip">${isEn ? 'Looking up botanical traits & soil moisture profile...' : 'Đang tra cứu đặc tính sinh học &amp; độ ẩm đất cho giống cây...'}</div>`;
   }
+  const lp = localizePlantObj(profile);
+  const targetText = isEn ? 'Target soil moisture:' : 'Độ ẩm đất mục tiêu:';
+  const perRun = isEn ? 'min/run' : 'phút/lần';
+  const recText = isEn ? 'Suggested schedule:' : 'Lịch đề xuất:';
   return `
     <div class="plant-preview-head">
-      <span class="plant-badge">${escapeHtml(profile.categoryLabel)}</span>
-      <span class="muted">${escapeHtml(profile.sourceLabel || '')}</span>
+      <span class="plant-badge">${escapeHtml(lp.categoryLabel)}</span>
+      <span class="muted">${escapeHtml(lp.sourceLabel || '')}</span>
     </div>
     <div class="plant-preview-stats">
-      <span>Độ ẩm đất mục tiêu: <strong>${profile.minMoisture}% – ${profile.maxMoisture}%</strong> (${profile.duration} phút/lần)</span>
-      <span>Lịch đề xuất: <strong>${escapeHtml(formatScheduleSummary(profile.schedules))}</strong></span>
+      <span>${targetText} <strong>${lp.minMoisture}% – ${lp.maxMoisture}%</strong> (${lp.duration} ${perRun})</span>
+      <span>${recText} <strong>${escapeHtml(formatScheduleSummary(lp.schedules))}</strong></span>
     </div>
-    <div class="plant-tip">${escapeHtml(profile.careTip)}</div>
+    <div class="plant-tip">${escapeHtml(lp.careTip)}</div>
   `;
 }
 
@@ -1209,18 +1950,264 @@ function applyPlantProfileToZone(zoneId, profile, displayName, autoCreateSchedul
 function applyTheme(theme) {
   state.theme = theme;
   document.documentElement.setAttribute('data-theme', theme);
-  const icon = document.getElementById('themeIcon');
   const label = document.getElementById('themeLabel');
-  if (theme === 'dark') {
-    icon.setAttribute('data-lucide', 'sun');
-    label.textContent = 'Chế độ sáng';
-  } else {
-    icon.setAttribute('data-lucide', 'moon');
-    label.textContent = 'Chế độ tối';
+  const btn = document.getElementById('themeToggleBtn');
+  const hint = theme === 'dark' ? t('theme.toLight') : t('theme.toDark');
+  if (label) {
+    label.textContent = hint;
   }
-  lucide.createIcons();
+  if (btn) {
+    btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+    btn.setAttribute('aria-label', hint);
+    btn.setAttribute('title', hint);
+  }
   saveState();
-  rebuildCharts();
+  updateChartThemeColors();
+}
+
+let langAnimToken = 0;
+
+function getCurrentViewId() {
+  const active = document.querySelector('.view.active');
+  return active ? active.id.replace('view-', '') : 'overview';
+}
+
+function setI18nContent(el, key) {
+  const val = t(key);
+  if (HTML_I18N_KEYS.has(key)) {
+    el.innerHTML = val;
+  } else {
+    el.textContent = val;
+  }
+}
+
+function applyLanguageStatic(animate = false) {
+  const lang = getLang();
+  document.documentElement.lang = lang;
+  document.title = t('doc.title');
+
+  const codeEl = document.getElementById('langCodeLabel');
+  if (codeEl) codeEl.textContent = lang.toUpperCase();
+
+  const langBtn = document.getElementById('langToggleBtn');
+  if (langBtn) {
+    const meta = LANG_OPTIONS.find((item) => item.id === lang) || LANG_OPTIONS[0];
+    langBtn.setAttribute('aria-label', `${t('lang.label')}: ${meta.name}`);
+    langBtn.setAttribute('title', meta.name);
+  }
+
+  document.querySelectorAll('#langDropdown .lang-op').forEach((op) => {
+    const on = op.dataset.lang === lang;
+    op.classList.toggle('is-on', on);
+    op.setAttribute('aria-selected', String(on));
+  });
+
+  document.querySelectorAll('#citySelect option').forEach((opt) => {
+    opt.textContent = getCityName(opt.value);
+  });
+
+  document.querySelectorAll('#schedDays .day-pill').forEach((pill) => {
+    const day = pill.dataset.day;
+    pill.textContent = lang === 'en' && DAY_EN_MAP[day] ? DAY_EN_MAP[day] : day;
+  });
+
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((inp) => {
+    inp.placeholder = t(inp.dataset.i18nPlaceholder);
+  });
+
+  renderGuide();
+
+  const pageTitle = document.getElementById('pageTitle');
+  if (pageTitle) {
+    pageTitle.textContent = t(`views.${getCurrentViewId()}`);
+  }
+
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const targets = Array.from(document.querySelectorAll('[data-i18n]'));
+  const token = ++langAnimToken;
+
+  if (!animate || reduced) {
+    targets.forEach((el) => setI18nContent(el, el.dataset.i18n));
+    return;
+  }
+
+  let animIndex = 0;
+  targets.forEach((el) => {
+    const key = el.dataset.i18n;
+    const tag = el.tagName;
+    const isVisibleOptionOrHidden = tag === 'OPTION' || el.offsetParent === null;
+    if (isVisibleOptionOrHidden) {
+      setI18nContent(el, key);
+      return;
+    }
+
+    const delay = Math.min(animIndex, 10) * 24;
+    animIndex += 1;
+
+    const currentHtml = el.innerHTML;
+    el.innerHTML = `<span class="lang-sw"><span>${currentHtml}</span></span>`;
+    const sw = el.querySelector('.lang-sw');
+    if (!sw) {
+      setI18nContent(el, key);
+      return;
+    }
+
+    setTimeout(() => {
+      if (token !== langAnimToken || !sw.isConnected) return;
+      sw.classList.remove('is-in');
+      sw.classList.add('is-go');
+
+      setTimeout(() => {
+        if (token !== langAnimToken || !el.isConnected) return;
+        const inner = sw.querySelector('span');
+        if (!inner) {
+          setI18nContent(el, key);
+          return;
+        }
+        if (HTML_I18N_KEYS.has(key)) inner.innerHTML = t(key);
+        else inner.textContent = t(key);
+
+        sw.classList.remove('is-go');
+        void sw.offsetWidth;
+        sw.classList.add('is-in');
+
+        setTimeout(() => {
+          if (token !== langAnimToken || !el.isConnected) return;
+          setI18nContent(el, key);
+        }, 360);
+      }, 220);
+    }, delay);
+  });
+}
+
+function initLanguageSwitcher() {
+  const wrap = document.getElementById('langSwitcher');
+  const btn = document.getElementById('langToggleBtn');
+  const dd = document.getElementById('langDropdown');
+  if (!wrap || !btn || !dd) return;
+
+  dd.innerHTML = LANG_OPTIONS.map(
+    (opt) => `
+    <button type="button" class="lang-op" role="option" data-lang="${opt.id}" lang="${opt.id}">
+      <span class="lang-op-code" aria-hidden="true">${opt.code}</span>
+      <span>${opt.name}</span>
+      <svg viewBox="0 0 14 14" aria-hidden="true">
+        <path d="M2.5 7.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>`
+  ).join('');
+
+  const setOpen = (open) => {
+    wrap.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', String(open));
+  };
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setOpen(!wrap.classList.contains('is-open'));
+  });
+
+  dd.querySelectorAll('.lang-op').forEach((op) => {
+    op.addEventListener('click', () => {
+      const chosen = op.dataset.lang;
+      setOpen(false);
+      if (!chosen || chosen === getLang()) return;
+      state.lang = chosen;
+      saveState();
+      applyLanguageStatic(true);
+      applyTheme(state.theme);
+      rebuildCharts();
+      renderAll();
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!wrap.contains(e.target)) setOpen(false);
+  });
+
+  wrap.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      setOpen(false);
+      btn.focus();
+    }
+  });
+
+  applyLanguageStatic(false);
+}
+
+function toggleThemeWithRipple(triggerEl) {
+  if (isThemeTransitioning) return;
+
+  const nextTheme = state.theme === 'light' ? 'dark' : 'light';
+  const rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (rm || typeof document.startViewTransition !== 'function' || !triggerEl) {
+    applyTheme(nextTheme);
+    return;
+  }
+
+  const r = triggerEl.getBoundingClientRect();
+  const cx = r.left + r.width / 2;
+  const cy = r.top + r.height / 2;
+  const cr = Math.hypot(
+    Math.max(cx, window.innerWidth - cx),
+    Math.max(cy, window.innerHeight - cy)
+  ) * 1.08;
+
+  const token = ++themeTransitionToken;
+  isThemeTransitioning = true;
+  document.documentElement.classList.add('is-theme-vt');
+
+  const cleanup = () => {
+    if (token !== themeTransitionToken) return;
+    isThemeTransitioning = false;
+    document.documentElement.classList.remove('is-theme-vt');
+  };
+
+  try {
+    const vt = document.startViewTransition(() => {
+      applyTheme(nextTheme);
+    });
+    vt.ready
+      .then(() => {
+        const anim = document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`,
+              `circle(${cr.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`,
+            ],
+          },
+          {
+            duration: 540,
+            easing: 'cubic-bezier(0.25, 0.9, 0.3, 1)',
+            fill: 'both',
+            pseudoElement: '::view-transition-new(root)',
+          }
+        );
+        anim.finished.catch(() => {});
+      })
+      .catch(() => {});
+    vt.finished.finally(cleanup);
+    setTimeout(cleanup, 700);
+  } catch {
+    cleanup();
+    applyTheme(nextTheme);
+  }
+}
+
+function positionNavActivePill(instant = false) {
+  const pill = document.getElementById('navActivePill');
+  const activeNav = document.querySelector('.nav-menu .nav-item.active');
+  if (!pill || !activeNav) return;
+
+  const y = activeNav.offsetTop;
+  if (instant) {
+    pill.style.transition = 'none';
+    pill.style.setProperty('--py', `${y}px`);
+    void pill.offsetWidth;
+    pill.style.transition = '';
+  } else {
+    pill.style.setProperty('--py', `${y}px`);
+  }
 }
 
 function applySidebarCollapsed(collapsed) {
@@ -1231,11 +2218,15 @@ function applySidebarCollapsed(collapsed) {
   }
   const btn = document.getElementById('sidebarCollapseBtn');
   if (btn) {
-    btn.innerHTML = `<i data-lucide="${state.sidebarCollapsed ? 'panel-left-open' : 'panel-left-close'}"></i>`;
-    lucide.createIcons();
+    btn.setAttribute('aria-expanded', String(!state.sidebarCollapsed));
+    btn.setAttribute('aria-label', state.sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên');
+    btn.setAttribute('title', state.sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên');
   }
   saveState();
-  setTimeout(() => Object.values(charts).forEach((c) => c && c.resize()), 260);
+  setTimeout(() => {
+    positionNavActivePill(true);
+    Object.values(charts).forEach((c) => c && c.resize());
+  }, 600);
 }
 
 function closeMobileSidebar() {
@@ -1253,7 +2244,9 @@ function switchView(viewId) {
     btn.classList.toggle('active', btn.dataset.view === viewId);
   });
 
-  document.getElementById('pageTitle').textContent = VIEW_TITLES[viewId] || 'EcoGrow';
+  positionNavActivePill(false);
+
+  document.getElementById('pageTitle').textContent = t(`views.${viewId}`);
   closeMobileSidebar();
 
   if (viewId === 'analytics' || viewId === 'overview') {
@@ -1262,16 +2255,310 @@ function switchView(viewId) {
 }
 
 // ---------------- Modals & PWA Install ----------------
-function openConfirmModal({ title, message, confirmText = 'Xác nhận chuyển', onConfirm, onCancel }) {
+function initUndoController() {
+  const pill = document.getElementById('undoPill');
+  const fg = document.getElementById('undoRingFg');
+  const num = document.getElementById('undoRingNum');
+  const labelEl = document.getElementById('undoPillLabel');
+  const live = document.getElementById('undoLive');
+  if (!pill || !fg || !num) return null;
+
+  const LIFE = 5000;
+  const C = 2 * Math.PI * 10;
+  let slot = null;
+  let raf = 0;
+  let last = 0;
+  let paused = false;
+
+  function showPill(on, keyboard) {
+    pill.classList.toggle('is-on', on);
+    pill.tabIndex = on ? 0 : -1;
+    if (on) pill.removeAttribute('aria-hidden');
+    else pill.setAttribute('aria-hidden', 'true');
+    if (on && keyboard) pill.focus();
+  }
+
+  function commitNow() {
+    if (!slot) return;
+    const current = slot;
+    slot = null;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    showPill(false);
+    if (current.onCommit) current.onCommit();
+  }
+
+  function tick(now) {
+    raf = 0;
+    if (!pill.isConnected || !slot) return;
+    if (!paused) slot.left -= Math.min(100, now - last);
+    last = now;
+    const f = Math.max(0, slot.left / LIFE);
+    fg.style.strokeDasharray = `${(C * f).toFixed(2)} ${C.toFixed(2)}`;
+    num.textContent = String(Math.max(1, Math.ceil(slot.left / 1000)));
+    if (slot.left <= 0) {
+      commitNow();
+      return;
+    }
+    raf = requestAnimationFrame(tick);
+  }
+
+  function start({ label = 'Hoàn tác', announce = '', onCommit, onUndo, keyboard = false }) {
+    if (slot) commitNow();
+    slot = { left: LIFE, onCommit, onUndo };
+    paused = false;
+    last = performance.now();
+    if (labelEl) labelEl.textContent = label;
+    fg.style.strokeDasharray = `${C.toFixed(2)} ${C.toFixed(2)}`;
+    num.textContent = '5';
+    showPill(true, keyboard);
+    if (live && announce) live.textContent = announce;
+    raf = requestAnimationFrame(tick);
+  }
+
+  pill.addEventListener('click', (e) => {
+    if (!slot) return;
+    const current = slot;
+    const keyboard = e.detail === 0;
+    slot = null;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    showPill(false);
+    if (current.onUndo) current.onUndo(keyboard);
+    if (live) live.textContent = 'Đã hoàn tác';
+  });
+
+  pill.addEventListener('pointerenter', () => { paused = true; });
+  pill.addEventListener('pointerleave', () => { paused = false; });
+  pill.addEventListener('focus', () => { paused = true; });
+  pill.addEventListener('blur', () => { paused = false; });
+
+  return { start, commitNow };
+}
+
+function initSlideConfirmController() {
+  const root = document.getElementById('slideConfirmRoot');
+  if (!root) return null;
+  const tr = root.querySelector('.sc-tr');
+  const th = document.getElementById('slideConfirmThumb');
+  const labelEl = document.getElementById('slideConfirmLabel');
+  const doneLabelEl = document.getElementById('slideConfirmDoneLabel');
+  const liveEl = document.getElementById('slideConfirmLive');
+  const rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const TH = 50;
+  const PAD = 4;
+  const DONE_W = 172;
+  let x = 0;
+  let v = 0;
+  let target = 0;
+  let raf = 0;
+  let drag = null;
+  let done = false;
+  let tComplete = 0;
+  let tIdle = 0;
+
+  function getMax() {
+    const w = tr.clientWidth || 280;
+    return Math.max(80, w - TH - PAD * 2);
+  }
+
+  function paint(xr) {
+    const max = getMax();
+    const px = Math.max(0, Math.min(max, xr));
+    const q = Math.min(0.16, Math.max(0, -xr) / 36);
+    const p = max > 0 ? px / max : 0;
+    root.style.setProperty('--sc-x', `${px.toFixed(2)}px`);
+    root.style.setProperty('--sc-p', p.toFixed(3));
+    th.style.setProperty('--sc-qx', (1 - q).toFixed(3));
+    th.style.setProperty('--sc-qy', (1 + q * 0.5).toFixed(3));
+    th.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+  }
+
+  function finish() {
+    done = true;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    root.classList.remove('is-run');
+    root.classList.add('is-done');
+    x = DONE_W - TH - PAD * 2;
+    paint(x);
+    th.setAttribute('aria-valuetext', 'done');
+    if (liveEl) liveEl.textContent = doneLabelEl?.textContent || 'Đã xác nhận';
+    clearTimeout(tComplete);
+    tComplete = setTimeout(() => {
+      closeConfirmModal(true);
+    }, rm ? 220 : 620);
+  }
+
+  function onRest() {
+    if (target >= getMax() && !done && !drag) finish();
+  }
+
+  function frame() {
+    raf = 0;
+    if (!root.isConnected) return;
+    const max = getMax();
+    for (let i = 0; i < 4; i++) {
+      const a = 260 * (target - x) - 15 * v;
+      v += a / 240;
+      x += v / 240;
+    }
+    paint(x);
+    if (target >= max && !drag && !done && x >= max - 0.5) {
+      finish();
+      return;
+    }
+    if (Math.abs(target - x) < 0.05 && Math.abs(v) < 0.05) {
+      x = target;
+      v = 0;
+      paint(x);
+      onRest();
+      return;
+    }
+    raf = requestAnimationFrame(frame);
+  }
+
+  function go(t) {
+    target = t;
+    if (rm) {
+      x = t;
+      v = 0;
+      paint(x);
+      onRest();
+      return;
+    }
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+
+  function resetInstant() {
+    cancelAnimationFrame(raf);
+    raf = 0;
+    clearTimeout(tComplete);
+    clearTimeout(tIdle);
+    drag = null;
+    done = false;
+    x = 0;
+    v = 0;
+    target = 0;
+    root.classList.remove('is-run', 'is-done', 'is-back');
+    paint(0);
+    th.removeAttribute('aria-valuetext');
+    if (liveEl) liveEl.textContent = '';
+  }
+
+  function setLabels(promptText, doneText = 'Đã xác nhận') {
+    if (labelEl) labelEl.textContent = promptText || 'Trượt để xác nhận';
+    if (doneLabelEl) doneLabelEl.textContent = doneText;
+    th.setAttribute('aria-label', promptText || 'Trượt để xác nhận');
+  }
+
+  th.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || done) return;
+    const r = tr.getBoundingClientRect();
+    drag = {
+      x0: e.clientX,
+      b: x,
+      k: (tr.offsetWidth || r.width || 280) / (r.width || 1),
+      lx: e.clientX,
+      lt: performance.now(),
+      vel: 0,
+    };
+    cancelAnimationFrame(raf);
+    raf = 0;
+    v = 0;
+    root.classList.add('is-run');
+    clearTimeout(tIdle);
+    try {
+      th.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore pointer capture failures
+    }
+  });
+
+  th.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const max = getMax();
+    const now = performance.now();
+    const dt = Math.max(1, now - drag.lt);
+    drag.vel = drag.vel * 0.6 + (((e.clientX - drag.lx) * drag.k) / dt) * 0.4;
+    drag.lx = e.clientX;
+    drag.lt = now;
+    const raw = drag.b + (e.clientX - drag.x0) * drag.k;
+    x = raw < 0 ? raw * 0.25 : raw > max ? max + (raw - max) * 0.15 : raw;
+    paint(x);
+    if (raw >= max) {
+      drag = null;
+      root.classList.remove('is-run');
+      go(max);
+    }
+  });
+
+  function up() {
+    if (!drag) return;
+    const max = getMax();
+    const fling = drag.vel * 160;
+    drag = null;
+    root.classList.remove('is-run');
+    if (x + fling >= max * 0.9) go(max);
+    else go(0);
+  }
+
+  th.addEventListener('pointerup', up);
+  th.addEventListener('pointercancel', up);
+
+  th.addEventListener('keydown', (e) => {
+    if (done) return;
+    const max = getMax();
+    const step = max / 4;
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'End') {
+      e.preventDefault();
+      go(max);
+      return;
+    }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      go(Math.min(max, target + step));
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key === 'Home') {
+      e.preventDefault();
+      go(e.key === 'Home' ? 0 : Math.max(0, target - step));
+    } else {
+      return;
+    }
+    clearTimeout(tIdle);
+    tIdle = setTimeout(() => {
+      if (root.isConnected && !done && target < max) go(0);
+    }, 1600);
+  });
+
+  paint(0);
+  return { resetInstant, setLabels };
+}
+
+function openConfirmModal({ title, message, confirmText = '', requireSlide = false, onConfirm, onCancel }) {
   const modal = document.getElementById('confirmModal');
   if (!modal) {
     if (onConfirm) onConfirm();
     return;
   }
   confirmModalState = { onConfirm, onCancel };
-  document.getElementById('confirmTitle').textContent = title || 'Xác nhận';
+  document.getElementById('confirmTitle').textContent = title || t('action.confirm');
   document.getElementById('confirmMessage').textContent = message || '';
-  document.getElementById('confirmOkBtn').textContent = confirmText;
+
+  const okBtn = document.getElementById('confirmOkBtn');
+  const slideRoot = document.getElementById('slideConfirmRoot');
+
+  if (requireSlide && slideRoot && slideConfirmCtrl) {
+    okBtn.hidden = true;
+    slideRoot.hidden = false;
+    slideConfirmCtrl.resetInstant();
+    slideConfirmCtrl.setLabels(confirmText || t('slide.confirm'), t('slide.done'));
+  } else {
+    if (slideRoot) slideRoot.hidden = true;
+    okBtn.hidden = false;
+    okBtn.textContent = confirmText || t('action.confirmSwitch');
+  }
+
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
   lucide.createIcons();
@@ -1280,6 +2567,7 @@ function openConfirmModal({ title, message, confirmText = 'Xác nhận chuyển'
 function closeConfirmModal(confirmed) {
   const modal = document.getElementById('confirmModal');
   if (!modal) return;
+  slideConfirmCtrl?.resetInstant();
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
   const cb = confirmModalState;
@@ -1301,27 +2589,27 @@ function updatePwaUi() {
 
   if (isRunningStandalone()) {
     if (badge) {
-      badge.textContent = 'Đang chạy dạng App';
+      badge.textContent = t('pwa.standalone');
       badge.className = 'badge badge-green';
     }
-    if (hint) hint.textContent = 'Bạn đang sử dụng EcoGrow ở chế độ ứng dụng độc lập.';
+    if (hint) hint.textContent = t('pwaModal.hintStandalone');
     if (directBtn) directBtn.hidden = true;
     return;
   }
 
   if (deferredInstallPrompt) {
     if (badge) {
-      badge.textContent = 'Cài nhanh 1 chạm';
+      badge.textContent = t('pwa.quick');
       badge.className = 'badge badge-green';
     }
-    if (hint) hint.textContent = 'Trình duyệt hỗ trợ cài đặt EcoGrow trực tiếp về màn hình chính.';
+    if (hint) hint.textContent = t('pwaModal.hintQuick');
     if (directBtn) directBtn.hidden = false;
   } else {
     if (badge) {
-      badge.textContent = 'Hướng dẫn cài đặt';
+      badge.textContent = t('pwa.guide');
       badge.className = 'badge badge-outline';
     }
-    if (hint) hint.textContent = 'Làm theo hướng dẫn bên dưới cho Android hoặc iPhone.';
+    if (hint) hint.textContent = t('pwaModal.hintGuide');
     if (directBtn) directBtn.hidden = true;
   }
 }
@@ -1368,13 +2656,16 @@ function computeSmartAdjustment() {
   const w = state.weather;
   const r = state.rules;
   const hour = new Date().getHours();
+  const isEn = getLang() === 'en';
 
   if (r.skipRain && w.rainProb >= r.rainThreshold) {
     return {
       multiplier: 0,
       skip: true,
-      badge: `0% — Dự báo mưa (${w.rainProb}%)`,
-      reason: `Xác suất mưa ${w.rainProb}% vượt ngưỡng ${r.rainThreshold}%: tự động bỏ qua tưới để tiết kiệm nước.`,
+      badge: isEn ? `0% — Rain Forecast (${w.rainProb}%)` : `0% — Dự báo mưa (${w.rainProb}%)`,
+      reason: isEn
+        ? `Rain chance ${w.rainProb}% exceeds the ${r.rainThreshold}% threshold: auto-skipping watering to conserve water.`
+        : `Xác suất mưa ${w.rainProb}% vượt ngưỡng ${r.rainThreshold}%: tự động bỏ qua tưới để tiết kiệm nước.`,
     };
   }
 
@@ -1382,8 +2673,10 @@ function computeSmartAdjustment() {
     return {
       multiplier: 0,
       skip: true,
-      badge: 'Tạm hoãn buổi trưa',
-      reason: 'Đang khung giờ nắng gắt 11h–14h (>33°C): tạm hoãn tưới để tránh sốc nhiệt cho lá.',
+      badge: isEn ? 'Midday Pause' : 'Tạm hoãn buổi trưa',
+      reason: isEn
+        ? 'Peak midday heat (11:00–14:00, >33°C): watering paused to protect foliage from heat shock.'
+        : 'Đang khung giờ nắng gắt 11h–14h (>33°C): tạm hoãn tưới để tránh sốc nhiệt cho lá.',
     };
   }
 
@@ -1391,8 +2684,10 @@ function computeSmartAdjustment() {
     return {
       multiplier: 1.25,
       skip: false,
-      badge: '125% — Trời nắng nóng',
-      reason: `Nhiệt độ cao (${w.temp}°C): tự động tăng +25% thời lượng tưới để bù bay hơi.`,
+      badge: isEn ? '125% — Hot Weather' : '125% — Trời nắng nóng',
+      reason: isEn
+        ? `High temperature (${w.temp}°C): automatically boosting watering duration by +25% to offset evaporation.`
+        : `Nhiệt độ cao (${w.temp}°C): tự động tăng +25% thời lượng tưới để bù bay hơi.`,
     };
   }
 
@@ -1400,37 +2695,44 @@ function computeSmartAdjustment() {
     return {
       multiplier: 0.7,
       skip: false,
-      badge: '70% — Trời mát & ẩm',
-      reason: 'Nhiệt độ thấp và độ ẩm không khí cao: giảm -30% lượng nước tưới.',
+      badge: isEn ? '70% — Cool & Humid' : '70% — Trời mát & ẩm',
+      reason: isEn
+        ? 'Low temperature and high air humidity: reducing watering volume by -30%.'
+        : 'Nhiệt độ thấp và độ ẩm không khí cao: giảm -30% lượng nước tưới.',
     };
   }
 
   return {
     multiplier: 1,
     skip: false,
-    badge: '100% — Bình thường',
-    reason: 'Điều kiện thời tiết thuận lợi: tưới đúng theo lịch và ngưỡng độ ẩm đất đã cài đặt.',
+    badge: isEn ? '100% — Normal' : '100% — Bình thường',
+    reason: isEn
+      ? 'Favorable weather conditions: watering follows your configured schedules and soil thresholds.'
+      : 'Điều kiện thời tiết thuận lợi: tưới đúng theo lịch và ngưỡng độ ẩm đất đã cài đặt.',
   };
 }
 
 // ---------------- Weather Fetch (Open-Meteo) ----------------
 function weatherCodeToVi(code) {
-  if (code === 0) return { text: 'Trời quang đãng', icon: 'sun' };
-  if (code <= 3) return { text: 'Có mây rải rác', icon: 'cloud-sun' };
-  if (code <= 48) return { text: 'Có sương mù nhẹ', icon: 'cloud' };
-  if (code <= 67) return { text: 'Có mưa rào', icon: 'cloud-rain' };
-  if (code <= 82) return { text: 'Mưa lớn / Mưa rào', icon: 'cloud-rain' };
-  return { text: 'Mưa dông', icon: 'cloud-lightning' };
+  if (code === 0) return { text: t('weather.clear'), icon: 'sun' };
+  if (code <= 3) return { text: t('weather.partlyCloudy'), icon: 'cloud-sun' };
+  if (code <= 48) return { text: t('weather.fog'), icon: 'cloud' };
+  if (code <= 67) return { text: t('weather.showers'), icon: 'cloud-rain' };
+  if (code <= 82) return { text: t('weather.heavyRain'), icon: 'cloud-rain' };
+  return { text: t('weather.thunder'), icon: 'cloud-lightning' };
 }
 
 function buildFallbackForecast() {
   const days = [];
   const now = new Date();
+  const locale = getLang() === 'en' ? 'en-US' : 'vi-VN';
   for (let i = 0; i < 5; i++) {
     const d = new Date(now);
     d.setDate(now.getDate() + i);
+    const isoDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     days.push({
-      date: d.toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit' }),
+      isoDate,
+      date: d.toLocaleDateString(locale, { weekday: 'short', day: '2-digit', month: '2-digit' }),
       tMax: 29 + (i % 3),
       tMin: 22 + (i % 2),
       rainProb: [15, 25, 65, 30, 10][i],
@@ -1443,6 +2745,7 @@ function buildFallbackForecast() {
 async function fetchWeather() {
   const city = CITIES[state.city] || CITIES.hanoi;
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FBangkok&forecast_days=5`;
+  const locale = getLang() === 'en' ? 'en-US' : 'vi-VN';
 
   try {
     const res = await fetch(url);
@@ -1458,8 +2761,10 @@ async function fetchWeather() {
     state.weather.summary = info.text;
     state.weather.rainProb = daily.precipitation_probability_max?.[0] ?? 15;
     state.weather.lastSync = nowTimeStr();
-    state.weather.forecast = (daily.time || []).map((t, idx) => ({
-      date: new Date(t).toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit' }),
+    state.weather.isOffline = false;
+    state.weather.forecast = (daily.time || []).map((iso, idx) => ({
+      isoDate: iso,
+      date: new Date(iso).toLocaleDateString(locale, { weekday: 'short', day: '2-digit', month: '2-digit' }),
       tMax: Math.round(daily.temperature_2m_max[idx]),
       tMin: Math.round(daily.temperature_2m_min[idx]),
       rainProb: daily.precipitation_probability_max[idx] ?? 0,
@@ -1476,7 +2781,8 @@ async function fetchWeather() {
     if (!state.weather.forecast || state.weather.forecast.length === 0) {
       state.weather.forecast = buildFallbackForecast();
     }
-    state.weather.lastSync = nowTimeStr() + ' (ngoại tuyến)';
+    state.weather.lastSync = nowTimeStr();
+    state.weather.isOffline = true;
     renderWeather();
     renderOverview();
   }
@@ -1659,8 +2965,8 @@ function disconnectMqtt() {
   state.esp.online = false;
   document.getElementById('mqttDisconnectBtn').disabled = true;
   document.getElementById('mqttConnState').textContent = state.simMode
-    ? 'Đang chạy chế độ Mô phỏng'
-    : 'Đã ngắt kết nối';
+    ? t('mqtt.simState')
+    : t('mqtt.disconnectedState');
   renderSidebarStatus();
 }
 
@@ -1744,19 +3050,21 @@ function runTick() {
   }
 
   recalcFlow();
-  updateLiveTelemetryDom();
+  if (!isThemeTransitioning) {
+    updateLiveTelemetryDom();
+  }
 }
 
 // ---------------- Rendering ----------------
 function getZoneSensorStatus(zone) {
   const m = Math.round(zone.soilMoisture);
   if (m < zone.minMoisture) {
-    return { label: 'Thiếu ẩm — Cần tưới', badgeClass: 'badge-amber' };
+    return { label: t('status.dry'), badgeClass: 'badge-amber' };
   }
   if (m > zone.maxMoisture) {
-    return { label: 'Ẩm cao', badgeClass: 'badge-cyan' };
+    return { label: t('status.high'), badgeClass: 'badge-cyan' };
   }
-  return { label: 'Lý tưởng', badgeClass: 'badge-green' };
+  return { label: t('status.ideal'), badgeClass: 'badge-green' };
 }
 
 function renderZoneSensors() {
@@ -1770,18 +3078,18 @@ function renderZoneSensors() {
       return `
       <div class="zone-sensor-card">
         <div class="zone-sensor-top">
-          <div class="zone-sensor-name">${escapeHtml(z.name)}</div>
+          <div class="zone-sensor-name">${escapeHtml(getZoneDisplayName(z))}</div>
           <span class="badge ${st.badgeClass}" id="zoneSensorStatus-${z.id}">${st.label}</span>
         </div>
         <div class="zone-sensor-reading">
           <span class="zone-sensor-val" id="zoneSensorVal-${z.id}">${m}%</span>
-          <span class="muted">${z.smartMode ? 'Thông minh' : 'Theo lịch'}</span>
+          <span class="muted">${z.smartMode ? t('mode.smartShort') : t('mode.schedShort')}</span>
         </div>
         <div class="progress-track">
           <div class="progress-fill" id="zoneSensorBar-${z.id}" style="width:${Math.min(100, m)}%"></div>
         </div>
         <div class="zone-sensor-foot">
-          <span>Ngưỡng: <strong>${z.minMoisture}%–${z.maxMoisture}%</strong></span>
+          <span>${t('status.threshold')}: <strong>${z.minMoisture}%–${z.maxMoisture}%</strong></span>
         </div>
       </div>`;
     })
@@ -1796,7 +3104,8 @@ function updateLiveTelemetryDom() {
   badge.classList.toggle('visible', openCount > 0);
 
   document.getElementById('sidebarUptime').textContent = formatUptime(state.esp.uptimeSec);
-  document.getElementById('currentDateTime').textContent = new Date().toLocaleString('vi-VN', {
+  const locale = getLang() === 'en' ? 'en-US' : 'vi-VN';
+  document.getElementById('currentDateTime').textContent = new Date().toLocaleString(locale, {
     weekday: 'long',
     day: '2-digit',
     month: '2-digit',
@@ -1823,7 +3132,7 @@ function updateLiveTelemetryDom() {
 
     const timerEl = document.getElementById(`valveTimer-${z.id}`);
     if (timerEl) {
-      timerEl.textContent = z.isOpen ? `Còn ${formatCountdown(z.remainingSec)}` : 'Đang đóng';
+      timerEl.textContent = z.isOpen ? `${t('status.remaining')} ${formatCountdown(z.remainingSec)}` : t('status.closed');
     }
     const moistEl = document.getElementById(`valveMoist-${z.id}`);
     if (moistEl) moistEl.textContent = `${m}%`;
@@ -1832,7 +3141,7 @@ function updateLiveTelemetryDom() {
 
     const modalTimerEl = document.getElementById(`modalValveTimer-${z.id}`);
     if (modalTimerEl) {
-      modalTimerEl.textContent = z.isOpen ? `Còn ${formatCountdown(z.remainingSec)}` : 'Đang đóng';
+      modalTimerEl.textContent = z.isOpen ? `${t('status.remaining')} ${formatCountdown(z.remainingSec)}` : t('status.closed');
     }
     const modalMoistEl = document.getElementById(`modalValveMoist-${z.id}`);
     if (modalMoistEl) modalMoistEl.textContent = `${m}%`;
@@ -1848,31 +3157,30 @@ function renderSidebarStatus() {
 
   if (state.simMode) {
     dot.className = 'status-dot online';
-    txt.textContent = 'Mô phỏng ESP32';
+    txt.textContent = t('esp.sim');
     rssi.textContent = `${state.esp.rssi} dBm`;
   } else if (mqttConnected && state.esp.online) {
     dot.className = 'status-dot online';
-    txt.textContent = 'ESP32 trực tuyến';
+    txt.textContent = t('esp.online');
     rssi.textContent = `${state.esp.rssi} dBm`;
   } else if (mqttConnected) {
     dot.className = 'status-dot waiting';
-    txt.textContent = 'Chờ thiết bị ESP32';
+    txt.textContent = t('esp.waiting');
     rssi.textContent = '--';
   } else {
     dot.className = 'status-dot offline';
-    txt.textContent = 'Chưa kết nối';
+    txt.textContent = t('esp.offline');
     rssi.textContent = '--';
   }
 }
 
 function renderOverview() {
-  const city = CITIES[state.city] || CITIES.hanoi;
   const adj = computeSmartAdjustment();
   const wIconInfo = weatherCodeToVi(state.weather.code);
 
-  document.getElementById('bannerCityBadge').textContent = city.name;
-  document.getElementById('bannerMultiplierBadge').textContent = `Hệ số tưới: ${adj.badge}`;
-  document.getElementById('bannerWeatherSummary').textContent = `${state.weather.temp}°C — ${state.weather.summary} • Mưa ${state.weather.rainProb}% • Ánh sáng ${(state.sensors.lightLux / 1000).toFixed(1)}k lux`;
+  document.getElementById('bannerCityBadge').textContent = getCityName(state.city);
+  document.getElementById('bannerMultiplierBadge').textContent = `${t('weather.factor')} ${adj.badge}`;
+  document.getElementById('bannerWeatherSummary').textContent = `${state.weather.temp}°C — ${wIconInfo.text} • ${t('weather.rain')} ${state.weather.rainProb}% • ${(state.sensors.lightLux / 1000).toFixed(1)}k lux`;
   document.getElementById('bannerDecisionText').textContent = adj.reason;
 
   const iconEl = document.getElementById('bannerWeatherIcon');
@@ -1889,12 +3197,12 @@ function renderOverview() {
         <div class="qv-left">
           <span class="qv-dot"></span>
           <div>
-            <div class="qv-name">${escapeHtml(z.name)}</div>
-            <div class="qv-meta">Độ ẩm đất: <strong>${Math.round(z.soilMoisture)}%</strong> • Ngưỡng ${z.minMoisture}%–${z.maxMoisture}%</div>
+            <div class="qv-name">${escapeHtml(getZoneDisplayName(z))}</div>
+            <div class="qv-meta">${t('status.soilMoisture')}: <strong>${Math.round(z.soilMoisture)}%</strong> • ${t('status.threshold')} ${z.minMoisture}%–${z.maxMoisture}%</div>
           </div>
         </div>
         <div class="qv-right">
-          <span class="badge ${z.isOpen ? 'badge-green' : 'badge-outline'}">${z.isOpen ? formatCountdown(z.remainingSec) : 'Đóng'}</span>
+          <span class="badge ${z.isOpen ? 'badge-green' : 'badge-outline'}">${z.isOpen ? formatCountdown(z.remainingSec) : t('status.closedShort')}</span>
           <label class="switch">
             <input type="checkbox" ${z.isOpen ? 'checked' : ''} data-quick-valve="${z.id}" />
             <span class="slider"></span>
@@ -1923,10 +3231,10 @@ function renderOverview() {
         (z) => `
         <div class="mini-item">
           <div>
-            <strong>${z.smartMode ? 'Tự động thông minh' : z.defaultTime}</strong> — ${escapeHtml(z.name)}
-            <div class="muted">${z.smartMode ? `Tưới khi ẩm &lt; ${z.minMoisture}%` : `Chạy mặc định hàng ngày • ${z.selectedDuration} phút`}</div>
+            <strong>${z.smartMode ? t('mode.auto') : z.defaultTime}</strong> — ${escapeHtml(getZoneDisplayName(z))}
+            <div class="muted">${z.smartMode ? `${t('status.smartWaterWhen')} ${z.minMoisture}%` : `${t('status.dailyDefault')} • ${z.selectedDuration} ${t('status.minute')}`}</div>
           </div>
-          <span class="badge badge-outline">Mặc định</span>
+          <span class="badge badge-outline">${t('status.default')}</span>
         </div>`
       )
       .join('');
@@ -1937,10 +3245,10 @@ function renderOverview() {
         return `
         <div class="mini-item">
           <div>
-            <strong>${s.time}</strong> — ${escapeHtml(z ? z.name : 'Van ' + s.zoneId)}
-            <div class="muted">${formatDaysCompact(s.days)} • ${s.duration} phút</div>
+            <strong>${s.time}</strong> — ${escapeHtml(z ? getZoneDisplayName(z) : `${t('status.valvePrefix')} ${s.zoneId}`)}
+            <div class="muted">${formatDaysCompact(s.days)} • ${s.duration} ${t('status.minute')}</div>
           </div>
-          <span class="badge badge-green">Đang bật</span>
+          <span class="badge badge-green">${t('status.enabled')}</span>
         </div>`;
       })
       .join('');
@@ -1953,7 +3261,7 @@ function renderOverview() {
     .map(
       (l) => `
       <div class="mini-item">
-        <span>${escapeHtml(l.text)}</span>
+        <span>${escapeHtml(formatLogText(l))}</span>
         <span class="muted">${l.time}</span>
       </div>`
     )
@@ -1963,12 +3271,12 @@ function renderOverview() {
 }
 
 function getGlobalModeDisplayLabel() {
-  if (state.mode === 'manual') return 'Thủ công';
+  if (state.mode === 'manual') return t('mode.manual');
   const allSmart = state.zones.every((z) => z.smartMode);
   const allSched = state.zones.every((z) => !z.smartMode);
-  if (allSmart) return 'Tự động thông minh';
-  if (allSched) return 'Theo lịch hẹn';
-  return 'Tùy chỉnh từng van';
+  if (allSmart) return t('mode.auto');
+  if (allSched) return t('mode.schedule');
+  return t('mode.custom');
 }
 
 function ensureDefaultSchedulesForZone(zone) {
@@ -2011,12 +3319,15 @@ function ensureDefaultSchedulesForZone(zone) {
 }
 
 function setValveSmartMode(zone, targetSmart, onDone) {
+  const zName = getZoneDisplayName(zone);
+  const vPrefix = t('status.valvePrefix');
+  const isEn = getLang() === 'en';
   if (targetSmart) {
     zone.smartMode = true;
     if (state.mode === 'manual') state.mode = 'auto';
     publishMqtt(`zone/${zone.id}/mode`, { smartMode: true });
-    addLog('auto', `Van ${zone.id} (${zone.name}): bật chế độ Tự động thông minh.`);
-    showToast(`Van ${zone.id}: đã chuyển sang Tự động thông minh`);
+    addLog('auto', `Van ${zone.id} (${zone.name}): bật chế độ Tự động thông minh.`, `Valve ${zone.id} (${zName}): switched to Smart Auto.`);
+    showToast(isEn ? `Valve ${zone.id}: switched to Smart Auto` : `Van ${zone.id}: đã chuyển sang Tự động thông minh`);
     saveState();
     renderAll();
     if (onDone) onDone(true);
@@ -2024,9 +3335,12 @@ function setValveSmartMode(zone, targetSmart, onDone) {
   }
 
   openConfirmModal({
-    title: `Chuyển Van ${zone.id} sang Theo lịch`,
-    message: `Bạn có chắc muốn tắt chế độ tự động thông minh của "${zone.name}" để chạy theo lịch hẹn không?`,
-    confirmText: 'Xác nhận chuyển',
+    title: isEn ? `Switch Valve ${zone.id} to Scheduled` : `Chuyển Van ${zone.id} sang Theo lịch`,
+    message: isEn
+      ? `Turn off Smart Auto for "${zName}" and run strictly on irrigation schedules?`
+      : `Bạn có chắc muốn tắt chế độ tự động thông minh của "${zone.name}" để chạy theo lịch hẹn không?`,
+    confirmText: isEn ? 'Slide to switch to Scheduled' : 'Trượt để chuyển theo lịch',
+    requireSlide: true,
     onConfirm: () => {
       zone.smartMode = false;
       if (state.mode === 'manual') state.mode = 'schedule';
@@ -2037,12 +3351,13 @@ function setValveSmartMode(zone, targetSmart, onDone) {
       publishMqtt(`zone/${zone.id}/mode`, { smartMode: false });
       addLog(
         'auto',
-        `Van ${zone.id} (${zone.name}): chuyển sang Theo lịch hẹn${added > 0 ? ` (tự thêm ${added} lịch mặc định)` : ''}.`
+        `Van ${zone.id} (${zone.name}): chuyển sang Theo lịch hẹn${added > 0 ? ` (tự thêm ${added} lịch mặc định)` : ''}.`,
+        `${vPrefix} ${zone.id} (${zName}): switched to Scheduled${added > 0 ? ` (added ${added} default schedule)` : ''}.`
       );
       showToast(
-        added > 0
-          ? `Van ${zone.id}: chuyển sang Theo lịch & đã cập nhật lịch tưới`
-          : `Van ${zone.id}: đã chuyển sang Theo lịch hẹn`
+        isEn
+          ? (added > 0 ? `Valve ${zone.id}: switched to Scheduled & synced schedule` : `Valve ${zone.id}: switched to Scheduled`)
+          : (added > 0 ? `Van ${zone.id}: chuyển sang Theo lịch & đã cập nhật lịch tưới` : `Van ${zone.id}: đã chuyển sang Theo lịch hẹn`)
       );
       saveState();
       renderAll();
@@ -2068,15 +3383,15 @@ function renderValves() {
       return `
       <div class="card green-frame valve-card ${z.isOpen ? 'is-open' : ''}" data-open-valve-modal="${z.id}" role="button" tabindex="0">
         <div class="valve-top">
-          <h3 class="card-title">${escapeHtml(z.name)}</h3>
-          <label class="switch" title="Bật/tắt van trực tiếp">
+          <h3 class="card-title">${escapeHtml(getZoneDisplayName(z))}</h3>
+          <label class="switch" title="${t('valveModal.toggleLabel')}">
             <input type="checkbox" ${z.isOpen ? 'checked' : ''} data-valve-toggle="${z.id}" />
             <span class="slider"></span>
           </label>
         </div>
 
         <div class="valve-mode-row">
-          <span class="valve-mode-title">${z.smartMode ? 'Tự động thông minh' : 'Theo lịch hẹn'}</span>
+          <span class="valve-mode-title">${z.smartMode ? t('mode.auto') : t('mode.schedule')}</span>
           <label class="switch" title="Gạt bật: Thông minh | Gạt tắt: Theo lịch">
             <input type="checkbox" ${z.smartMode ? 'checked' : ''} data-valve-mode="${z.id}" />
             <span class="slider"></span>
@@ -2085,7 +3400,7 @@ function renderValves() {
 
         <div class="moisture-meter">
           <div class="moisture-row">
-            <span>Độ ẩm đất</span>
+            <span>${t('status.soilMoisture')}</span>
             <span class="moisture-val" id="valveMoist-${z.id}">${m}%</span>
           </div>
           <div class="progress-track">
@@ -2094,8 +3409,8 @@ function renderValves() {
         </div>
 
         <div class="valve-timer-pill">
-          <span>${z.flowLpm} L/phút</span>
-          <span id="valveTimer-${z.id}">${z.isOpen ? 'Còn ' + formatCountdown(z.remainingSec) : 'Đang đóng'}</span>
+          <span>${z.flowLpm} ${t('status.flowUnit')}</span>
+          <span id="valveTimer-${z.id}">${z.isOpen ? t('status.remaining') + ' ' + formatCountdown(z.remainingSec) : t('status.closed')}</span>
         </div>
       </div>`;
     })
@@ -2172,14 +3487,14 @@ function renderValveSettingsModalBody() {
   const previewProfile = resolveDraftProfile(draft);
   const m = Math.round(z.soilMoisture);
 
-  if (titleEl) titleEl.textContent = `Cài đặt Van ${z.id}: ${z.name}`;
-  if (subEl) subEl.textContent = `${z.plantType} • ${z.gpioPin}`;
+  if (titleEl) titleEl.textContent = `${getLang() === 'en' ? 'Valve' : 'Cài đặt Van'} ${z.id}: ${getZoneDisplayName(z)}`;
+  if (subEl) subEl.textContent = `${getZonePlantDisplayName(z)} • ${z.gpioPin}`;
 
   body.innerHTML = `
     <div class="valve-mode-row">
       <div class="valve-mode-info">
-        <span class="valve-mode-title">Trạng thái đóng/mở van (${z.flowLpm} L/phút)</span>
-        <span class="valve-mode-sub" id="modalValveTimer-${z.id}">${z.isOpen ? 'Còn ' + formatCountdown(z.remainingSec) : 'Đang đóng'}</span>
+        <span class="valve-mode-title">${t('valveModal.toggleLabel')} (${z.flowLpm} ${t('status.flowUnit')})</span>
+        <span class="valve-mode-sub" id="modalValveTimer-${z.id}">${z.isOpen ? t('status.remaining') + ' ' + formatCountdown(z.remainingSec) : t('status.closed')}</span>
       </div>
       <label class="switch">
         <input type="checkbox" ${z.isOpen ? 'checked' : ''} data-modal-valve-toggle="${z.id}" />
@@ -2189,8 +3504,8 @@ function renderValveSettingsModalBody() {
 
     <div class="valve-mode-row">
       <div class="valve-mode-info">
-        <span class="valve-mode-title">Chế độ van: ${z.smartMode ? 'Tự động thông minh' : 'Chạy theo lịch'}</span>
-        <span class="valve-mode-sub">${z.smartMode ? 'Tự đóng/mở theo ngưỡng độ ẩm đất & thời tiết' : 'Chỉ mở theo lịch người dùng hoặc lịch mặc định'}</span>
+        <span class="valve-mode-title">${t('valveModal.modePrefix')} ${z.smartMode ? t('mode.auto') : t('mode.schedule')}</span>
+        <span class="valve-mode-sub">${z.smartMode ? t('valveModal.smartHint') : t('valveModal.schedHint')}</span>
       </div>
       <label class="switch">
         <input type="checkbox" ${z.smartMode ? 'checked' : ''} data-modal-valve-mode="${z.id}" />
@@ -2200,7 +3515,7 @@ function renderValveSettingsModalBody() {
 
     <div class="moisture-meter">
       <div class="moisture-row">
-        <span>Độ ẩm đất hiện tại</span>
+        <span>${t('valveModal.currentMoisture')}</span>
         <span class="moisture-val" id="modalValveMoist-${z.id}">${m}%</span>
       </div>
       <div class="progress-track">
@@ -2209,12 +3524,12 @@ function renderValveSettingsModalBody() {
     </div>
 
     <div>
-      <div class="muted" style="margin-bottom:0.4rem">Thời lượng mở nhanh:</div>
+      <div class="muted" style="margin-bottom:0.4rem">${t('valveModal.quickDur')}</div>
       <div class="duration-chips">
         ${[5, 10, 15, 30]
           .map(
             (min) =>
-              `<button type="button" class="chip-btn ${z.selectedDuration === min ? 'active' : ''}" data-modal-dur="${min}">${min} phút</button>`
+              `<button type="button" class="chip-btn ${z.selectedDuration === min ? 'active' : ''}" data-modal-dur="${min}">${min} ${t('status.minute')}</button>`
           )
           .join('')}
       </div>
@@ -2222,18 +3537,18 @@ function renderValveSettingsModalBody() {
 
     <div class="threshold-box">
       <div class="threshold-row">
-        <label><span>Tự tưới khi ẩm dưới:</span> <strong>${z.minMoisture}%</strong></label>
+        <label><span>${t('valveModal.autoWaterBelow')}</span> <strong>${z.minMoisture}%</strong></label>
         <input type="range" min="15" max="65" value="${z.minMoisture}" id="modalMinSlider" />
       </div>
       <div class="threshold-row">
-        <label><span>Tự ngắt khi đạt ẩm:</span> <strong>${z.maxMoisture}%</strong></label>
+        <label><span>${t('valveModal.autoStopAt')}</span> <strong>${z.maxMoisture}%</strong></label>
         <input type="range" min="45" max="90" value="${z.maxMoisture}" id="modalMaxSlider" />
       </div>
     </div>
 
     <div class="plant-profile-box">
       <div class="plant-box-title">
-        <span>🌱 Giống cây &amp; Ngưỡng ẩm đất</span>
+        <span>${t('valveModal.plantBoxTitle')}</span>
       </div>
       <select id="modalPlantSelect">
         ${buildPlantSelectOptionsHtml(draft.selectedPreset)}
@@ -2245,9 +3560,9 @@ function renderValveSettingsModalBody() {
             type="text"
             id="modalCustomPlantInput"
             value="${escapeHtml(draft.customName)}"
-            placeholder="Nhập tên cây/cỏ (VD: Rau má, Hoa mai, Sen đá...)"
+            placeholder="${t('valveModal.customPlaceholder')}"
           />
-          <button type="button" class="btn btn-secondary" id="modalIdentifyBtn">Nhận diện</button>
+          <button type="button" class="btn btn-secondary" id="modalIdentifyBtn">${t('valveModal.identifyBtn')}</button>
         </div>
         <select id="modalArchetypeSelect">
           ${buildArchetypeOptionsHtml(draft.archetypeKey)}
@@ -2260,11 +3575,11 @@ function renderValveSettingsModalBody() {
 
       <label class="checkbox-row">
         <input type="checkbox" id="modalAutoSchedChk" ${draft.autoSched ? 'checked' : ''} />
-        <span>Tự động tạo lịch tưới cho vùng này khi áp dụng</span>
+        <span>${t('valveModal.autoSchedChk')}</span>
       </label>
 
       <button type="button" class="btn btn-primary btn-full" id="modalApplyPlantBtn">
-        Áp dụng giống cây &amp; Ngưỡng ẩm
+        ${t('valveModal.applyBtn')}
       </button>
     </div>
   `;
@@ -2403,7 +3718,7 @@ function renderAutoSchedulePanel() {
   if (!zoneSel || !plantSel || !customWrap || !customInp || !archSel || !prevBox) return;
 
   zoneSel.innerHTML = state.zones
-    .map((z) => `<option value="${z.id}" ${schedAutoDraft.zoneId === z.id ? 'selected' : ''}>Van ${z.id}: ${escapeHtml(z.name)}</option>`)
+    .map((z) => `<option value="${z.id}" ${schedAutoDraft.zoneId === z.id ? 'selected' : ''}>${t('status.valvePrefix')} ${z.id}: ${escapeHtml(getZoneDisplayName(z))}</option>`)
     .join('');
 
   plantSel.innerHTML = buildPlantSelectOptionsHtml(schedAutoDraft.presetId);
@@ -2427,7 +3742,10 @@ function renderAutoSchedulePanel() {
 
 function formatDaysCompact(days) {
   if (!Array.isArray(days) || days.length === 0) return '';
-  if (days.length === 7) return 'Hàng ngày';
+  if (days.length === 7) return t('status.daily');
+  if (getLang() === 'en') {
+    return days.map((d) => DAY_EN_MAP[d] || d).join(', ');
+  }
   return days.join(', ');
 }
 
@@ -2443,7 +3761,7 @@ function getSortedSchedules(list) {
 function syncScheduleZoneOptions(selectedVal) {
   const select = document.getElementById('schedZone');
   if (!select) return;
-  select.innerHTML = state.zones.map((z) => `<option value="${z.id}">Van ${z.id}: ${escapeHtml(z.name)}</option>`).join('');
+  select.innerHTML = state.zones.map((z) => `<option value="${z.id}">${t('status.valvePrefix')} ${z.id}: ${escapeHtml(getZoneDisplayName(z))}</option>`).join('');
   if (selectedVal !== undefined && selectedVal !== null && selectedVal !== '') {
     select.value = String(selectedVal);
   }
@@ -2454,11 +3772,11 @@ function openScheduleModal(tab = 'smart') {
   if (!modal) return;
   editingScheduleId = null;
   document.getElementById('scheduleModalTabs').hidden = false;
-  document.getElementById('scheduleModalTitle').textContent = 'Cài lịch tưới mới';
+  document.getElementById('scheduleModalTitle').textContent = t('schedModal.titleNew');
   const sub = document.getElementById('scheduleModalSub');
-  if (sub) sub.textContent = 'Chọn cài thông minh theo giống cây hoặc tự đặt giờ thủ công';
+  if (sub) sub.textContent = t('schedModal.subNew');
   const lbl = document.getElementById('scheduleSubmitLabel');
-  if (lbl) lbl.textContent = 'Lưu lịch tưới';
+  if (lbl) lbl.textContent = t('schedModal.save');
 
   syncScheduleZoneOptions(state.zones[0]?.id || 1);
   document.getElementById('schedTime').value = '06:00';
@@ -2483,12 +3801,12 @@ function openEditScheduleModal(schedId) {
 
   editingScheduleId = s.id;
   document.getElementById('scheduleModalTabs').hidden = true;
-  document.getElementById('scheduleModalTitle').textContent = 'Chỉnh sửa lịch tưới';
+  document.getElementById('scheduleModalTitle').textContent = t('schedModal.titleEdit');
   const z = state.zones.find((item) => item.id === s.zoneId);
   const sub = document.getElementById('scheduleModalSub');
-  if (sub) sub.textContent = z ? z.name : `Van ${s.zoneId}`;
+  if (sub) sub.textContent = z ? getZoneDisplayName(z) : `${t('status.valvePrefix')} ${s.zoneId}`;
   const lbl = document.getElementById('scheduleSubmitLabel');
-  if (lbl) lbl.textContent = 'Lưu thay đổi';
+  if (lbl) lbl.textContent = t('schedModal.saveChanges');
 
   syncScheduleZoneOptions(s.zoneId);
   document.getElementById('schedTime').value = s.time;
@@ -2533,11 +3851,11 @@ function renderSchedules() {
 
   renderAutoSchedulePanel();
 
-  document.getElementById('scheduleCountBadge').textContent = `${state.schedules.length} lịch`;
+  document.getElementById('scheduleCountBadge').textContent = `${state.schedules.length} ${t('sched.unit')}`;
 
   const list = document.getElementById('scheduleList');
   if (state.schedules.length === 0) {
-    list.innerHTML = '<p class="muted" style="margin:0">Chưa có lịch tưới nào.</p>';
+    list.innerHTML = `<p class="muted" style="margin:0">${t('sched.empty')}</p>`;
     lucide.createIcons();
     return;
   }
@@ -2548,22 +3866,29 @@ function renderSchedules() {
     .map((s) => {
       const z = state.zones.find((item) => item.id === s.zoneId);
       return `
-      <div class="schedule-item" data-edit-sched="${s.id}" role="button" tabindex="0">
-        <div style="display:flex;align-items:center;gap:1rem;min-width:0">
-          <div class="schedule-time">${s.time}</div>
-          <div class="schedule-meta">
-            <strong>${escapeHtml(z ? z.name : 'Van ' + s.zoneId)}</strong>
-            <span class="muted">${formatDaysCompact(s.days)} • ${s.duration} phút${s.smartSkip ? ' • Tránh mưa' : ''}</span>
+      <div class="schedule-row-wrap" data-sched-row="${s.id}">
+        <div>
+          <div class="schedule-item" data-edit-sched="${s.id}" role="button" tabindex="0">
+            <div style="display:flex;align-items:center;gap:1rem;min-width:0">
+              <div class="schedule-time">${s.time}</div>
+              <div class="schedule-meta">
+                <strong>${escapeHtml(z ? getZoneDisplayName(z) : `${t('status.valvePrefix')} ${s.zoneId}`)}</strong>
+                <span class="muted">${formatDaysCompact(s.days)} • ${s.duration} ${t('status.minute')}${s.smartSkip ? ' • ' + t('sched.rainSkip') : ''}</span>
+              </div>
+            </div>
+            <div class="schedule-actions">
+              <label class="switch" title="Bật/tắt lịch này">
+                <input type="checkbox" ${s.enabled ? 'checked' : ''} data-toggle-sched="${s.id}" />
+                <span class="slider"></span>
+              </label>
+              <button type="button" class="sched-del-btn" data-del-sched="${s.id}" aria-label="Xóa lịch">
+                <svg viewBox="0 0 18 18" aria-hidden="true">
+                  <path class="lid" d="M2.5 4.5h13M7 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5" />
+                  <path d="M4 6.5l.8 8.2a1.5 1.5 0 0 0 1.5 1.3h5.4a1.5 1.5 0 0 0 1.5-1.3L14 6.5M7.5 9v4M10.5 9v4" />
+                </svg>
+              </button>
+            </div>
           </div>
-        </div>
-        <div class="schedule-actions">
-          <label class="switch" title="Bật/tắt lịch này">
-            <input type="checkbox" ${s.enabled ? 'checked' : ''} data-toggle-sched="${s.id}" />
-            <span class="slider"></span>
-          </label>
-          <button type="button" class="icon-btn" data-del-sched="${s.id}" aria-label="Xóa lịch">
-            <i data-lucide="trash-2"></i>
-          </button>
         </div>
       </div>`;
     })
@@ -2596,13 +3921,77 @@ function renderSchedules() {
   });
 
   list.querySelectorAll('[data-del-sched]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.schedules = state.schedules.filter((s) => s.id !== btn.dataset.delSched);
-      saveState();
-      publishMqtt('schedule/set', state.schedules);
-      renderSchedules();
-      renderOverview();
-      showToast('Đã xóa lịch tưới.');
+    btn.addEventListener('click', (e) => {
+      const schedId = btn.dataset.delSched;
+      const rowWrap = list.querySelector(`[data-sched-row="${schedId}"]`);
+      const idx = state.schedules.findIndex((s) => s.id === schedId);
+      if (idx === -1 || (rowWrap && rowWrap.classList.contains('is-gone'))) return;
+
+      const removed = state.schedules[idx];
+      const keyboard = e.detail === 0;
+
+      if (!undoCtrl) {
+        state.schedules.splice(idx, 1);
+        saveState();
+        publishMqtt('schedule/set', state.schedules);
+        renderSchedules();
+        renderOverview();
+        showToast('Đã xóa lịch tưới.');
+        return;
+      }
+
+      // Commit any previous pending delete before starting a new one
+      undoCtrl.commitNow();
+
+      const freshIdx = state.schedules.findIndex((s) => s.id === schedId);
+      if (freshIdx !== -1) state.schedules.splice(freshIdx, 1);
+
+      const badge = document.getElementById('scheduleCountBadge');
+      if (badge) badge.textContent = `${state.schedules.length} lịch`;
+
+      if (rowWrap) {
+        rowWrap.classList.remove('is-back');
+        rowWrap.classList.add('is-gone');
+        btn.tabIndex = -1;
+      }
+
+      undoCtrl.start({
+        label: 'Hoàn tác xóa lịch',
+        announce: `Đã xóa lịch ${removed.time}. Có thể hoàn tác trong 5 giây.`,
+        keyboard,
+        onCommit: () => {
+          saveState();
+          publishMqtt('schedule/set', state.schedules);
+          renderSchedules();
+          renderOverview();
+        },
+        onUndo: (viaKeyboard) => {
+          if (!state.schedules.some((s) => s.id === removed.id)) {
+            state.schedules.splice(Math.min(idx, state.schedules.length), 0, removed);
+          }
+          if (badge) badge.textContent = `${state.schedules.length} lịch`;
+
+          const targetWrap = document.querySelector(`[data-sched-row="${schedId}"]`);
+          if (targetWrap && targetWrap.isConnected) {
+            targetWrap.classList.add('is-back');
+            targetWrap.classList.remove('is-gone');
+            const delBtn = targetWrap.querySelector('[data-del-sched]');
+            if (delBtn) {
+              delBtn.tabIndex = 0;
+              if (viaKeyboard) delBtn.focus();
+            }
+            setTimeout(() => {
+              if (targetWrap.isConnected) targetWrap.classList.remove('is-back');
+            }, 800);
+          } else {
+            renderSchedules();
+          }
+
+          saveState();
+          publishMqtt('schedule/set', state.schedules);
+          renderOverview();
+        },
+      });
     });
   });
 
@@ -2611,9 +4000,10 @@ function renderSchedules() {
 
 function renderWeather() {
   document.getElementById('citySelect').value = state.city;
+  const offlineSuffix = state.weather.isOffline ? ` ${t('weather.offline')}` : '';
   document.getElementById('weatherLastSync').textContent = state.weather.lastSync
-    ? `Cập nhật lúc ${state.weather.lastSync}`
-    : 'Đang dùng dữ liệu mặc định';
+    ? `${t('weather.updatedAt')} ${state.weather.lastSync}${offlineSuffix}`
+    : t('weather.defaultData');
 
   const info = weatherCodeToVi(state.weather.code);
   document.getElementById('weatherNowBox').innerHTML = `
@@ -2621,27 +4011,27 @@ function renderWeather() {
       <div class="smart-weather-icon"><i data-lucide="${info.icon}"></i></div>
       <div>
         <div class="weather-now-temp">${state.weather.temp}°C</div>
-        <div>${state.weather.summary}</div>
+        <div>${info.text}</div>
       </div>
     </div>
     <div style="text-align:right;font-size:0.86rem;line-height:1.55">
-      <div>Khả năng mưa: <strong>${state.weather.rainProb}%</strong></div>
-      <div>Gió: <strong>${state.weather.windSpeed} km/h</strong></div>
-      <div>Độ ẩm KK: <strong>${Math.round(state.sensors.airHum)}%</strong></div>
-      <div>Ánh sáng: <strong>${(state.sensors.lightLux / 1000).toFixed(1)}k lux</strong></div>
+      <div>${t('weather.rainChance')} <strong>${state.weather.rainProb}%</strong></div>
+      <div>${t('weather.wind')} <strong>${state.weather.windSpeed} km/h</strong></div>
+      <div>${t('weather.airHum')} <strong>${Math.round(state.sensors.airHum)}%</strong></div>
+      <div>${t('weather.light')} <strong>${(state.sensors.lightLux / 1000).toFixed(1)}k lux</strong></div>
     </div>
   `;
 
   const forecast = state.weather.forecast && state.weather.forecast.length ? state.weather.forecast : buildFallbackForecast();
   document.getElementById('forecastGrid').innerHTML = forecast
-    .map((d) => {
+    .map((d, idx) => {
       const fInfo = weatherCodeToVi(d.code);
       return `
       <div class="forecast-day">
-        <strong>${d.date}</strong>
+        <strong>${formatForecastDateLabel(d, idx)}</strong>
         <i data-lucide="${fInfo.icon}"></i>
         <span>${d.tMin}° / <strong>${d.tMax}°</strong></span>
-        <span class="badge badge-cyan">${d.rainProb}% mưa</span>
+        <span class="badge badge-cyan">${d.rainProb}% ${t('weather.rain').toLowerCase()}</span>
       </div>`;
     })
     .join('');
@@ -2650,7 +4040,7 @@ function renderWeather() {
   const weatherDecision = document.getElementById('weatherDecisionBox');
   if (weatherDecision) {
     weatherDecision.innerHTML = `
-      <strong>Ảnh hưởng thời tiết đến tưới tiêu: ${adj.badge}</strong>
+      <strong>${t('weather.impactTitle')} ${adj.badge}</strong>
       <p style="margin:0.25rem 0 0;color:var(--text-secondary);font-size:0.86rem">${adj.reason}</p>
     `;
   }
@@ -2670,7 +4060,7 @@ function renderSettings() {
   const box = document.getElementById('computedDecisionBox');
   if (box) {
     box.innerHTML = `
-      <strong>Quyết định tự chỉnh hiện tại: ${adj.badge}</strong>
+      <strong>${t('weather.decisionTitle')} ${adj.badge}</strong>
       <p style="margin:0.25rem 0 0">${adj.reason}</p>
     `;
   }
@@ -2683,21 +4073,21 @@ function renderLogs() {
   const filter = document.getElementById('logFilter').value;
   const rows = state.logs.filter((l) => filter === 'all' || l.type === filter);
   const badgeMap = {
-    valve: '<span class="badge badge-green">Van nước</span>',
-    auto: '<span class="badge badge-amber">Tự động</span>',
+    valve: `<span class="badge badge-green">${t('logs.valve')}</span>`,
+    auto: `<span class="badge badge-amber">${t('mode.smartShort')}</span>`,
     mqtt: '<span class="badge badge-cyan">MQTT</span>',
   };
 
   document.getElementById('fullLogsBody').innerHTML =
     rows.length === 0
-      ? '<tr><td colspan="3" class="muted">Không có nhật ký phù hợp.</td></tr>'
+      ? `<tr><td colspan="3" class="muted">${t('logs.empty')}</td></tr>`
       : rows
           .map(
             (l) => `
           <tr>
             <td><code>${l.time}</code></td>
             <td>${badgeMap[l.type] || l.type}</td>
-            <td>${l.text}</td>
+            <td>${escapeHtml(formatLogText(l))}</td>
           </tr>`
           )
           .join('');
@@ -2711,20 +4101,28 @@ function renderMqttView() {
   document.getElementById('mqttUsername').value = state.mqttConfig.username;
   document.getElementById('mqttPassword').value = state.mqttConfig.password;
 
+  const connStateEl = document.getElementById('mqttConnState');
+  if (connStateEl) {
+    if (state.simMode) connStateEl.textContent = t('mqtt.simState');
+    else if (mqttConnected && state.esp.online) connStateEl.textContent = t('esp.online');
+    else if (mqttConnected) connStateEl.textContent = t('mqtt.waitingEsp');
+    else connStateEl.textContent = t('mqtt.disconnectedState');
+  }
+
   const prefix = state.mqttConfig.topicPrefix.replace(/\/+$/, '');
   const topics = [
-    { role: 'ESP32 → Web (Cảm biến)', topic: `${prefix}/sensors` },
-    { role: 'ESP32 → Web (Trạng thái)', topic: `${prefix}/status` },
-    { role: 'Web → ESP32 (Đóng/Mở van 1..3)', topic: `${prefix}/valve/{id}/set` },
-    { role: 'Web → ESP32 (Ngưỡng ẩm theo giống cây)', topic: `${prefix}/zone/{id}/config` },
-    { role: 'Web → ESP32 (Đồng bộ lịch)', topic: `${prefix}/schedule/set` },
+    { role: t('mqtt.topicSensors'), topic: `${prefix}/sensors` },
+    { role: t('mqtt.topicStatus'), topic: `${prefix}/status` },
+    { role: t('mqtt.topicValveSet'), topic: `${prefix}/valve/{id}/set` },
+    { role: t('mqtt.topicZoneConfig'), topic: `${prefix}/zone/{id}/config` },
+    { role: t('mqtt.topicScheduleSet'), topic: `${prefix}/schedule/set` },
   ];
   document.getElementById('topicList').innerHTML = topics
     .map(
-      (t) => `
+      (item) => `
       <div class="topic-row">
-        <span>${t.role}</span>
-        <code>${t.topic}</code>
+        <span>${item.role}</span>
+        <code>${item.topic}</code>
       </div>`
     )
     .join('');
@@ -2743,6 +4141,50 @@ function renderAll() {
 }
 
 // ---------------- Charts ----------------
+function updateChartThemeColors() {
+  if (typeof Chart === 'undefined') return;
+  const list = Object.values(charts).filter(Boolean);
+  if (list.length === 0) {
+    rebuildCharts();
+    return;
+  }
+
+  const styles = getComputedStyle(document.documentElement);
+  const gridColor = styles.getPropertyValue('--chart-grid').trim();
+  const textColor = styles.getPropertyValue('--chart-text').trim();
+  const green = styles.getPropertyValue('--accent').trim();
+  const amber = styles.getPropertyValue('--amber').trim();
+  const cyan = styles.getPropertyValue('--cyan').trim();
+
+  if (charts.overview) {
+    charts.overview.data.datasets[0].borderColor = green;
+    charts.overview.data.datasets[1].borderColor = cyan;
+    charts.overview.data.datasets[2].borderColor = amber;
+  }
+  if (charts.usage) {
+    charts.usage.data.datasets[0].backgroundColor = green;
+    charts.usage.data.datasets[1].backgroundColor = cyan;
+  }
+  if (charts.zones) {
+    charts.zones.data.datasets[0].borderColor = green;
+    charts.zones.data.datasets[1].borderColor = cyan;
+    charts.zones.data.datasets[2].borderColor = amber;
+  }
+
+  list.forEach((c) => {
+    if (c.options.plugins?.legend?.labels) c.options.plugins.legend.labels.color = textColor;
+    if (c.options.scales?.x) {
+      c.options.scales.x.ticks.color = textColor;
+      c.options.scales.x.grid.color = gridColor;
+    }
+    if (c.options.scales?.y) {
+      c.options.scales.y.ticks.color = textColor;
+      c.options.scales.y.grid.color = gridColor;
+    }
+    c.update('none');
+  });
+}
+
 function rebuildCharts() {
   if (typeof Chart === 'undefined') return;
   const styles = getComputedStyle(document.documentElement);
@@ -2756,6 +4198,8 @@ function rebuildCharts() {
   charts = {};
 
   const hours = ['00h', '03h', '06h', '09h', '12h', '15h', '18h', '21h'];
+  const zNames = state.zones.map((z) => getZoneDisplayName(z));
+  const weekLabels = getLang() === 'en' ? CHART_DAYS_EN : CHART_DAYS_VI;
 
   const ctx1 = document.getElementById('overviewChart');
   if (ctx1) {
@@ -2764,9 +4208,9 @@ function rebuildCharts() {
       data: {
         labels: hours,
         datasets: [
-          { label: 'Bãi cỏ sân trước (%)', data: [46, 44, 62, 57, 49, 43, 52, 48], borderColor: green, tension: 0.35 },
-          { label: 'Vườn rau sạch (%)', data: [54, 52, 68, 64, 56, 51, 61, 55], borderColor: cyan, tension: 0.35 },
-          { label: 'Cây cảnh & Giàn hoa (%)', data: [58, 57, 65, 62, 59, 56, 62, 60], borderColor: amber, tension: 0.35 },
+          { label: `${zNames[0]} (%)`, data: [46, 44, 62, 57, 49, 43, 52, 48], borderColor: green, tension: 0.35 },
+          { label: `${zNames[1]} (%)`, data: [54, 52, 68, 64, 56, 51, 61, 55], borderColor: cyan, tension: 0.35 },
+          { label: `${zNames[2]} (%)`, data: [58, 57, 65, 62, 59, 56, 62, 60], borderColor: amber, tension: 0.35 },
         ],
       },
       options: {
@@ -2786,16 +4230,16 @@ function rebuildCharts() {
     charts.usage = new Chart(ctx2, {
       type: 'bar',
       data: {
-        labels: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
+        labels: weekLabels,
         datasets: [
           {
-            label: 'Nước đã tưới (Lít)',
+            label: t('chart.waterUsed'),
             data: [46, 42, 0, 48, 52, 38, 42.5],
             backgroundColor: green,
             borderRadius: 8,
           },
           {
-            label: 'Tiết kiệm nhờ dự báo mưa (Lít)',
+            label: t('chart.rainSaved'),
             data: [0, 8, 48, 0, 5, 12, 6],
             backgroundColor: cyan,
             borderRadius: 8,
@@ -2821,9 +4265,9 @@ function rebuildCharts() {
       data: {
         labels: hours,
         datasets: [
-          { label: 'Bãi cỏ sân trước', data: [46, 44, 62, 57, 49, 43, 52, 48], borderColor: green, tension: 0.35 },
-          { label: 'Vườn rau sạch', data: [54, 52, 68, 64, 56, 51, 61, 55], borderColor: cyan, tension: 0.35 },
-          { label: 'Cây cảnh & Giàn hoa', data: [58, 57, 65, 62, 59, 56, 62, 60], borderColor: amber, tension: 0.35 },
+          { label: zNames[0], data: [46, 44, 62, 57, 49, 43, 52, 48], borderColor: green, tension: 0.35 },
+          { label: zNames[1], data: [54, 52, 68, 64, 56, 51, 61, 55], borderColor: cyan, tension: 0.35 },
+          { label: zNames[2], data: [58, 57, 65, 62, 59, 56, 62, 60], borderColor: amber, tension: 0.35 },
         ],
       },
       options: {
@@ -2859,11 +4303,26 @@ function initEvents() {
     });
   }
 
+  const navItems = Array.from(document.querySelectorAll('.nav-menu .nav-item'));
+  navItems.forEach((btn, idx) => {
+    btn.addEventListener('keydown', (e) => {
+      const nextIdx = e.key === 'ArrowDown' ? idx + 1 : e.key === 'ArrowUp' ? idx - 1 : null;
+      if (nextIdx === null || !navItems[nextIdx]) return;
+      e.preventDefault();
+      navItems[nextIdx].focus();
+    });
+  });
+
+  window.addEventListener('resize', () => positionNavActivePill(true));
+
   document.getElementById('mobileMenuBtn').addEventListener('click', () => {
     const sb = document.getElementById('sidebar');
     const bd = document.getElementById('sidebarBackdrop');
     const isOpen = sb.classList.toggle('open');
     bd?.classList.toggle('open', isOpen);
+    if (isOpen) {
+      setTimeout(() => positionNavActivePill(true), 20);
+    }
   });
 
   document.getElementById('sidebarCloseBtn')?.addEventListener('click', closeMobileSidebar);
@@ -2873,13 +4332,16 @@ function initEvents() {
     applySidebarCollapsed(!state.sidebarCollapsed);
   });
 
-  document.getElementById('themeToggleBtn').addEventListener('click', () => {
-    applyTheme(state.theme === 'light' ? 'dark' : 'light');
+  const themeBtn = document.getElementById('themeToggleBtn');
+  themeBtn?.addEventListener('click', () => {
+    toggleThemeWithRipple(themeBtn);
   });
 
   document.getElementById('emergencyStopBtn').addEventListener('click', emergencyStopAll);
 
-  // Confirm modal actions
+  // Confirm modal, Slide-to-Confirm & Undo Pill
+  slideConfirmCtrl = initSlideConfirmController();
+  undoCtrl = initUndoController();
   document.getElementById('confirmOkBtn')?.addEventListener('click', () => closeConfirmModal(true));
   document.getElementById('confirmCancelBtn')?.addEventListener('click', () => closeConfirmModal(false));
   document.getElementById('confirmCloseBtn')?.addEventListener('click', () => closeConfirmModal(false));
@@ -2921,18 +4383,25 @@ function initEvents() {
 
   // Reset defaults
   document.getElementById('resetStateBtn')?.addEventListener('click', () => {
+    const isEn = getLang() === 'en';
     openConfirmModal({
-      title: 'Khôi phục cài đặt mặc định',
-      message: 'Thao tác này sẽ xóa các lịch tưới tự tạo và đặt lại ngưỡng ẩm gốc cho cả 3 van. Tiếp tục?',
-      confirmText: 'Khôi phục',
+      title: t('rule.resetTitle'),
+      message: isEn
+        ? 'This will remove custom schedules and reset moisture thresholds for all 3 valves. Continue?'
+        : 'Thao tác này sẽ xóa các lịch tưới tự tạo và đặt lại ngưỡng ẩm gốc cho cả 3 van. Tiếp tục?',
+      confirmText: t('action.reset'),
       onConfirm: () => {
+        const keepLang = getLang();
         localStorage.removeItem(STORAGE_KEY);
         state = structuredClone(DEFAULT_STATE);
+        state.lang = keepLang;
+        applyLanguageStatic(false);
         applyTheme(state.theme);
         applySidebarCollapsed(state.sidebarCollapsed);
         saveState();
+        rebuildCharts();
         renderAll();
-        showToast('Đã khôi phục toàn bộ cài đặt mặc định.');
+        showToast(isEn ? 'Restored all default settings.' : 'Đã khôi phục toàn bộ cài đặt mặc định.');
       },
     });
   });
@@ -2963,6 +4432,7 @@ function initEvents() {
     btn.addEventListener('click', () => {
       const targetMode = btn.dataset.mode;
       if (targetMode === state.mode) return;
+      const isEn = getLang() === 'en';
 
       const applyGlobalMode = () => {
         state.mode = targetMode;
@@ -2979,14 +4449,15 @@ function initEvents() {
         publishMqtt('mode/set', { mode: state.mode });
         addLog(
           'auto',
-          `Chuyển chế độ vận hành sang: ${btn.textContent.trim()}${added > 0 ? ` (tự cập nhật ${added} lịch tưới)` : ''}.`
+          `Chuyển chế độ vận hành sang: ${btn.textContent.trim()}${added > 0 ? ` (tự cập nhật ${added} lịch tưới)` : ''}.`,
+          `Switched operating mode to ${btn.textContent.trim()}${added > 0 ? ` (updated ${added} schedules)` : ''}.`
         );
         saveState();
         renderAll();
         showToast(
-          added > 0
-            ? `Đã chuyển sang Theo lịch hẹn & cập nhật ${added} lịch tưới`
-            : `Đã chuyển sang: ${btn.textContent.trim()}`
+          isEn
+            ? (added > 0 ? `Switched to Scheduled & updated ${added} schedules` : `Switched to: ${btn.textContent.trim()}`)
+            : (added > 0 ? `Đã chuyển sang Theo lịch hẹn & cập nhật ${added} lịch tưới` : `Đã chuyển sang: ${btn.textContent.trim()}`)
         );
       };
 
@@ -2995,12 +4466,17 @@ function initEvents() {
       } else {
         const desc =
           targetMode === 'schedule'
-            ? 'Bạn có chắc muốn chuyển toàn bộ hệ thống sang chế độ Theo lịch hẹn? Các van sẽ không tự bật theo ngưỡng ẩm nữa.'
-            : 'Bạn có chắc muốn chuyển sang chế độ Thủ công? Hệ thống sẽ chỉ đóng/mở van khi bạn bấm trực tiếp.';
+            ? (isEn
+              ? 'Switch the entire system to Scheduled mode? Valves will no longer auto-open by moisture thresholds.'
+              : 'Bạn có chắc muốn chuyển toàn bộ hệ thống sang chế độ Theo lịch hẹn? Các van sẽ không tự bật theo ngưỡng ẩm nữa.')
+            : (isEn
+              ? 'Switch to Manual mode? Valves will only open/close when toggled directly.'
+              : 'Bạn có chắc muốn chuyển sang chế độ Thủ công? Hệ thống sẽ chỉ đóng/mở van khi bạn bấm trực tiếp.');
         openConfirmModal({
-          title: `Chuyển sang ${btn.textContent.trim()}`,
+          title: isEn ? `Switch to ${btn.textContent.trim()}` : `Chuyển sang ${btn.textContent.trim()}`,
           message: desc,
-          confirmText: 'Xác nhận chuyển',
+          confirmText: isEn ? 'Slide to switch mode' : 'Trượt để chuyển chế độ',
+          requireSlide: true,
           onConfirm: applyGlobalMode,
         });
       }
@@ -3238,11 +4714,33 @@ function initEvents() {
 
   // Logs
   document.getElementById('logFilter').addEventListener('change', renderLogs);
-  document.getElementById('clearLogsBtn').addEventListener('click', () => {
+  document.getElementById('clearLogsBtn').addEventListener('click', (e) => {
+    if (state.logs.length === 0) return;
+    const backupLogs = state.logs.slice();
+    if (!undoCtrl) {
+      state.logs = [];
+      saveState();
+      renderLogs();
+      renderOverview();
+      return;
+    }
     state.logs = [];
-    saveState();
     renderLogs();
     renderOverview();
+    undoCtrl.start({
+      label: 'Hoàn tác xóa nhật ký',
+      announce: 'Đã xóa nhật ký. Có thể hoàn tác trong 5 giây.',
+      keyboard: e.detail === 0,
+      onCommit: () => {
+        saveState();
+      },
+      onUndo: () => {
+        state.logs = backupLogs;
+        saveState();
+        renderLogs();
+        renderOverview();
+      },
+    });
   });
 
   // Simulation & MQTT controls
@@ -3256,14 +4754,14 @@ function initEvents() {
     saveState();
     renderSidebarStatus();
     document.getElementById('mqttConnState').textContent = state.simMode
-      ? 'Đang chạy chế độ Mô phỏng'
-      : 'Chưa kết nối Broker';
+      ? t('mqtt.simState')
+      : t('mqtt.disconnectedState');
   });
 
   document.getElementById('simDryBtn')?.addEventListener('click', () => {
     state.zones[0].soilMoisture = 22;
-    addLog('auto', 'Giả lập đất khô 22% tại Bãi cỏ sân trước.');
-    showToast('Độ ẩm Van 1 đã giảm xuống 22%!');
+    addLog('auto', 'Giả lập đất khô 22% tại Bãi cỏ sân trước.', 'Simulated dry soil (22%) at Front Lawn.');
+    showToast(getLang() === 'en' ? 'Valve 1 moisture dropped to 22%!' : 'Độ ẩm Van 1 đã giảm xuống 22%!');
     saveState();
     renderAll();
   });
@@ -3287,8 +4785,10 @@ function initEvents() {
 
 // ---------------- Init ----------------
 document.addEventListener('DOMContentLoaded', () => {
+  initLanguageSwitcher();
   applyTheme(state.theme);
   applySidebarCollapsed(state.sidebarCollapsed);
+  positionNavActivePill(true);
   initPwaSupport();
   initEvents();
   renderAll();
