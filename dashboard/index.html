@@ -19,7 +19,45 @@
   <script src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js"></script>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body class="auth-locked">
+  <!-- First-Screen MQTT Login Page -->
+  <div class="auth-overlay" id="authLoginOverlay">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-logo"><i data-lucide="sprout"></i></div>
+        <h1>EcoGrow Smart Care</h1>
+      </div>
+
+      <form id="authLoginForm" class="form-stack">
+        <div class="form-group">
+          <label for="loginUsername" data-i18n="auth.userLabel">Tài khoản</label>
+          <input type="text" id="loginUsername" required autocomplete="off" placeholder="Nhập tài khoản" />
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword" data-i18n="auth.passLabel">Mật khẩu</label>
+          <div class="auth-pw-wrap">
+            <input type="password" id="loginPassword" required autocomplete="new-password" placeholder="Nhập mật khẩu" />
+            <button type="button" class="auth-pw-eye" id="loginTogglePassBtn" data-i18n="auth.showPass">Hiện</button>
+          </div>
+        </div>
+
+        <div class="auth-error" id="loginErrorMsg" hidden></div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="loginSubmitBtn" data-i18n="auth.submit">
+          Đăng nhập
+        </button>
+      </form>
+
+      <div class="auth-divider"><span data-i18n="auth.or">hoặc</span></div>
+
+      <button type="button" class="btn btn-secondary btn-full" id="loginDemoBtn">
+        <i data-lucide="flask-conical"></i>
+        <span data-i18n="auth.demoBtn">Dùng thử Chế độ Giả lập</span>
+      </button>
+    </div>
+  </div>
+
   <div class="app-shell">
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
@@ -85,6 +123,10 @@
           <i data-lucide="smartphone"></i>
           <span data-i18n="action.installApp">Cài App điện thoại</span>
         </button>
+        <button class="btn btn-secondary btn-full sidebar-logout-btn" id="sidebarLogoutBtn" title="Đăng xuất">
+          <i data-lucide="log-out"></i>
+          <span data-i18n="auth.logout">Đăng xuất</span>
+        </button>
         <div class="esp-card">
           <div class="esp-card-header">
             <span class="status-dot online" id="sidebarStatusDot"></span>
@@ -139,6 +181,11 @@
               <svg class="theme-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></g></svg>
               <svg class="theme-moon" viewBox="0 0 16 16"><path d="M13.5 9.8A5.6 5.6 0 0 1 6.2 2.5a5.6 5.6 0 1 0 7.3 7.3z" fill="currentColor"/></svg>
             </span>
+          </button>
+
+          <button type="button" class="topbar-logout-btn" id="topbarLogoutBtn" title="Đăng xuất">
+            <i data-lucide="log-out"></i>
+            <span data-i18n="auth.logout">Đăng xuất</span>
           </button>
         </div>
       </header>
@@ -255,8 +302,12 @@
         <!-- VIEW 2: ĐIỀU KHIỂN VAN -->
         <section class="view" id="view-valves">
           <div class="card green-frame mode-selector-card">
-            <div class="mode-selector-info">
+            <div class="mode-selector-info" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
               <h2 class="card-title" data-i18n="card.operatingMode">Chế độ vận hành</h2>
+              <button type="button" class="btn btn-primary" id="openAddValveModalBtn">
+                <i data-lucide="plus-circle"></i>
+                <span data-i18n="action.addValve">Thêm van</span>
+              </button>
             </div>
             <div class="segmented-control" id="modeSegmented">
               <button class="seg-btn active" data-mode="auto">
@@ -348,7 +399,7 @@
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title" data-i18n="card.waterUsage7d">Lượng nước tiêu thụ 7 ngày qua (Lít)</h2>
+                  <h2 class="card-title" data-i18n="card.waterUsage7d">Tổng thời gian tưới 7 ngày qua (Phút)</h2>
                 </div>
               </div>
               <div class="chart-box-tall">
@@ -404,7 +455,7 @@
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title" data-i18n="card.simControl">Chế độ Giả lập ESP32 (v2)</h2>
+                  <h2 class="card-title" data-i18n="card.simControl">Chế độ Giả lập ESP32</h2>
                 </div>
                 <span class="badge badge-green" id="simModeBadge">Đang bật Giả lập</span>
               </div>
@@ -412,7 +463,7 @@
               <div class="sim-toggle-box">
                 <div>
                   <strong data-i18n="mqtt.simMode">Bật / Tắt Chế độ Giả lập ESP32</strong>
-                  <p class="muted sim-toggle-sub" data-i18n="mqtt.simDesc">Bật để chạy thử State Machine v2 trên trình duyệt; tắt để điều khiển ESP32 thật qua MQTT.</p>
+                  <p class="muted sim-toggle-sub" data-i18n="mqtt.simDesc">Bật để chạy thử hệ thống tưới trên trình duyệt; tắt để điều khiển ESP32 thật qua MQTT.</p>
                 </div>
                 <label class="switch">
                   <input type="checkbox" id="simModeToggle" checked />
@@ -421,7 +472,7 @@
               </div>
 
               <div class="sim-test-actions" id="simTestActions">
-                <span class="muted" data-i18n="mqtt.quickTest">Kịch bản kiểm thử nhanh State Machine v2:</span>
+                <span class="muted" data-i18n="mqtt.quickTest">Kịch bản kiểm thử nhanh:</span>
                 <div class="sim-scenarios-grid">
                   <button type="button" class="btn btn-secondary" id="simDryBtn">
                     <i data-lucide="sun"></i> <span data-i18n="mqtt.simDry">Đất khô 22% (Tưới thường)</span>
@@ -448,43 +499,6 @@
                     <i data-lucide="shield-check"></i> <span data-i18n="action.resetFault">Reset lỗi</span>
                   </button>
                 </div>
-              </div>
-
-              <div id="mqttRealPanel" class="mqtt-real-panel">
-                <h3 class="sub-heading" data-i18n="card.mqttConn">Kết nối ESP32 thật (MQTT)</h3>
-                <form id="mqttForm" class="form-stack">
-                  <div class="form-group">
-                    <label for="mqttBrokerUrl">MQTT Broker WebSocket URL</label>
-                    <input type="text" id="mqttBrokerUrl" value="wss://broker.hivemq.com:8884/mqtt" />
-                  </div>
-                  <div class="form-row">
-                    <div class="form-group">
-                      <label for="mqttTopicPrefix">Topic Prefix</label>
-                      <input type="text" id="mqttTopicPrefix" value="ecogrow/esp32" />
-                    </div>
-                    <div class="form-group">
-                      <label for="mqttClientId">Client ID</label>
-                      <input type="text" id="mqttClientId" />
-                    </div>
-                  </div>
-                  <div class="form-row">
-                    <div class="form-group">
-                      <label for="mqttUsername" data-i18n="mqtt.username">Username (nếu có)</label>
-                      <input type="text" id="mqttUsername" data-i18n-placeholder="mqtt.userPlaceholder" placeholder="Để trống nếu dùng broker công cộng" />
-                    </div>
-                    <div class="form-group">
-                      <label for="mqttPassword" data-i18n="mqtt.password">Password (nếu có)</label>
-                      <input type="password" id="mqttPassword" placeholder="••••••••" />
-                    </div>
-                  </div>
-                  <div class="btn-row">
-                    <button type="submit" class="btn btn-primary" id="mqttConnectBtn">
-                      <i data-lucide="plug"></i>
-                      <span data-i18n="mqtt.connect">Kết nối Broker</span>
-                    </button>
-                    <button type="button" class="btn btn-ghost" id="mqttDisconnectBtn" disabled data-i18n="mqtt.disconnect">Ngắt kết nối</button>
-                  </div>
-                </form>
               </div>
 
               <div class="mqtt-status-bar">
@@ -526,8 +540,8 @@
                 <div class="rule-item">
                   <div class="rule-info">
                     <strong data-i18n="rule.skipRain">Hoãn tưới khi khả năng mưa cao</strong>
-                    <p><span data-i18n="rule.skipRainDesc">Bỏ qua nếu dự báo xác suất mưa ≥</span> <span id="rainThreshVal">60</span>%</p>
-                    <input type="range" id="rainThreshSlider" min="30" max="95" step="5" value="60" />
+                    <p><span data-i18n="rule.skipRainDesc">Bỏ qua nếu dự báo xác suất mưa ≥</span> <span id="rainThreshVal">70</span>%</p>
+                    <input type="range" id="rainThreshSlider" min="30" max="95" step="5" value="70" />
                   </div>
                   <label class="switch">
                     <input type="checkbox" id="ruleSkipRain" checked />
@@ -576,7 +590,7 @@
             <div class="card green-frame" id="v2ConfigCard">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title" data-i18n="card.v2Safety">Tham số An toàn &amp; Tưới 2 giai đoạn (v2)</h2>
+                  <h2 class="card-title" data-i18n="card.v2Safety">Tham số An toàn &amp; Tưới 2 giai đoạn</h2>
                 </div>
               </div>
 
@@ -627,11 +641,11 @@
             </div>
 
             <div class="settings-right-col">
-              <!-- Mobile App PWA Card -->
-              <div class="card green-frame">
+              <!-- Mobile App Card -->
+              <div class="card green-frame" id="pwaInstallCard">
                 <div class="card-header">
                   <div>
-                    <h2 class="card-title" data-i18n="card.pwaApp">Ứng dụng điện thoại (PWA)</h2>
+                    <h2 class="card-title" data-i18n="card.pwaApp">Ứng dụng điện thoại</h2>
                   </div>
                   <span class="badge badge-green" id="pwaStatusBadge">Sẵn sàng cài đặt</span>
                 </div>
@@ -660,6 +674,16 @@
                 </div>
 
                 <div class="settings-actions-list">
+                  <div class="rule-item">
+                    <div class="rule-info">
+                      <strong data-i18n="auth.logout">Đăng xuất</strong>
+                      <p data-i18n="auth.logoutDesc">Thoát tài khoản hiện tại và quay về trang đăng nhập</p>
+                    </div>
+                    <button type="button" class="btn btn-secondary" id="settingsLogoutBtn">
+                      <i data-lucide="log-out"></i>
+                      <span data-i18n="auth.logout">Đăng xuất</span>
+                    </button>
+                  </div>
                   <div class="rule-item">
                     <div class="rule-info">
                       <strong data-i18n="rule.resetTitle">Khôi phục dữ liệu mặc định</strong>
@@ -892,6 +916,58 @@
         </button>
       </div>
       <div class="modal-body" id="valveSettingsBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal 1b: Add New Valve -->
+  <div class="modal-overlay" id="addValveModal" aria-hidden="true">
+    <div class="modal-dialog modal-md" role="dialog" aria-modal="true" aria-labelledby="addValveTitle">
+      <div class="modal-header">
+        <div>
+          <h3 class="card-title" id="addValveTitle" data-i18n="addValve.title">Thêm van tưới mới</h3>
+          <p class="card-sub" data-i18n="addValve.sub">Đặt tên van, chọn chân điều khiển Relay và cảm biến ẩm (nếu có)</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeAddValveModalBtn" aria-label="Đóng cửa sổ thêm van">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="addValveForm" class="form-stack">
+          <div class="form-group">
+            <label for="addValveName" data-i18n="addValve.nameLabel">Tên van / Khu vực tưới</label>
+            <input type="text" id="addValveName" maxlength="40" required placeholder="Ví dụ: Bồn hoa ban công" />
+          </div>
+
+          <div class="form-group">
+            <label for="addValveRelayGpio" data-i18n="addValve.relayLabel">Chân điều khiển Relay (ESP32 GPIO)</label>
+            <select id="addValveRelayGpio"></select>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="addValveHasSensor" checked />
+            <span data-i18n="addValve.hasSensorLabel">Van này có gắn cảm biến độ ẩm đất</span>
+          </label>
+
+          <div class="form-group" id="addValveSensorWrap">
+            <label for="addValveSensorGpio" data-i18n="addValve.sensorLabel">Chân cảm biến độ ẩm (ADC1 GPIO)</label>
+            <select id="addValveSensorGpio"></select>
+          </div>
+
+          <p class="muted" id="addValveNoSensorNote" hidden data-i18n="addValve.noSensorNote">
+            Van không có cảm biến sẽ hiển thị "Không có cảm biến", tự động chạy theo lịch mặc định và không bật được chế độ Thông minh trừ khi gắn thêm cảm biến.
+          </p>
+
+          <div class="form-group">
+            <label for="addValveDuration" data-i18n="addValve.durLabel">Thời lượng tưới mặc định (phút)</label>
+            <input type="number" id="addValveDuration" min="1" max="120" value="10" required />
+          </div>
+
+          <div class="btn-row" style="justify-content:flex-end;margin-top:0.25rem">
+            <button type="button" class="btn btn-secondary" id="addValveCancelBtn" data-i18n="action.cancel">Hủy</button>
+            <button type="submit" class="btn btn-primary" id="addValveSubmitBtn" data-i18n="action.addValve">Thêm van</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 

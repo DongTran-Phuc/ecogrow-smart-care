@@ -64,7 +64,7 @@ static void test_valve_control_and_timer_wraparound(void)
     const uint32_t one_min_later = start_near_max + MS_PER_MINUTE;
 
     assert(irrigation_ctrl_init(&ctrl) == IRRIGATION_OK);
-    assert(irrigation_set_valve(&ctrl, 3U, VALVE_OPEN, 5U, 100UL) == IRRIGATION_ERR_INVALID_ZONE);
+    assert(irrigation_set_valve(&ctrl, IRRIGATION_ZONE_COUNT, VALVE_OPEN, 5U, 100UL) == IRRIGATION_ERR_INVALID_ZONE);
 
     assert(irrigation_set_valve(&ctrl, 0U, VALVE_OPEN, 1U, start_near_max) == IRRIGATION_OK);
     assert(irrigation_is_valve_open(&ctrl, 0U, &open) == IRRIGATION_OK);
@@ -100,7 +100,7 @@ static void test_auto_moisture_hysteresis_and_thresholds(void)
     }
 
     assert(irrigation_set_zone_thresholds(NULL, 0U, 30U, 60U, 5U) == IRRIGATION_ERR_NULL_PTR);
-    assert(irrigation_set_zone_thresholds(&ctrl, 3U, 30U, 60U, 5U) == IRRIGATION_ERR_INVALID_ZONE);
+    assert(irrigation_set_zone_thresholds(&ctrl, IRRIGATION_ZONE_COUNT, 30U, 60U, 5U) == IRRIGATION_ERR_INVALID_ZONE);
     assert(irrigation_set_zone_thresholds(&ctrl, 0U, 60U, 60U, 5U) == IRRIGATION_ERR_INVALID_ARG);
     assert(irrigation_set_zone_thresholds(&ctrl, 0U, 56U, 60U, 5U) == IRRIGATION_ERR_INVALID_ARG);
     assert(irrigation_set_zone_thresholds(&ctrl, 0U, 50U, 105U, 5U) == IRRIGATION_ERR_INVALID_ARG);
@@ -124,7 +124,7 @@ static void test_auto_moisture_hysteresis_and_thresholds(void)
 static void test_v2_sequential_queue_and_normal_cycle(void)
 {
     irrigation_ctrl_t ctrl;
-    uint8_t soils[IRRIGATION_ZONE_COUNT] = { 32U, 34U, 60U };
+    uint8_t soils[IRRIGATION_ZONE_COUNT] = { 32U, 34U, 60U, 60U, 60U, 60U };
     uint8_t changed = 0U;
     uint8_t faults = 0U;
     bool accepted = false;
@@ -170,7 +170,7 @@ static void test_v2_sequential_queue_and_normal_cycle(void)
 static void test_v2_priming_three_outcomes(void)
 {
     irrigation_ctrl_t ctrl;
-    uint8_t soils[IRRIGATION_ZONE_COUNT] = { 30U, 30U, 30U };
+    uint8_t soils[IRRIGATION_ZONE_COUNT] = { 30U, 30U, 30U, 60U, 60U, 60U };
     uint8_t changed = 0U;
     uint8_t faults = 0U;
     bool accepted = false;
@@ -257,7 +257,7 @@ static void test_v2_priming_three_outcomes(void)
 static void test_v2_two_tier_fault_and_rain_detect(void)
 {
     irrigation_ctrl_t ctrl;
-    uint8_t soils[IRRIGATION_ZONE_COUNT] = { 30U, 50U, 50U };
+    uint8_t soils[IRRIGATION_ZONE_COUNT] = { 30U, 50U, 50U, 60U, 60U, 60U };
     uint8_t changed = 0U;
     uint8_t faults = 0U;
     bool accepted = false;
@@ -327,7 +327,7 @@ static void test_v2_two_tier_fault_and_rain_detect(void)
 static void test_v2_midday_heat_guard(void)
 {
     irrigation_ctrl_t ctrl;
-    uint8_t soils[IRRIGATION_ZONE_COUNT] = { 36U, 50U, 50U };
+    uint8_t soils[IRRIGATION_ZONE_COUNT] = { 36U, 50U, 50U, 60U, 60U, 60U };
     uint8_t changed = 0U;
     uint8_t faults = 0U;
     bool accepted = false;

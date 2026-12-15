@@ -17,7 +17,7 @@
 /* -------------------------------------------------------------------------- */
 
 /** @brief Number of independent solenoid irrigation zones. */
-#define IRRIGATION_ZONE_COUNT           (3U)
+#define IRRIGATION_ZONE_COUNT           (6U)
 
 /** @brief Sentinel index indicating no zone currently holds the queue lock. */
 #define IRRIGATION_NO_ACTIVE_ZONE       (0xFFU)
@@ -75,7 +75,7 @@
 #define MAX_WAIT_RAIN_TIME_MIN          (120U)
 
 /** @brief Default rain probability threshold (%) to enable 1/3 priming mode. */
-#define DEFAULT_RAIN_PROB_THRESHOLD_PCT (60U)
+#define DEFAULT_RAIN_PROB_THRESHOLD_PCT (70U)
 
 /** @brief Minimum configurable rain probability threshold (%). */
 #define MIN_RAIN_PROB_THRESHOLD_PCT     (30U)
@@ -153,6 +153,15 @@
 /** @brief Relay control GPIO for Zone 3 (Ornamental Plants). */
 #define GPIO_RELAY_VALVE_3              (14U)
 
+/** @brief Relay control GPIO for Zone 4. */
+#define GPIO_RELAY_VALVE_4              (25U)
+
+/** @brief Relay control GPIO for Zone 5. */
+#define GPIO_RELAY_VALVE_5              (13U)
+
+/** @brief Relay control GPIO for Zone 6. */
+#define GPIO_RELAY_VALVE_6              (18U)
+
 /** @brief ADC1 GPIO for Soil Moisture Sensor 1 (safe while Wi-Fi active). */
 #define GPIO_SOIL_SENSOR_1              (34U)
 
@@ -161,6 +170,15 @@
 
 /** @brief ADC1 GPIO for Soil Moisture Sensor 3 (safe while Wi-Fi active). */
 #define GPIO_SOIL_SENSOR_3              (32U)
+
+/** @brief ADC1 GPIO for Soil Moisture Sensor 4 (safe while Wi-Fi active). */
+#define GPIO_SOIL_SENSOR_4              (33U)
+
+/** @brief ADC1 GPIO for Soil Moisture Sensor 5 (safe while Wi-Fi active). */
+#define GPIO_SOIL_SENSOR_5              (36U)
+
+/** @brief ADC1 GPIO for Soil Moisture Sensor 6 (safe while Wi-Fi active). */
+#define GPIO_SOIL_SENSOR_6              (39U)
 
 /* -------------------------------------------------------------------------- */
 /* Relay Polarity & Soil Calibration Constants                                */
@@ -210,7 +228,7 @@
 #define MQTT_TOPIC_BUF_SIZE             (64U)
 
 /** @brief Maximum MQTT JSON payload buffer size (bytes). */
-#define MQTT_PAYLOAD_BUF_SIZE           (512U)
+#define MQTT_PAYLOAD_BUF_SIZE           (1024U)
 
 /** @brief Maximum MQTT client ID buffer size (bytes). */
 #define MQTT_CLIENT_ID_BUF_SIZE         (40U)
@@ -256,6 +274,28 @@
 #define WIFI_PORTAL_HTML_BUF_SIZE       (8192U)
 
 /** @brief Reserved trailing buffer bytes for portal form and script (bytes). */
-#define WIFI_PORTAL_FOOTER_RESERVE      (1800U)
+#define WIFI_PORTAL_FOOTER_RESERVE      (2800U)
+
+/* -------------------------------------------------------------------------- */
+/* MQTT Broker Provisioning & TLS Constants                                   */
+/* -------------------------------------------------------------------------- */
+
+/** @brief Maximum MQTT broker hostname buffer size (bytes). */
+#define MQTT_HOST_BUF_SIZE              (96U)
+
+/** @brief Maximum MQTT username buffer size (bytes). */
+#define MQTT_USER_BUF_SIZE              (48U)
+
+/** @brief Maximum MQTT password buffer size (bytes). */
+#define MQTT_PASS_BUF_SIZE              (65U)
+
+/** @brief Standard MQTTS (TLS) port. */
+#define MQTT_TLS_PORT                   (8883U)
+
+/** @brief Default EMQX Cloud Serverless broker host (non-secret endpoint). */
+#define DEFAULT_MQTT_BROKER             "m8f5efb6.ala.asia-southeast1.emqxsl.com"
+
+/** @brief Default MQTT port (TLS 8883 for EMQX Serverless). */
+#define DEFAULT_MQTT_PORT               (8883U)
 
 #endif /* IRRIGATION_CONFIG_H */

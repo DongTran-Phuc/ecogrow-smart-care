@@ -12,11 +12,12 @@
  * Required Arduino IDE libraries:
  *   1. PubSubClient (by Nick O'Leary)
  *   2. ArduinoJson (by Benoit Blanchon, v6+)
- * Built-in ESP32 Core libraries: WiFi, WebServer, DNSServer, HTTPClient,
- *   Preferences, esp_task_wdt, time
+ * Built-in ESP32 Core libraries: WiFi, WiFiClientSecure, WebServer, DNSServer,
+ *   HTTPClient, Preferences, esp_task_wdt, time
  */
 
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <WebServer.h>
 #include <DNSServer.h>
 #include <HTTPClient.h>
@@ -25,6 +26,7 @@
 #include <ArduinoJson.h>
 #include <esp_idf_version.h>
 #include <esp_task_wdt.h>
+#include <stdlib.h>
 #include <time.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -33,11 +35,9 @@
 #include "include/irrigation_ctrl.h"
 
 /* -------------------------------------------------------------------------- */
-/* MQTT & Timing Configuration (Wi-Fi Provisioned via NVS / Captive Portal)   */
+/* MQTT & Timing Configuration (Wi-Fi + EMQX TLS via NVS / Captive Portal)    */
 /* -------------------------------------------------------------------------- */
 
-static const char MQTT_BROKER[]  = "broker.hivemq.com";
-static const uint16_t MQTT_PORT  = 1883U;
 static const char TOPIC_PREFIX[] = "ecogrow/esp32";
 
 #define MAX_LOCAL_SCHEDULES        (12U)
@@ -48,21 +48,37 @@ static const char TOPIC_PREFIX[] = "ecogrow/esp32";
 #define NTP_GMT_OFFSET_SEC         (25200L)    /* UTC+7 (Asia/Bangkok) */
 
 /* -------------------------------------------------------------------------- */
-/* Hardware Pin Lookup Tables                                                 */
+/* Dynamic Hardware Pin Mapping Tables (Up to 6 Zones, Synced via MQTT)       */
 /* -------------------------------------------------------------------------- */
 
-static const uint8_t RELAY_PINS[IRRIGATION_ZONE_COUNT] =
+static uint8_t s_relay_pins[IRRIGATION_ZONE_COUNT] =
 {
     GPIO_RELAY_VALVE_1,
     GPIO_RELAY_VALVE_2,
-    GPIO_RELAY_VALVE_3
+    GPIO_RELAY_VALVE_3,
+    GPIO_RELAY_VALVE_4,
+    GPIO_RELAY_VALVE_5,
+    GPIO_RELAY_VALVE_6
 };
 
-static const uint8_t SOIL_PINS[IRRIGATION_ZONE_COUNT] =
+static uint8_t s_sensor_pins[IRRIGATION_ZONE_COUNT] =
 {
     GPIO_SOIL_SENSOR_1,
     GPIO_SOIL_SENSOR_2,
-    GPIO_SOIL_SENSOR_3
+    GPIO_SOIL_SENSOR_3,
+    GPIO_SOIL_SENSOR_4,
+    GPIO_SOIL_SENSOR_5,
+    GPIO_SOIL_SENSOR_6
+};
+
+static bool s_zone_enabled[IRRIGATION_ZONE_COUNT] =
+{
+    true, true, true, true, true, true
+};
+
+static bool s_zone_has_sensor[IRRIGATION_ZONE_COUNT] =
+{
+    true, true, true, true, true, true
 };
 
 /* -------------------------------------------------------------------------- */
@@ -89,7 +105,8 @@ typedef struct
 } offline_alert_t;
 
 static WiFiClient s_esp_client;
-static PubSubClient s_mqtt(s_esp_client);
+static WiFiClientSecure s_tls_client;
+static PubSubClient s_mqtt(s_tls_client);
 static Preferences s_prefs;
 static WebServer s_portal_http(WIFI_PORTAL_HTTP_PORT);
 static DNSServer s_portal_dns;
@@ -97,6 +114,10 @@ static irrigation_ctrl_t s_ctrl;
 
 static char s_wifi_ssid[WIFI_SSID_BUF_SIZE];
 static char s_wifi_pass[WIFI_PASS_BUF_SIZE];
+static char s_mqtt_host[MQTT_HOST_BUF_SIZE];
+static uint16_t s_mqtt_port = DEFAULT_MQTT_PORT;
+static char s_mqtt_user[MQTT_USER_BUF_SIZE];
+static char s_mqtt_pass[MQTT_PASS_BUF_SIZE];
 static bool s_wifi_has_creds = false;
 static bool s_portal_active = false;
 static uint32_t s_wifi_offline_since_ms = 0UL;
@@ -130,12 +151,15 @@ static bool s_auto_mode = true;
 static bool s_wifi_begin_called = false;
 static bool s_ntp_configured = false;
 static bool s_was_offline = false;
+static bool s_soil_sensor_valid[IRRIGATION_ZONE_COUNT] = { false, false, false, false, false, false };
 
 /* -------------------------------------------------------------------------- */
 /* Private Helper Prototypes                                                  */
 /* -------------------------------------------------------------------------- */
 
 static void setup_hardware_watchdog(void);
+static bool is_valid_relay_gpio(uint8_t pin);
+static bool is_valid_sensor_gpio(uint8_t pin);
 static void apply_valve_gpio(uint8_t zone_id, bool is_open);
 static void sync_all_valve_gpios(void);
 static uint8_t sample_soil_moisture_and_health(uint8_t zone_id, bool * const fault_out);
@@ -148,6 +172,9 @@ static void load_schedules_from_nvs(void);
 static void load_wifi_creds_from_nvs(void);
 static void save_wifi_creds_to_nvs(const char *ssid, const char *pass);
 static void clear_wifi_creds_in_nvs(void);
+static void load_mqtt_creds_from_nvs(void);
+static void save_mqtt_creds_to_nvs(const char *host, uint16_t port, const char *user, const char *pass);
+static void apply_mqtt_client_config(void);
 static void html_escape_copy(char *dst, size_t dst_size, const char *src);
 static void scan_wifi_networks_for_portal(void);
 static void handle_portal_root(void);
@@ -186,12 +213,44 @@ static void setup_hardware_watchdog(void)
 #endif
 }
 
+static bool is_valid_relay_gpio(uint8_t pin)
+{
+    static const uint8_t allowed[] = { 26U, 27U, 14U, 25U, 13U, 18U, 19U, 21U, 22U, 23U };
+    size_t i = 0U;
+
+    for (i = 0U; i < (sizeof(allowed) / sizeof(allowed[0])); i++)
+    {
+        if (allowed[i] == pin)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool is_valid_sensor_gpio(uint8_t pin)
+{
+    static const uint8_t allowed[] = { 34U, 35U, 32U, 33U, 36U, 39U };
+    size_t i = 0U;
+
+    for (i = 0U; i < (sizeof(allowed) / sizeof(allowed[0])); i++)
+    {
+        if (allowed[i] == pin)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 static void apply_valve_gpio(uint8_t zone_id, bool is_open)
 {
-    if (zone_id < IRRIGATION_ZONE_COUNT)
+    if ((zone_id < IRRIGATION_ZONE_COUNT) &&
+        s_zone_enabled[zone_id] &&
+        is_valid_relay_gpio(s_relay_pins[zone_id]))
     {
         uint8_t level = is_open ? (uint8_t)RELAY_ACTIVE_LEVEL : (uint8_t)RELAY_INACTIVE_LEVEL;
-        digitalWrite(RELAY_PINS[zone_id], level);
+        digitalWrite(s_relay_pins[zone_id], level);
     }
 }
 
@@ -220,13 +279,27 @@ static uint8_t sample_soil_moisture_and_health(uint8_t zone_id, bool * const fau
 
     if (zone_id < IRRIGATION_ZONE_COUNT)
     {
+        if (!s_zone_enabled[zone_id] ||
+            !s_zone_has_sensor[zone_id] ||
+            !is_valid_sensor_gpio(s_sensor_pins[zone_id]))
+        {
+            s_soil_sensor_valid[zone_id] = false;
+            if (fault_out != NULL)
+            {
+                *fault_out = false;
+            }
+            return 50U;
+        }
+
         for (idx = 0U; idx < SOIL_SAMPLE_COUNT; idx++)
         {
-            samples[idx] = (uint16_t)analogRead(SOIL_PINS[zone_id]);
+            samples[idx] = (uint16_t)analogRead(s_sensor_pins[zone_id]);
             raw_sum += (uint32_t)samples[idx];
             delay(4U);
         }
         avg_raw = (uint16_t)(raw_sum / (uint32_t)SOIL_SAMPLE_COUNT);
+        s_soil_sensor_valid[zone_id] = (avg_raw >= (uint16_t)SOIL_ADC_FAULT_LOW) &&
+                                       (avg_raw <= (uint16_t)SOIL_ADC_FAULT_HIGH);
         (void)irrigation_check_adc_health(&s_ctrl, zone_id, avg_raw, &adc_fault);
         (void)irrigation_soil_average_pct(samples, (uint8_t)SOIL_SAMPLE_COUNT, &pct);
     }
@@ -314,6 +387,14 @@ static void save_config_to_nvs(void)
             s_prefs.putUChar(key, s_ctrl.zones[idx].max_moisture_pct);
             (void)snprintf(key, sizeof(key), "z%u_dur", (unsigned int)idx);
             s_prefs.putUShort(key, s_ctrl.zones[idx].auto_duration_min);
+            (void)snprintf(key, sizeof(key), "z%u_en", (unsigned int)idx);
+            s_prefs.putBool(key, s_zone_enabled[idx]);
+            (void)snprintf(key, sizeof(key), "z%u_rel", (unsigned int)idx);
+            s_prefs.putUChar(key, s_relay_pins[idx]);
+            (void)snprintf(key, sizeof(key), "z%u_hsen", (unsigned int)idx);
+            s_prefs.putBool(key, s_zone_has_sensor[idx]);
+            (void)snprintf(key, sizeof(key), "z%u_sen", (unsigned int)idx);
+            s_prefs.putUChar(key, s_sensor_pins[idx]);
         }
         s_prefs.end();
     }
@@ -351,6 +432,28 @@ static void load_config_from_nvs(void)
             (void)snprintf(key, sizeof(key), "z%u_dur", (unsigned int)idx);
             dur_m = s_prefs.getUShort(key, (uint16_t)DEFAULT_WATERING_MIN);
             (void)irrigation_set_zone_thresholds(&s_ctrl, idx, min_p, max_p, dur_m);
+
+            (void)snprintf(key, sizeof(key), "z%u_en", (unsigned int)idx);
+            s_zone_enabled[idx] = s_prefs.getBool(key, true);
+            (void)snprintf(key, sizeof(key), "z%u_rel", (unsigned int)idx);
+            {
+                uint8_t rel_pin = s_prefs.getUChar(key, s_relay_pins[idx]);
+                if (is_valid_relay_gpio(rel_pin))
+                {
+                    s_relay_pins[idx] = rel_pin;
+                }
+            }
+            (void)snprintf(key, sizeof(key), "z%u_hsen", (unsigned int)idx);
+            s_zone_has_sensor[idx] = s_prefs.getBool(key, true);
+            (void)snprintf(key, sizeof(key), "z%u_sen", (unsigned int)idx);
+            {
+                uint8_t sen_pin = s_prefs.getUChar(key, s_sensor_pins[idx]);
+                s_sensor_pins[idx] = is_valid_sensor_gpio(sen_pin) ? sen_pin : 0U;
+                if (s_sensor_pins[idx] == 0U)
+                {
+                    s_zone_has_sensor[idx] = false;
+                }
+            }
         }
         s_prefs.end();
     }
@@ -440,6 +543,91 @@ static void clear_wifi_creds_in_nvs(void)
     (void)memset(s_wifi_ssid, 0, sizeof(s_wifi_ssid));
     (void)memset(s_wifi_pass, 0, sizeof(s_wifi_pass));
     s_wifi_has_creds = false;
+}
+
+static void load_mqtt_creds_from_nvs(void)
+{
+    (void)memset(s_mqtt_host, 0, sizeof(s_mqtt_host));
+    (void)memset(s_mqtt_user, 0, sizeof(s_mqtt_user));
+    (void)memset(s_mqtt_pass, 0, sizeof(s_mqtt_pass));
+    s_mqtt_port = (uint16_t)DEFAULT_MQTT_PORT;
+
+    if (s_prefs.begin("ecogrow_mqtt", true))
+    {
+        (void)s_prefs.getString("host", s_mqtt_host, sizeof(s_mqtt_host));
+        s_mqtt_port = s_prefs.getUShort("port", (uint16_t)DEFAULT_MQTT_PORT);
+        (void)s_prefs.getString("user", s_mqtt_user, sizeof(s_mqtt_user));
+        (void)s_prefs.getString("pass", s_mqtt_pass, sizeof(s_mqtt_pass));
+        s_prefs.end();
+    }
+
+    if (s_mqtt_host[0] == '\0')
+    {
+        (void)snprintf(s_mqtt_host, sizeof(s_mqtt_host), "%s", DEFAULT_MQTT_BROKER);
+    }
+    if (s_mqtt_port == 0U)
+    {
+        s_mqtt_port = (uint16_t)DEFAULT_MQTT_PORT;
+    }
+}
+
+static void save_mqtt_creds_to_nvs(const char *host, uint16_t port, const char *user, const char *pass)
+{
+    if ((host != NULL) && (host[0] != '\0'))
+    {
+        (void)snprintf(s_mqtt_host, sizeof(s_mqtt_host), "%s", host);
+    }
+    else
+    {
+        (void)snprintf(s_mqtt_host, sizeof(s_mqtt_host), "%s", DEFAULT_MQTT_BROKER);
+    }
+
+    s_mqtt_port = (port != 0U) ? port : (uint16_t)DEFAULT_MQTT_PORT;
+
+    if (user != NULL)
+    {
+        (void)snprintf(s_mqtt_user, sizeof(s_mqtt_user), "%s", user);
+    }
+    else
+    {
+        (void)memset(s_mqtt_user, 0, sizeof(s_mqtt_user));
+    }
+
+    if (pass != NULL)
+    {
+        (void)snprintf(s_mqtt_pass, sizeof(s_mqtt_pass), "%s", pass);
+    }
+    else
+    {
+        (void)memset(s_mqtt_pass, 0, sizeof(s_mqtt_pass));
+    }
+
+    if (s_prefs.begin("ecogrow_mqtt", false))
+    {
+        (void)s_prefs.putString("host", s_mqtt_host);
+        (void)s_prefs.putUShort("port", s_mqtt_port);
+        (void)s_prefs.putString("user", s_mqtt_user);
+        (void)s_prefs.putString("pass", s_mqtt_pass);
+        s_prefs.end();
+    }
+}
+
+static void apply_mqtt_client_config(void)
+{
+    if (s_mqtt_port == (uint16_t)MQTT_TLS_PORT)
+    {
+        s_tls_client.setInsecure();
+        s_tls_client.setTimeout(5U);
+        (void)s_mqtt.setClient(s_tls_client);
+    }
+    else
+    {
+        (void)s_mqtt.setClient(s_esp_client);
+    }
+
+    (void)s_mqtt.setServer(s_mqtt_host, s_mqtt_port);
+    (void)s_mqtt.setBufferSize(MQTT_PAYLOAD_BUF_SIZE);
+    (void)s_mqtt.setCallback(mqtt_message_callback);
 }
 
 static void html_escape_copy(char *dst, size_t dst_size, const char *src)
@@ -565,6 +753,11 @@ static void handle_portal_root(void)
 {
     static char html_buf[WIFI_PORTAL_HTML_BUF_SIZE];
     static char escaped_ssid[WIFI_SSID_BUF_SIZE * 6U];
+    static char escaped_host[MQTT_HOST_BUF_SIZE * 6U];
+    static char escaped_user[MQTT_USER_BUF_SIZE * 6U];
+    const char *mpass_ph = (s_mqtt_pass[0] != '\0')
+                               ? "&#272;&#227; l&#432;u (&#273;&#7875; tr&#7889;ng gi&#7919; nguy&#234;n)"
+                               : "Nh&#7853;p m&#7853;t kh&#7849;u EMQX";
     size_t offset = 0U;
     int written = 0;
     uint8_t idx = 0U;
@@ -574,7 +767,7 @@ static void handle_portal_root(void)
         sizeof(html_buf) - offset,
         "<!DOCTYPE html><html lang=\"vi\"><head><meta charset=\"utf-8\">"
         "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-        "<title>EcoGrow Wi-Fi Setup</title><style>"
+        "<title>EcoGrow Setup</title><style>"
         "*{box-sizing:border-box}"
         "body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(160deg,#ecfdf5,#f0fdf4,#e2f8ec);color:#0f291e;margin:0;padding:16px;min-height:100vh}"
         ".card{max-width:420px;margin:10px auto;background:#fff;border:1px solid #d1fae5;border-radius:18px;padding:20px;box-shadow:0 12px 30px rgba(6,95,70,.09)}"
@@ -582,15 +775,17 @@ static void handle_portal_root(void)
         ".logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#16a34a,#059669);display:flex;align-items:center;justify-content:center;flex-shrink:0}"
         "h1{font-size:18px;margin:0;color:#064e3b}.sub{font-size:12px;color:#4b5563;margin:2px 0 0}"
         ".pill{display:inline-block;margin-left:auto;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}"
-        ".nets{margin:10px 0;max-height:190px;overflow-y:auto;border:1px solid #e5e7eb;border-radius:12px;background:#fafafa}"
+        ".sec{font-size:12px;font-weight:800;color:#047857;text-transform:uppercase;letter-spacing:.4px;margin:14px 0 6px;padding-top:12px;border-top:1px dashed #d1fae5}"
+        ".nets{margin:10px 0;max-height:170px;overflow-y:auto;border:1px solid #e5e7eb;border-radius:12px;background:#fafafa}"
         ".net{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%%;padding:10px 12px;border:0;border-bottom:1px solid #f1f5f9;background:#fff;text-align:left;font-size:13px;color:#111827;cursor:pointer}"
         ".net:last-child{border-bottom:0}.net:hover{background:#f0fdf4}.net.sel{background:#dcfce7;font-weight:700}"
         ".sig{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;white-space:nowrap}"
         ".s1{background:#dcfce7;color:#15803d}.s2{background:#fef3c7;color:#b45309}.s3{background:#f1f5f9;color:#475569}"
-        ".scan{display:block;text-align:center;margin:8px 0 14px;padding:9px;border:1px solid #10b981;border-radius:10px;color:#047857;background:#ecfdf5;text-decoration:none;font-size:13px;font-weight:700}"
-        "label{display:block;font-size:12px;font-weight:700;color:#374151;margin:10px 0 5px}"
+        ".scan{display:block;text-align:center;margin:8px 0 12px;padding:9px;border:1px solid #10b981;border-radius:10px;color:#047857;background:#ecfdf5;text-decoration:none;font-size:13px;font-weight:700}"
+        "label{display:block;font-size:12px;font-weight:700;color:#374151;margin:9px 0 4px}"
         "input{width:100%%;padding:10px 12px;border:1px solid #d1d5db;border-radius:10px;font-size:14px;outline:none;transition:.15s}"
         "input:focus{border-color:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.18)}"
+        ".row{display:flex;gap:8px}.row>div:first-child{flex:1}.row>div:last-child{width:92px}"
         ".pw{position:relative}.pw input{padding-right:56px}"
         ".eye{position:absolute;right:6px;top:50%%;transform:translateY(-50%%);border:0;background:transparent;color:#059669;font-size:12px;font-weight:700;padding:6px 8px;cursor:pointer}"
         ".btn{width:100%%;margin-top:16px;padding:12px;border:0;border-radius:11px;background:linear-gradient(135deg,#16a34a,#059669);color:#fff;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(22,163,74,.25)}"
@@ -600,7 +795,7 @@ static void handle_portal_root(void)
         "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">"
         "<path d=\"M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z\"/>"
         "<path d=\"M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12\"/></svg></div>"
-        "<div><h1>EcoGrow Smart Care</h1><p class=\"sub\">C&#7845;u h&#236;nh Wi-Fi 2.4GHz cho ESP32</p></div>"
+        "<div><h1>EcoGrow Smart Care</h1><p class=\"sub\">C&#224;i Wi-Fi &amp; EMQX Cloud (1 l&#7847;n)</p></div>"
         "<span class=\"pill\">192.168.4.1</span></div>"
         "<div class=\"nets\">");
     if ((written > 0) && ((size_t)written < (sizeof(html_buf) - offset)))
@@ -666,6 +861,9 @@ static void handle_portal_root(void)
         }
     }
 
+    html_escape_copy(escaped_host, sizeof(escaped_host), s_mqtt_host);
+    html_escape_copy(escaped_user, sizeof(escaped_user), s_mqtt_user);
+
     written = snprintf(
         &html_buf[offset],
         sizeof(html_buf) - offset,
@@ -675,13 +873,27 @@ static void handle_portal_root(void)
         "<input id=\"ssid\" name=\"ssid\" maxlength=\"32\" required placeholder=\"Ch&#7885;n &#7903; tr&#234;n ho&#7863;c nh&#7853;p tay\">"
         "<label for=\"pass\">M&#7853;t kh&#7849;u Wi-Fi</label>"
         "<div class=\"pw\"><input id=\"pass\" name=\"pass\" type=\"password\" maxlength=\"64\" placeholder=\"&#272;&#7875; tr&#7889;ng n&#7871;u Wi-Fi m&#7903;\">"
-        "<button type=\"button\" class=\"eye\" onclick=\"tog(this)\">Hi&#7879;n</button></div>"
+        "<button type=\"button\" class=\"eye\" onclick=\"tog(this,'pass')\">Hi&#7879;n</button></div>"
+        "<div class=\"sec\">MQTT Broker (EMQX Cloud TLS)</div>"
+        "<div class=\"row\"><div><label for=\"mhost\">Broker Host</label>"
+        "<input id=\"mhost\" name=\"mhost\" maxlength=\"95\" value=\"%s\" required></div>"
+        "<div><label for=\"mport\">Port</label>"
+        "<input id=\"mport\" name=\"mport\" type=\"number\" min=\"1\" max=\"65535\" value=\"%u\" required></div></div>"
+        "<label for=\"muser\">MQTT Username</label>"
+        "<input id=\"muser\" name=\"muser\" maxlength=\"47\" value=\"%s\" placeholder=\"V&#237; d&#7909;: ecogrow\">"
+        "<label for=\"mpass\">MQTT Password</label>"
+        "<div class=\"pw\"><input id=\"mpass\" name=\"mpass\" type=\"password\" maxlength=\"64\" placeholder=\"%s\">"
+        "<button type=\"button\" class=\"eye\" onclick=\"tog(this,'mpass')\">Hi&#7879;n</button></div>"
         "<button id=\"sb\" class=\"btn\" type=\"submit\">L&#432;u &amp; K&#7871;t n&#7889;i</button></form>"
-        "<p class=\"tip\">M&#7865;o: Gi&#7919; n&#250;t BOOT tr&#234;n ESP32 3 gi&#226;y &#273;&#7875; &#273;&#7893;i Wi-Fi kh&#225;c.</p>"
+        "<p class=\"tip\">M&#7865;o: Gi&#7919; n&#250;t BOOT 3 gi&#226;y &#273;&#7875; &#273;&#7893;i Wi-Fi / MQTT.</p>"
         "</div><script>"
         "function pick(b){document.getElementById('ssid').value=b.getAttribute('data-s');var a=document.getElementsByClassName('net');for(var k=0;k<a.length;k++){a[k].className='net';}b.className='net sel';document.getElementById('pass').focus();}"
-        "function tog(b){var i=document.getElementById('pass');var s=(i.type==='password');i.type=s?'text':'password';b.innerHTML=s?'&#7848;n':'Hi&#7879;n';}"
-        "</script></body></html>");
+        "function tog(b,id){var i=document.getElementById(id);var s=(i.type==='password');i.type=s?'text':'password';b.innerHTML=s?'&#7848;n':'Hi&#7879;n';}"
+        "</script></body></html>",
+        escaped_host,
+        (unsigned int)s_mqtt_port,
+        escaped_user,
+        mpass_ph);
     if ((written > 0) && ((size_t)written < (sizeof(html_buf) - offset)))
     {
         offset += (size_t)written;
@@ -701,11 +913,19 @@ static void handle_portal_save(void)
 {
     static char body_buf[1024];
     static char escaped_ssid[WIFI_SSID_BUF_SIZE * 6U];
+    static char escaped_host[MQTT_HOST_BUF_SIZE * 6U];
     char new_ssid[WIFI_SSID_BUF_SIZE];
     char new_pass[WIFI_PASS_BUF_SIZE];
+    char new_mhost[MQTT_HOST_BUF_SIZE];
+    char new_muser[MQTT_USER_BUF_SIZE];
+    char new_mpass[MQTT_PASS_BUF_SIZE];
+    uint16_t new_mport = (uint16_t)DEFAULT_MQTT_PORT;
 
     (void)memset(new_ssid, 0, sizeof(new_ssid));
     (void)memset(new_pass, 0, sizeof(new_pass));
+    (void)memset(new_mhost, 0, sizeof(new_mhost));
+    (void)memset(new_muser, 0, sizeof(new_muser));
+    (void)memset(new_mpass, 0, sizeof(new_mpass));
 
     if (s_portal_http.hasArg("ssid"))
     {
@@ -715,6 +935,26 @@ static void handle_portal_save(void)
     {
         (void)snprintf(new_pass, sizeof(new_pass), "%s", s_portal_http.arg("pass").c_str());
     }
+    if (s_portal_http.hasArg("mhost"))
+    {
+        (void)snprintf(new_mhost, sizeof(new_mhost), "%s", s_portal_http.arg("mhost").c_str());
+    }
+    if (s_portal_http.hasArg("mport"))
+    {
+        unsigned long parsed_port = strtoul(s_portal_http.arg("mport").c_str(), NULL, 10);
+        if ((parsed_port > 0UL) && (parsed_port <= 65535UL))
+        {
+            new_mport = (uint16_t)parsed_port;
+        }
+    }
+    if (s_portal_http.hasArg("muser"))
+    {
+        (void)snprintf(new_muser, sizeof(new_muser), "%s", s_portal_http.arg("muser").c_str());
+    }
+    if (s_portal_http.hasArg("mpass"))
+    {
+        (void)snprintf(new_mpass, sizeof(new_mpass), "%s", s_portal_http.arg("mpass").c_str());
+    }
 
     if (new_ssid[0] == '\0')
     {
@@ -722,8 +962,21 @@ static void handle_portal_save(void)
         return;
     }
 
+    if (new_mhost[0] == '\0')
+    {
+        (void)snprintf(new_mhost, sizeof(new_mhost), "%s", s_mqtt_host);
+    }
+    if ((new_mpass[0] == '\0') &&
+        (new_muser[0] != '\0') &&
+        (strncmp(new_muser, s_mqtt_user, sizeof(new_muser)) == 0))
+    {
+        (void)snprintf(new_mpass, sizeof(new_mpass), "%s", s_mqtt_pass);
+    }
+
     save_wifi_creds_to_nvs(new_ssid, new_pass);
+    save_mqtt_creds_to_nvs(new_mhost, new_mport, new_muser, new_mpass);
     html_escape_copy(escaped_ssid, sizeof(escaped_ssid), s_wifi_ssid);
+    html_escape_copy(escaped_host, sizeof(escaped_host), s_mqtt_host);
 
     (void)snprintf(
         body_buf,
@@ -740,12 +993,18 @@ static void handle_portal_save(void)
         "<svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#16a34a\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">"
         "<polyline points=\"20 6 9 17 4 12\"/></svg></div>"
         "<h2 style=\"margin:0 0 8px;font-size:18px\">&#272;&#227; l&#432;u Wi-Fi: %s</h2>"
-        "<p style=\"margin:0;font-size:13px;color:#4b5563\">ESP32 &#273;ang kh&#7903;i &#273;&#7897;ng l&#7841;i v&#224; k&#7871;t n&#7889;i v&#224;o m&#7841;ng m&#7899;i...</p>"
+        "<p style=\"margin:0 0 6px;font-size:12px;color:#047857\">MQTT: %s:%u</p>"
+        "<p style=\"margin:0;font-size:13px;color:#4b5563\">ESP32 &#273;ang kh&#7903;i &#273;&#7897;ng l&#7841;i v&#224; k&#7871;t n&#7889;i...</p>"
         "<div class=\"sp\"></div></div></body></html>",
-        escaped_ssid);
+        escaped_ssid,
+        escaped_host,
+        (unsigned int)s_mqtt_port);
 
     s_portal_http.send(200, "text/html; charset=utf-8", body_buf);
-    Serial.printf("[WIFI] Da luu Wi-Fi '%s' vao NVS. Dang khoi dong lai...\n", s_wifi_ssid);
+    Serial.printf("[PORTAL] Da luu Wi-Fi '%s' & MQTT '%s:%u' vao NVS. Dang khoi dong lai...\n",
+                  s_wifi_ssid,
+                  s_mqtt_host,
+                  (unsigned int)s_mqtt_port);
     s_portal_reboot_pending = true;
     s_portal_reboot_start_ms = (uint32_t)millis();
 }
@@ -887,7 +1146,7 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
         (void)memcpy(msg_buf, payload, copy_len);
         msg_buf[copy_len] = '\0';
 
-        StaticJsonDocument<512> doc;
+        StaticJsonDocument<1024> doc;
         DeserializationError err = deserializeJson(doc, msg_buf);
         if (err == DeserializationError::Ok)
         {
@@ -981,6 +1240,47 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                     sync_all_valve_gpios();
                     queue_alert("INFO", "FAULT_RESET", z_idx, now_ms);
                 }
+            }
+
+            (void)snprintf(expected_topic, sizeof(expected_topic), "%s/hardware/config", TOPIC_PREFIX);
+            if ((strncmp(topic, expected_topic, sizeof(expected_topic)) == 0) && doc["zones"].is<JsonArray>())
+            {
+                uint8_t z_i = 0U;
+                for (z_i = 0U; z_i < IRRIGATION_ZONE_COUNT; z_i++)
+                {
+                    (void)irrigation_set_valve(&s_ctrl, z_i, VALVE_CLOSED, 1U, now_ms);
+                    apply_valve_gpio(z_i, false);
+                    s_zone_enabled[z_i] = false;
+                    s_zone_has_sensor[z_i] = false;
+                    s_sensor_pins[z_i] = 0U;
+                    s_soil_sensor_valid[z_i] = false;
+                }
+
+                JsonArray zarr = doc["zones"].as<JsonArray>();
+                for (JsonObject item : zarr)
+                {
+                    uint8_t z_id = (uint8_t)(item["id"] | 0U);
+                    if ((z_id >= 1U) && (z_id <= IRRIGATION_ZONE_COUNT))
+                    {
+                        uint8_t idx = (uint8_t)(z_id - 1U);
+                        uint8_t r_pin = (uint8_t)(item["r"] | 0U);
+                        uint8_t s_pin = (uint8_t)(item["s"] | 0U);
+                        if (is_valid_relay_gpio(r_pin))
+                        {
+                            s_zone_enabled[idx] = true;
+                            s_relay_pins[idx] = r_pin;
+                            pinMode(r_pin, OUTPUT);
+                            digitalWrite(r_pin, (uint8_t)RELAY_INACTIVE_LEVEL);
+                            if (is_valid_sensor_gpio(s_pin))
+                            {
+                                s_zone_has_sensor[idx] = true;
+                                s_sensor_pins[idx] = s_pin;
+                            }
+                        }
+                    }
+                }
+                save_config_to_nvs();
+                Serial.println("[HW] Da cap nhat cau hinh chan GPIO tu Web va luu vao NVS.");
             }
 
             (void)snprintf(expected_topic, sizeof(expected_topic), "%s/schedule/set", TOPIC_PREFIX);
@@ -1085,8 +1385,23 @@ static void ensure_network_nonblocking(uint32_t now_ms)
                        "ecogrow-esp32-%08lx",
                        (unsigned long)ESP.getEfuseMac());
 
-        if (s_mqtt.connect(client_id))
+        bool mqtt_ok = false;
+        (void)esp_task_wdt_reset();
+        if (s_mqtt_user[0] != '\0')
         {
+            mqtt_ok = s_mqtt.connect(client_id, s_mqtt_user, s_mqtt_pass);
+        }
+        else
+        {
+            mqtt_ok = s_mqtt.connect(client_id);
+        }
+        (void)esp_task_wdt_reset();
+
+        if (mqtt_ok)
+        {
+            Serial.printf("[MQTT] Ket noi thanh cong toi %s:%u\n",
+                          s_mqtt_host,
+                          (unsigned int)s_mqtt_port);
             for (zone_idx = 0U; zone_idx < IRRIGATION_ZONE_COUNT; zone_idx++)
             {
                 (void)snprintf(sub_topic, sizeof(sub_topic), "%s/valve/%u/set", TOPIC_PREFIX, (unsigned int)(zone_idx + 1U));
@@ -1104,6 +1419,8 @@ static void ensure_network_nonblocking(uint32_t now_ms)
             (void)s_mqtt.subscribe(sub_topic);
             (void)snprintf(sub_topic, sizeof(sub_topic), "%s/fault/reset", TOPIC_PREFIX);
             (void)s_mqtt.subscribe(sub_topic);
+            (void)snprintf(sub_topic, sizeof(sub_topic), "%s/hardware/config", TOPIC_PREFIX);
+            (void)s_mqtt.subscribe(sub_topic);
 
             (void)snprintf(status_topic, sizeof(status_topic), "%s/status", TOPIC_PREFIX);
             (void)s_mqtt.publish(status_topic, "{\"online\":true}", true);
@@ -1114,6 +1431,13 @@ static void ensure_network_nonblocking(uint32_t now_ms)
                 queue_alert("INFO", "NETWORK_RESTORED", 0U, now_ms);
             }
             flush_alert_queue();
+        }
+        else
+        {
+            Serial.printf("[MQTT] Ket noi %s:%u that bai, rc=%d\n",
+                          s_mqtt_host,
+                          (unsigned int)s_mqtt_port,
+                          s_mqtt.state());
         }
     }
     else
@@ -1215,17 +1539,24 @@ static void publish_telemetry_and_state(uint32_t now_ms, const uint8_t * const s
         return;
     }
 
-    StaticJsonDocument<192> sensor_doc;
+    StaticJsonDocument<256> sensor_doc;
     JsonArray soil_arr = sensor_doc.createNestedArray("soil");
     for (idx = 0U; idx < IRRIGATION_ZONE_COUNT; idx++)
     {
-        (void)soil_arr.add(soils[idx]);
+        if (s_zone_enabled[idx] && s_zone_has_sensor[idx] && s_soil_sensor_valid[idx])
+        {
+            (void)soil_arr.add(soils[idx]);
+        }
+        else
+        {
+            (void)soil_arr.add((const char *)NULL);
+        }
     }
     (void)serializeJson(sensor_doc, payload, sizeof(payload));
     (void)snprintf(topic, sizeof(topic), "%s/sensors", TOPIC_PREFIX);
     (void)s_mqtt.publish(topic, payload);
 
-    StaticJsonDocument<512> state_doc;
+    StaticJsonDocument<1024> state_doc;
     state_doc["uptime"] = now_ms / MS_PER_SECOND;
     state_doc["weatherValid"] = s_ctrl.weather.valid;
     state_doc["rainProb"] = s_ctrl.weather.rain_prob_pct;
@@ -1272,12 +1603,16 @@ void setup(void)
     load_config_from_nvs();
     load_schedules_from_nvs();
     load_wifi_creds_from_nvs();
+    load_mqtt_creds_from_nvs();
 
     pinMode(GPIO_WIFI_RESET_BTN, INPUT_PULLUP);
     for (zone_idx = 0U; zone_idx < IRRIGATION_ZONE_COUNT; zone_idx++)
     {
-        pinMode(RELAY_PINS[zone_idx], OUTPUT);
-        apply_valve_gpio(zone_idx, false);
+        if (s_zone_enabled[zone_idx] && is_valid_relay_gpio(s_relay_pins[zone_idx]))
+        {
+            pinMode(s_relay_pins[zone_idx], OUTPUT);
+            apply_valve_gpio(zone_idx, false);
+        }
     }
 
     if (s_wifi_has_creds)
@@ -1288,10 +1623,12 @@ void setup(void)
     {
         Serial.println("[WIFI] Chua co Wi-Fi trong NVS -> Se mo Captive Portal.");
     }
+    Serial.printf("[MQTT] Broker: %s:%u (User: %s)\n",
+                  s_mqtt_host,
+                  (unsigned int)s_mqtt_port,
+                  (s_mqtt_user[0] != '\0') ? s_mqtt_user : "(khong co)");
 
-    s_mqtt.setServer(MQTT_BROKER, MQTT_PORT);
-    s_mqtt.setBufferSize(MQTT_PAYLOAD_BUF_SIZE);
-    s_mqtt.setCallback(mqtt_message_callback);
+    apply_mqtt_client_config();
 
     setup_hardware_watchdog();
 }

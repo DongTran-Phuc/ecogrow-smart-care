@@ -63,12 +63,12 @@ Với phạm vi **bồn hoa và sân cỏ gần nhà**, việc đặt hộp trun
 
 ```mermaid
 flowchart LR
-    S["3x Cảm biến độ ẩm đất điện dung<br/>(GPIO 34, 35, 32 - ADC1)"] -->|Tín hiệu Analog có dây| ESP["ESP32 DevKit V1<br/>(Trung tâm Offline-first<br/>MISRA-C:2012 + Watchdog)"]
-    ESP -->|Điều khiển Active-LOW<br/>GPIO 26, 27, 14| RELAY["Module Relay 4 kênh 5V<br/>+ 3x Diode 1N4007"]
-    RELAY -->|Nguồn 12V DC| VALVES["3x Van điện từ 12V NC<br/>(Bãi cỏ, Vườn rau, Hoa/Cảnh)"]
+    S["Cảm biến độ ẩm đất điện dung<br/>(ADC1: GPIO 34, 35, 32, 33, 36, 39)"] -->|Tín hiệu Analog có dây| ESP["ESP32 DevKit V1<br/>(Trung tâm Offline-first<br/>MISRA-C:2012 + Watchdog)"]
+    ESP -->|Điều khiển Active-LOW<br/>Relay GPIO động (tối đa 6 van)| RELAY["Module Relay 5V (Opto cách ly)<br/>+ Diode 1N4007"]
+    RELAY -->|Nguồn 12V DC| VALVES["Van điện từ 12V NC<br/>(Tùy biến 0–6 khu vực)"]
 
-    ESP <-->|"MQTT TCP (1883 / TLS 8883)"| BROKER["MQTT Broker<br/>(HiveMQ / EMQX)"]
-    BROKER <-->|"MQTT over WSS (8884)"| WEB["Web Dashboard PWA<br/>(Netlify HTTPS)"]
+    ESP <-->|"MQTT TLS (8883)"| BROKER["MQTT Broker<br/>(EMQX Cloud Serverless)"]
+    BROKER <-->|"MQTT over WSS (8084)"| WEB["Web Dashboard PWA<br/>(Netlify HTTPS)"]
 
     METEO["Open-Meteo Weather API<br/>(Nhiệt độ, Ẩm KK, Xác suất mưa, ET0)"] -->|HTTPS JSON| WEB
     METEO -.->|"Kế hoạch v2: ESP32 tự gọi + Cache"| ESP
@@ -81,10 +81,10 @@ Khớp 100% với cấu hình chân GPIO trong `firmware/include/irrigation_conf
 | STT | Linh kiện | Chân ESP32 / Thông số | Vai trò |
 |---|---|---|---|
 | 1 | **ESP32 DevKit V1** | Chip `ESP32-D0WD-V3` (Dual Core 240MHz, 4MB Flash) | Bộ điều khiển trung tâm, đọc ADC, Wi-Fi/MQTT |
-| 2 | **Module Relay 4 kênh 5V (Opto cách ly)** | `GPIO 26, 27, 14` (`RELAY_ACTIVE_LEVEL = 0U`) | Đóng/cắt tải 12V cho 3 van (dư 1 kênh dự phòng) |
-| 3 | **3x Van điện từ nước 12V DC (Thường đóng - NC)** | Ren phi 21 (1/2 inch) | Tự động đóng an toàn khi mất điện |
-| 4 | **3x Cảm biến độ ẩm đất điện dung** | `GPIO 34, 35, 32` (**ADC1** — an toàn khi bật Wi-Fi) | Đo ẩm đất 3 vùng, không bị điện phân ăn mòn đầu dò |
-| 5 | **Nguồn & Bảo vệ mạch** | Adapter 12V (3A–5A), hạ áp LM2596 (12V→5V), 3x Diode 1N4007 | Cấp nguồn van + ESP32; Diode dập xung ngược cuộn dây |
+| 2 | **Module Relay 5V (Opto cách ly)** | Relay GPIO động (mặc định `26, 27, 14, 25, 13, 18`; `RELAY_ACTIVE_LEVEL = 0U`) | Đóng/cắt tải 12V cho van điện từ |
+| 3 | **Van điện từ nước 12V DC (Thường đóng - NC)** | Ren phi 21 (1/2 inch) | Tự động đóng an toàn khi mất điện |
+| 4 | **Cảm biến độ ẩm đất điện dung** | Kênh **ADC1**: `GPIO 34, 35, 32, 33, 36, 39` (an toàn khi bật Wi-Fi) | Đo ẩm đất từng khu vực, không bị điện phân ăn mòn đầu dò |
+| 5 | **Nguồn & Bảo vệ mạch** | Adapter 12V, mạch hạ áp LM2596 (12V→5V), Diode 1N4007 | Cấp nguồn van + ESP32; Diode dập xung ngược cuộn dây |
 | 6 | **Vỏ bảo vệ & Phụ kiện** | Hộp nhựa chống nước IP65, dây tín hiệu, ống tưới & béc | Bảo vệ mạch trung tâm ngoài hiên/gần nhà |
 
 ### 3.3. Bốn giải pháp kỹ thuật thi công dây cảm biến ngoài trời (Lọc từ `Phương án.docx`)
@@ -106,24 +106,33 @@ Khi kéo dây cảm biến Analog từ hộp trung tâm ra bồn hoa/bãi cỏ, 
 
 Toàn bộ các tính năng cốt lõi v1 và hệ thống thuật toán an toàn – tự động thông minh **v2** đã được hiện thực đầy đủ trên cả **Web Dashboard PWA** và **Firmware ESP32** (chi tiết luồng vận hành xem thêm tại `docs/WORKFLOW_GUIDE.md`):
 
-### 4.1. Web Dashboard PWA (`dashboard/` — Live trên Netlify)
+### 4.1. Web Dashboard (PWA — `dashboard/`, Live trên Netlify)
+- **Màn hình Đăng nhập EMQX đầu tiên & Vận hành thực tế mặc định:**
+  - Mở Web mặc định vào thẳng **Chế độ Thực tế** (yêu cầu đăng nhập bằng tài khoản EMQX MQTT, ẩn sẵn cài đặt Broker URL/Topic Prefix trong mục nâng cao), hoặc chọn **Dùng thử Chế độ Giả lập** nếu muốn xem demo nhanh.
+  - Khi tắt Giả lập, toàn bộ dữ liệu mẫu (van mẫu, lịch mẫu, biểu đồ 24h, biểu đồ lượng nước) được xóa sạch để chỉ hiển thị dữ liệu thật từ ESP32 (cảm biến chưa cắm gửi `null` → hiển thị `--` / *Chưa cắm cảm biến*).
+- **Đồng bộ đa thiết bị qua MQTT Retained (`app/config`):**
+  - Mọi cấu hình van, tên, chân GPIO, lịch tưới và tham số an toàn được lưu giữ trên EMQX (`retain: true`). Khi đăng nhập cùng tài khoản ở tablet/điện thoại/máy tính khác, Web tự động đồng bộ y hệt và tự kết nối lại khi tải lại trang.
+- **Ứng dụng điện thoại (PWA) thay thế `.apk` / Google Play:**
+  - Chọn chuẩn **Progressive Web App (PWA)** (`manifest.json` + `sw.js` Service Worker) để cài trực tiếp từ Chrome/Safari lên màn hình chính (dùng được cho cả **Android, iOS/iPadOS và Windows** chỉ với 1 bộ mã nguồn, cập nhật tức thì qua Netlify mà không tốn phí đăng ký Google Play/App Store hay cài file `.apk` thủ công).
+  - Giao diện tự động phát hiện chế độ chạy độc lập (`standalone`) để **ẩn nút/thẻ "Cài App điện thoại"** khi người dùng đã mở từ App đã cài.
 - **Giao diện hiện đại Liquid Glass (iPhone) + Liquid Acrylic (ColorOS 17):**
   - Hiệu ứng kính mờ bán trong suốt trên nền ambient mesh ở cả Light Mode & Dark Mode, bo góc lớn, viền sáng specular và dải ánh màu mảnh mềm chạy dọc mép đáy khung kính — tự đổi sắc độ theo trạng thái (*bình thường*, *đang tưới*, *chờ ngấm/cảnh báo*, *khóa lỗi*).
 - **8 màn hình chức năng đầy đủ** (`dashboard/index.html`):
-  1. **Trang chủ:** Global Fault Banner (chỉ hiện khi có cảnh báo/lỗi + nút Reset lỗi 1 chạm), thời tiết thật (nhiệt độ, xác suất mưa, độ ẩm không khí — đã loại bỏ số `lux` ảo), thẻ độ ẩm từng vùng kèm pha State Machine, điều khiển nhanh, biểu đồ 24h, Trung tâm Cảnh báo & Lỗi thiết bị.
-  2. **Điều khiển van:** Bật/tắt độc lập 3 van, phân biệt rõ 3 chế độ (*Tự động thông minh*, *Theo lịch cố định*, *Thủ công*), đếm ngược, nút **Dừng tất cả** khẩn cấp.
+  1. **Trang chủ:** Global Fault Banner (chỉ hiện khi có cảnh báo/lỗi + nút Reset lỗi 1 chạm), thời tiết thật (nhiệt độ, xác suất mưa, độ ẩm không khí — đã loại bỏ số `lux` ảo), thẻ độ ẩm từng vùng kèm pha State Machine, điều khiển nhanh, biểu đồ 24h trực tiếp, Trung tâm Cảnh báo & Lỗi thiết bị.
+  2. **Điều khiển van:** Hỗ trợ **thêm/sửa/xóa van linh hoạt (0–6 van)**, đặt tên khu vực, chọn chân **Relay GPIO** và tùy chọn gắn/tháo **cảm biến ẩm ADC1 GPIO**; van không cảm biến tự động chạy theo lịch mặc định và khóa không cho bật Chế độ Thông minh. Cửa sổ Cài đặt Van giữ nháp tạm và yêu cầu **kéo trượt để xác nhận (Slide-to-Confirm)** khi Áp dụng hoặc Xóa van.
   3. **Lịch tưới:** Tạo lịch lặp theo thứ (`T2–CN`), đồng bộ qua MQTT.
-  4. **Thời tiết:** Tích hợp **Open-Meteo API** (nhiệt độ, độ ẩm KK, gió, xác suất mưa 5 ngày, fallback offline).
-  5. **Biểu đồ & Nhật ký:** Đồ thị 24h & 7 ngày (Chart.js) + nhật ký hệ thống.
-  6. **Chế độ Giả lập (tích hợp kết nối ESP32 MQTT):** Công tắc Bật/Tắt Giả lập nổi bật; khi BẬT cung cấp 8 nút kịch bản test nhanh State Machine v2 (*Đất khô 22%*, *Mưa 80% + Khô Mồi 1/3*, *% Mưa tụt 20% Xả 2/3*, *Mưa thật*, *Lỗi tắc van*, *Lỗi đứt dây ADC = 0*, *Tua nhanh +15 phút*, *Reset lỗi*); khi TẮT dùng để kết nối ESP32 thật qua MQTT (`wss://`).
-  7. **Cài đặt & 8. Cẩm nang chăm sóc:** Chỉnh tham số an toàn v2 (`INFILTRATION_DELAY`, `MIN_MOISTURE_DELTA`, `WAIT_RAIN_TIME`, `FAULT_RETRY_DELAY`, `MAX_VALVE_ON_TIME`, `EMERGENCY_DRY_PCT`, `SEQUENTIAL_QUEUE`) và đồng bộ xuống ESP32 qua `system/config`; Light/Dark Mode, song ngữ Việt–Anh, cài PWA trên điện thoại.
+  4. **Thời tiết:** Tích hợp **Open-Meteo API** (nhiệt độ, độ ẩm KK, gió, xác suất mưa 5 ngày, fallback offline); ngưỡng hoãn/tưới mồi theo xác suất mưa mặc định **`70%`**.
+  5. **Biểu đồ & Nhật ký:** Đồ thị độ ẩm 24h & lượng nước đã tưới 7 ngày (đã loại bỏ cột ước tính tiết kiệm mưa) + nhật ký hệ thống.
+  6. **Chế độ Giả lập & Kết nối ESP32:** Công tắc Bật/Tắt Giả lập; khi BẬT cung cấp 8 nút kịch bản test nhanh (*Đất khô 22%*, *Mưa 80% + Khô Mồi 1/3*, *% Mưa tụt 20% Xả 2/3*, *Mưa thật*, *Lỗi tắc van*, *Lỗi đứt dây ADC = 0*, *Tua nhanh +15 phút*, *Reset lỗi*); khi TẮT kết nối ESP32 thật qua EMQX TLS (`wss://`).
+  7. **Cài đặt & 8. Cẩm nang chăm sóc:** Chỉnh tham số an toàn (`INFILTRATION_DELAY`, `MIN_MOISTURE_DELTA`, `WAIT_RAIN_TIME`, `FAULT_RETRY_DELAY`, `MAX_VALVE_ON_TIME`, `EMERGENCY_DRY_PCT`, `SEQUENTIAL_QUEUE`) và đồng bộ xuống ESP32 (`system/config`, lưu NVS); Light/Dark Mode, song ngữ Việt–Anh.
 - **Nhận diện giống cây & Tự cấu hình tưới 3 lớp (`dashboard/app.js`):** 16 giống cây/cỏ phổ biến + tự nhập tên cây bất kỳ qua CSDL >160 từ khóa, suy luận tiền tố và Wikipedia `vi`/`en` để tự đề xuất `minMoisture` – `maxMoisture` và đồng bộ xuống ESP32.
 
 ### 4.2. Firmware nhúng chuẩn công nghiệp (`firmware/`)
 - **Lõi điều khiển C99 tách biệt phần cứng (`irrigation_ctrl.h` / `irrigation_ctrl.c`):**
   - Tuân thủ **MISRA-C:2012 & Ganssle Standard**: kiểu kích thước cố định, không cấp phát động, kiểm tra `NULL`/biên, 1 điểm `return`, chống tràn `uint32_t millis()`, bộ đếm chi tiết theo giây.
   - **Đã triển khai đầy đủ State Machine v2:** hàng đợi tuần tự 1 van/lúc, tưới mồi `1/3` + *Rain Headroom*, phát hiện mưa phần mềm khi van đóng, giám sát lỗi 2 tầng (ADC biên + $\Delta Moisture$) & khóa 2 nấc (`FAULT_LOCKED`), khóa trưa nắng gắt (`11h–14h > 33°C`) cho lịch thường nhưng cho phép tưới khẩn cấp (`<= 25%`) vượt khóa để cứu rễ kịp thời.
-- **Adapter ESP32 (`firmware/esp32_firmware_sample.ino`):** Wi-Fi/MQTT **non-blocking**, **Hardware Watchdog 8s** (tương thích ESP-IDF v4/v5), đồng bộ giờ **NTP**, lưu cấu hình/lịch vào **NVS (`Preferences`)**, tự gọi **Open-Meteo** mỗi 30 phút (có cache), hàng đợi log cảnh báo offline, hỗ trợ đầy đủ MQTT topics v2 (`system/config`, `schedule/set`, `fault/reset`, `state`, `alert`).
+- **Adapter ESP32 (`firmware/esp32_firmware_sample.ino`):** Wi-Fi/MQTT **non-blocking**, **Captive Portal cấu hình 1 lần (`EcoGrow-Setup`, `192.168.4.1`)** gộp cả Wi-Fi + **EMQX Cloud Serverless (TLS port `8883` + Username/Password)** lưu vào NVS (không lộ mật khẩu trên GitHub, giao diện HTML/CSS/SVG nội bộ siêu nhẹ ~4 KB, hỗ trợ giữ nút **`BOOT` (`GPIO 0`) 3 giây** để đổi Wi-Fi/MQTT), **Hardware Watchdog 8s** (tương thích ESP-IDF v4/v5), đồng bộ giờ **NTP**, lưu cấu hình/lịch vào **NVS (`Preferences`)**, tự gọi **Open-Meteo** mỗi 30 phút (có cache), hàng đợi log cảnh báo offline, hỗ trợ đầy đủ MQTT topics v2 (`system/config`, `schedule/set`, `fault/reset`, `state`, `alert`).
+- **Tối ưu triển khai Netlify (`netlify.toml`):** Cấu hình `ignore` theo thư mục `dashboard/` và quy ước `[skip ci]` khi chỉ sửa `firmware/`/`docs/` để tiết kiệm hạn mức build của Netlify.
 - **Kiểm thử 2 lớp nghiêm ngặt:** Host Testing (`firmware/test/test_irrigation_ctrl.c`) pass GCC `-std=c99 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow` với **0 warnings** (`ALL MISRA-C v2 IRRIGATION TESTS PASSED`); Target Hardware Test đã xác thực trên mạch ESP32 thật (`COM3`, `ESP32-D0WD-V3`).
 
 ### 4.3. Tổng hợp 3 chế độ vận hành đã chuẩn hóa (`docs/WORKFLOW_GUIDE.md`)
@@ -153,7 +162,15 @@ Toàn bộ các tính năng cốt lõi v1 và hệ thống thuật toán an toà
 | **Giai đoạn 3 (Đã xong)** | Firmware lõi v1 chuẩn MISRA-C:2012, pass unit test GCC `0` warnings & nạp test mạch ESP32 thật trên `COM3` | Hoàn thành (`firmware/`) |
 | **Giai đoạn 4 (Đã xong)** | Thiết kế đặc tả v2 (`docs/smart_irrigation_v2_spec.md`) & Tài liệu quy trình chuẩn (`docs/WORKFLOW_GUIDE.md`) | Hoàn thành |
 | **Giai đoạn 5 (Đã xong)** | Hiện thực State Machine v2 vào `irrigation_ctrl.c`, `esp32_firmware_sample.ino`, pass GCC `0` warnings; nâng cấp Web PWA (Liquid Glass, Chế độ Giả lập v2, Báo lỗi & Reset lỗi, Tham số an toàn v2) và deploy Netlify | Hoàn thành (`firmware/`, `dashboard/`) |
-| **Giai đoạn 6 (Tiếp theo)** | Nạp firmware v2 lên ESP32 thực địa, lắp hộp IP65 + đi dây chống nhiễu/chống nước ngoài vườn, hiệu chuẩn mốc `SOIL_DRY_RAW`/`SOIL_WET_RAW` thực tế & nghiệm thu | Kế hoạch thực địa |
+| **Giai đoạn 6 (Đã xong)** | Tích hợp Wi-Fi Captive Portal (`EcoGrow-Setup`) + EMQX Cloud Serverless TLS (`8883`) cấu hình 1 lần lưu NVS, nút `BOOT` reset Wi-Fi/MQTT, phát hiện cảm biến chưa cắm (`null`), tối ưu Netlify `ignore` (`dashboard/`), nạp kiểm thử thực tế trên ESP32 `COM3` | Hoàn thành (`firmware/`, `netlify.toml`) |
+| **Giai đoạn 7 (Đã xong)** | Nâng cấp toàn diện Web & Firmware 6 van: Trang đăng nhập EMQX tách riêng (mặc định Chế độ Thực tế, không điền sẵn tài khoản, bỏ form HiveMQ cũ, nút Đăng xuất ở 3 vị trí), quản lý linh hoạt 0–6 van & đồng bộ chân GPIO động xuống ESP32 (`hardware/config` lưu NVS, sửa lỗi mất menu chọn chân khi MQTT cập nhật), bỏ số `L/phút` cố định & đổi biểu đồ 7 ngày sang Thời gian tưới (Phút), Slide-to-Confirm, ẩn nút cài App khi chạy standalone, tự ẩn/thu gọn Topbar khi cuộn trên điện thoại; nâng lõi MISRA-C lên 6 van (pass GCC `0` warnings) & nạp thực tế lên ESP32 `COM3` | Hoàn thành (`dashboard/`, `firmware/`) |
+| **Giai đoạn 8 (Tiếp theo)** | Đẩy bản Web + Firmware mới lên GitHub/Netlify (bật `HTTPS` cài lại PWA), lắp hộp IP65 + đi dây chống nhiễu/chống nước ngoài vườn, hiệu chuẩn mốc `SOIL_DRY_RAW`/`SOIL_WET_RAW` thực tế & nghiệm thu | Kế hoạch thực địa |
+
+### 6.1. Kiến trúc mở rộng thương mại nhiều người dùng (Multi-tenant IoT)
+Khi thương mại hóa cho hàng nghìn hộ gia đình dùng chung hệ thống:
+1. **Định danh phần cứng duy nhất (`Device ID` theo MAC):** Mỗi mạch ESP32 tự sinh mã định danh duy nhất từ eFuse MAC (ví dụ `a4f00f8e94d0`) và tách riêng toàn bộ topic theo `ecogrow/<DeviceID>/#` thay vì dùng chung một prefix cố định.
+2. **Ghép nối qua mã QR & Lưu theo tài khoản:** Người dùng quét mã QR in trên hộp mạch để gắn `Device ID` vào tài khoản của mình. Nhờ mối liên kết `Tài khoản ↔ Danh sách Device ID` lưu trên Database (hoặc Retained theo User), **1 tài khoản quản lý được nhiều mạch ESP32** và đăng nhập trên mọi điện thoại/tablet đều tự hiện đúng thiết bị của nhà mình.
+3. **Đăng ký tự động & Phân quyền ACL trên EMQX:** Backend (Node.js / Supabase / Firebase) xử lý đăng ký Email/SĐT của người dùng, tự động gọi API EMQX tạo tài khoản MQTT và gán luật **ACL (Authorization)** chỉ cho phép User đọc/ghi đúng `ecogrow/<DeviceID>/#` thuộc sở hữu — đảm bảo cách ly hoàn toàn dữ liệu và quyền đóng/mở van giữa các hộ gia đình.
 
 ---
 
