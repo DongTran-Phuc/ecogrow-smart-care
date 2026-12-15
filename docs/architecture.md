@@ -1,69 +1,74 @@
-# Kiến trúc hệ thống — EcoGrow Smart Care
+# Kiến trúc Kỹ thuật, Bảo mật & Thi công Thực địa — EcoGrow Smart Care
 
-## 1. Luồng kết nối tổng thể
-
-```
-[3 Cảm biến độ ẩm đất] ──► [ESP32 + Relay 3 van 12V]
-                                   │
-                   MQTT TCP (port 1883 / 8883 TLS)
-                                   ▼
-                       [MQTT Broker (HiveMQ / EMQX)]
-                                   ▲
-                 MQTT over WebSocket Secure (wss://, port 8884)
-                                   │
-     [Open-Meteo Weather API] ──► [Web Dashboard trên Netlify (HTTPS)]
-     (Nhiệt độ, độ ẩm KK, mưa)
-```
-
-### Phân chia vai trò thông minh (Gọn nhẹ, chuẩn nhúng)
-- **ESP32 (`firmware/` viết theo chuẩn MISRA-C:2012 + Ganssle):** Tách rõ phần logic C99 độc lập phần cứng (`include/`, `src/`) có thể kiểm thử bằng GCC trên máy host trước khi nạp vào sketch Arduino (`esp32_firmware_sample.ino`).
-- **Web Dashboard (`dashboard/` + Open-Meteo API):** Tự động lấy nhiệt độ, độ ẩm không khí, gió và xác suất mưa thực tế theo khu vực để hiển thị và tự chỉnh thời lượng tưới.
-- **MQTT Broker:** Cầu nối 2 chiều để Web trên Netlify (HTTPS qua `wss://`) điều khiển ESP32 (TCP `1883`/`8883`) từ xa ở bất kỳ đâu.
-
-> **Khuyến nghị khi dùng thật:** Nên dùng Broker riêng miễn phí (như HiveMQ Cloud / EMQX Cloud) có `username/password` và đổi `Topic Prefix` riêng thay vì dùng Broker công cộng không mật khẩu.
+> **Phạm vi tài liệu:** Đi sâu vào thiết kế kết nối, cấp phát mạng không cần sửa code (Captive Portal + NVS), cơ chế đồng bộ đa thiết bị (`Retained MQTT`), phân tách bảo mật thương mại (Multi-tenant) và kỹ thuật thi công dây ngoài trời.  
+> *(Xem sơ đồ tổng quan, bảng chân GPIO và bản đồ 11 MQTT Topic rút gọn tại [README.md](../README.md).)*
 
 ---
 
-## 2. Cấu trúc Module Firmware (`firmware/`)
+## 1. Phân tách vai trò kiến trúc (Offline-first)
 
-```text
-firmware/
-├── include/
-│   ├── irrigation_config.h       # Hằng số cấu hình, sơ đồ chân GPIO, kích thước buffer
-│   └── irrigation_ctrl.h         # Khai báo kiểu dữ liệu & API chuẩn MISRA-C:2012
-├── src/
-│   └── irrigation_ctrl.c         # Logic điều khiển van, bộ đếm chống tràn millis(), ADC đất
-├── test/
-│   └── test_irrigation_ctrl.c    # Bộ unit test chạy bằng GCC trên máy tính
-└── esp32_firmware_sample.ino     # Adapter Arduino ESP32 (Wi-Fi + PubSubClient + GPIO)
-```
+Hệ thống vận hành theo mô hình **ESP32 là nguồn thực thi chuẩn (Single Source of Truth)**, tách biệt rõ trách nhiệm giữa phần cứng tại vườn và giao diện điều khiển trên trình duyệt:
 
----
-
-## 3. Sơ đồ chân GPIO trên ESP32 (`firmware/include/irrigation_config.h`)
-
-| Thành phần | Hằng số | Chân ESP32 | Ghi chú |
-|---|---|---|---|
-| Van 1 — Bãi cỏ sân trước | `GPIO_RELAY_VALVE_1` | `GPIO 26` | Relay kênh 1 (`RELAY_ACTIVE_LEVEL = 0U`) |
-| Van 2 — Vườn rau sạch | `GPIO_RELAY_VALVE_2` | `GPIO 27` | Relay kênh 2 |
-| Van 3 — Cây cảnh & Giàn hoa | `GPIO_RELAY_VALVE_3` | `GPIO 14` | Relay kênh 3 |
-| Cảm biến độ ẩm đất 1 | `GPIO_SOIL_SENSOR_1` | `GPIO 34` | Analog ADC1 (an toàn khi bật Wi-Fi) |
-| Cảm biến độ ẩm đất 2 | `GPIO_SOIL_SENSOR_2` | `GPIO 35` | Analog ADC1 |
-| Cảm biến độ ẩm đất 3 | `GPIO_SOIL_SENSOR_3` | `GPIO 32` | Analog ADC1 |
-| Nút Reset Wi-Fi (`BOOT`) | `GPIO_WIFI_RESET_BTN` | `GPIO 0` | Active-LOW (`INPUT_PULLUP`), giữ 3 giây để xóa Wi-Fi & mở Captive Portal `EcoGrow-Setup` (`192.168.4.1`) |
-
-*(Mở rộng tùy chọn sau này nếu muốn lắp thêm: DHT22 ở `GPIO 4`, cảm biến mưa ở `GPIO 33`, BH1750 I2C, lưu lượng YF-S201, mực nước bồn HC-SR04.)*
-
----
-
-## 4. Bản đồ MQTT Topic
-
-Với `TOPIC_PREFIX = "ecogrow/esp32"`:
-
-| Hướng truyền | Topic | Nội dung JSON mẫu |
+| Tầng hệ thống | Thành phần | Trách nhiệm cốt lõi |
 |---|---|---|
-| ESP32 → Web | `ecogrow/esp32/sensors` | `{"soil":[48,55,60]}` |
-| ESP32 → Web | `ecogrow/esp32/status` | `{"online":true,"rssi":-58,"uptime":1200}` |
-| Web → ESP32 | `ecogrow/esp32/valve/{1..3}/set` | `{"state":"ON","durationMin":10}` |
-| Web → ESP32 | `ecogrow/esp32/mode/set` | `{"mode":"auto"}` |
-| Web → ESP32 | `ecogrow/esp32/schedule/set` | Danh sách lịch tưới dạng JSON array |
+| **Tầng chấp hành & an toàn** | ESP32 (`firmware/`) | Tự đọc cảm biến đất ADC1, chạy State Machine v2, quản lý hàng đợi tuần tự 1 van/lúc, gọi Open-Meteo (mỗi `30` phút), đồng bộ giờ **NTP**, lưu bền vững vào **NVS** và tự đóng van qua Hardware Watchdog `8s`. Mất Wi-Fi không làm gián đoạn tưới. |
+| **Tầng trung gian bảo mật** | EMQX Cloud Serverless | Kết nối ESP32 qua **MQTTS TLS (`8883`)** và Web PWA qua **MQTT over WSS (`8084`)**, xác thực bằng `Username/Password` và hỗ trợ gói tin **Retained** để lưu trạng thái cấu hình mới nhất. |
+| **Tầng điều khiển & hiển thị** | Web Dashboard PWA (`dashboard/`) | Màn hình đăng nhập EMQX, cấu hình 0–6 van linh hoạt, chỉnh ngưỡng ẩm/tham số an toàn v2, nhận diện giống cây 3 lớp, hiển thị pha tưới/lỗi, biểu đồ độ ẩm 24h & phút tưới 7 ngày, chế độ Giả lập kiểm thử. |
+
+---
+
+## 2. Cơ chế Provisioning 1 lần (Captive Portal + NVS)
+
+Để tránh việc phải cài cứng mật khẩu Wi-Fi hay tài khoản EMQX trong mã nguồn công khai trên GitHub, firmware triển khai cơ chế cấu hình động qua **Non-Volatile Storage (NVS)**:
+
+1. **Điều kiện kích hoạt Captive Portal (`EcoGrow-Setup`):**
+   - Lần đầu cấp nguồn khi NVS (`ecogrow_wifi`) chưa có thông tin mạng.
+   - Hoặc khi người dùng **nhấn giữ nút `BOOT` (`GPIO 0`) trong `3` giây** lúc mạch đang chạy (`WIFI_RESET_HOLD_MS = 3000UL`) để xóa cấu hình cũ và đổi sang Wi-Fi/Broker mới.
+2. **Luồng cấu hình tại `http://192.168.4.1`:**
+   - ESP32 mở đồng thời SoftAP (`EcoGrow-Setup`) + `DNSServer` (chuyển hướng mọi truy vấn tên miền về `192.168.4.1` để điện thoại tự bật trang đăng nhập) + `WebServer` dựng sẵn HTML/CSS/SVG nội bộ siêu nhẹ (buffer `8192U`, dự phòng footer `2800U` để giao diện luôn trọn vẹn khi quét nhiều mạng).
+   - Cho phép quét danh sách Wi-Fi `2.4GHz` lân cận kèm RSSI, điền mật khẩu Wi-Fi và thông số **EMQX Cloud** (`Host`, `Port 8883`, `Username`, `Password`).
+3. **Bền vững & Non-blocking:**
+   - Sau khi lưu vào hai phân vùng NVS `ecogrow_wifi` và `ecogrow_mqtt`, ESP32 tự khởi động lại. Nếu mạng nhà bị mất tạm thời, hàm `ensure_network_nonblocking()` tự thử kết nối lại theo chu kỳ mà **không chặn vòng lặp tưới** hay làm kích hoạt Watchdog `8s`.
+
+### Các phân vùng NVS trên ESP32 (`Preferences`)
+| Namespace NVS | Dữ liệu lưu trữ | Mục đích |
+|---|---|---|
+| `ecogrow_wifi` | `ssid`, `pass` | Giữ thông tin Wi-Fi qua các lần mất điện |
+| `ecogrow_mqtt` | `host`, `port`, `user`, `pass` | Thông số kết nối EMQX Cloud TLS |
+| `ecogrow_cfg` | Tham số an toàn v2, tọa độ `lat`/`lon`, ngưỡng từng van, bản đồ chân động (`zX_en`, `zX_rel`, `zX_hsen`, `zX_sen`) | Khởi động lại vẫn giữ đúng cấu hình chân GPIO & thông số v2 đã cài từ Web |
+| `ecogrow_sch` | Danh sách lịch tưới (`s_schedule_count`, mảng `local_schedule_t`) | Chạy lịch tưới độc lập kể cả khi mất Internet |
+
+---
+
+## 3. Đồng bộ đa thiết bị & Đồng bộ chân GPIO động
+
+1. **Đồng bộ giữa các thiết bị Web (`app/config` — `retain: true`):**
+   - Khi một thiết bị (máy tính/điện thoại) thêm, sửa, xóa van hoặc đổi lịch/quy tắc thời tiết, Web xuất bản toàn bộ cấu hình kèm `senderId` (`WEB_SESSION_ID`) và `updatedAt` lên `ecogrow/esp32/app/config` với cờ `retain = true`.
+   - Khi mở Web từ một tablet khác và đăng nhập cùng tài khoản EMQX, trình duyệt lập tức nhận gói Retained mới nhất để đồng bộ y hệt danh sách van, tên, giống cây và lịch tưới (bỏ qua nếu `senderId` trùng chính phiên đang mở).
+2. **Đồng bộ chân phần cứng xuống ESP32 (`hardware/config` — `retain: true`):**
+   - Mỗi lần cấu hình van thay đổi trên Web, Web gửi gói JSON rút gọn `{"zones":[{"id":1,"r":26,"s":34},...]}` lên `ecogrow/esp32/hardware/config`.
+   - ESP32 đóng toàn bộ van đang mở về trạng thái an toàn (`RELAY_INACTIVE_LEVEL`), kiểm tra chân gửi xuống có nằm trong **Allowlist hợp lệ** (10 chân Relay an toàn `26, 27, 14, 25, 13, 18, 19, 21, 22, 23`; 6 chân ADC1 `34, 35, 32, 33, 36, 39`), chạy `pinMode(..., OUTPUT)` cho các chân mới và lưu ngay xuống `ecogrow_cfg`.
+   - Với các van bị bỏ chọn cảm biến (`s = 0`), ESP32 không đọc ADC, trả giá trị `null` trong `sensors` (tránh báo lỗi `ADC_LOW`/`ADC_HIGH` giả) và trên Web khóa van đó ở chế độ **Theo lịch cố định**.
+
+---
+
+## 4. Kiến trúc bảo mật & Hướng mở rộng thương mại (Multi-tenant IoT)
+
+### Hiện trạng bảo mật
+- Mật khẩu Wi-Fi và EMQX không lưu trong mã nguồn GitHub: phía ESP32 lưu trong **NVS**, phía Web lưu tạm trong `localStorage` của trình duyệt người dùng và bị xóa sạch khi bấm **Đăng xuất**.
+- Toàn bộ giao tiếp mạng đều mã hóa **TLS** (`8883` cho ESP32 qua `WiFiClientSecure`, `wss://` cổng `8084` cho trình duyệt).
+
+### Lộ trình nâng cấp cho hàng nghìn hộ gia đình (Multi-tenant)
+1. **Định danh phần cứng theo eFuse MAC (`Device ID`):** Mỗi ESP32 tự sinh định danh duy nhất từ địa chỉ MAC (hiện firmware đã dùng `ecogrow-esp32-%08lx` làm `Client ID`) và tách prefix topic thành `ecogrow/<DeviceID>/#` thay vì dùng chung `ecogrow/esp32`.
+2. **Ghép nối qua mã QR & Liên kết tài khoản:** In mã QR chứa `Device ID` lên hộp thiết bị; khi người dùng quét QR trên App, Backend gắn `Device ID` vào tài khoản của họ — giúp **1 tài khoản quản lý nhiều mạch ESP32** và tự nạp danh sách thiết bị trên mọi máy đăng nhập.
+3. **Đăng ký tự động & Phân quyền ACL trên EMQX:** Backend (Node.js / Supabase / Firebase) tiếp nhận đăng ký người dùng mới, gọi API quản trị của EMQX tạo tài khoản MQTT riêng và gắn luật **ACL (Authorization)** chỉ cho phép đọc/ghi đúng nhánh `ecogrow/<DeviceID>/#` thuộc sở hữu.
+
+---
+
+## 5. Kỹ thuật thi công dây cảm biến & vỏ bảo vệ ngoài trời
+
+Khi kéo dây cảm biến Analog từ hộp điều khiển trung tâm ra bồn hoa/sân cỏ, áp dụng 4 biện pháp thực địa sau:
+1. **Chống suy hao & nhiễu EMI trên dây dài (> 2–3m):** Dùng dây tín hiệu bọc chống nhiễu hoặc **cáp mạng LAN Cat5e/Cat6** xoắn đôi kết hợp mạch lọc thông thấp **RC** tại đầu vào ADC (firmware lấy trung bình `SOIL_SAMPLE_COUNT = 5U` mẫu). Với khoảng cách lớn (> 5–10m), cân nhắc cảm biến chuẩn công nghiệp **RS485 Modbus**.
+2. **Chống nước & ăn mòn đầu mạch cảm biến:** Đổ **keo epoxy** hoặc bọc **ống co nhiệt có keo** bịt kín toàn bộ phần linh kiện điện tử và mối hàn ở đầu trên bản mạch cảm biến điện dung; khuyến nghị cấp nguồn cảm biến gián đoạn qua GPIO/MOSFET mỗi khi đo.
+3. **Bảo vệ chân ADC & chống nước chảy ngược vào hộp:** Mắc nối tiếp điện trở hạn dòng **1kΩ – 4.7kΩ** trên đường tín hiệu về ESP32; đặt **ốc siết cáp (cable gland) ở mặt đáy hộp IP65** và uốn dây võng chữ U (**drip loop**) để nước mưa nhỏ giọt xuống đất thay vì men theo dây vào mạch.
+4. **An toàn cơ học ngoài vườn:** Đi dây sát mép tường/gạch bồn hoa hoặc luồn trong **ống nhựa HDPE / ống ruột gà** bảo vệ khỏi máy cắt cỏ và côn trùng gặm nhấm.

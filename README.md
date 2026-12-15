@@ -1,71 +1,179 @@
-# EcoGrow Smart Care — Hệ thống Chăm Cây & Tưới Tiêu Thông Minh (ESP32 + Web Dashboard)
+# EcoGrow Smart Care — Hệ thống Chăm Cây & Tưới Tiêu Thông Minh (ESP32 + Web PWA)
 
-**EcoGrow Smart Care** là hệ thống IoT kết hợp **đo độ ẩm đất trực tiếp tại gốc cây** (ESP32 + 3 cảm biến độ ẩm đất + 3 van điện từ 12V) với **dự báo thời tiết thực tế (Open-Meteo API)** để tự chỉnh lượng nước, hẹn lịch tưới và điều khiển từ xa qua **MQTT**.
+**EcoGrow Smart Care** là hệ thống IoT chăm sóc sân vườn hoạt động theo kiến trúc **Offline-first**, kết hợp **đo độ ẩm đất trực tiếp tại gốc cây (ESP32 + cảm biến điện dung + van điện từ 12V)** với **dự báo thời tiết trực tuyến (Open-Meteo API)** và **điều khiển bảo mật qua EMQX Cloud MQTT (TLS)**.
 
-- **Web Dashboard trực tuyến:** https://ecogrow-smart-care.netlify.app
-- **Quy trình làm việc & Chuẩn code MISRA-C:** [docs/development_workflow.md](docs/development_workflow.md)
+- **Web Dashboard PWA trực tuyến:** https://ecogrow-smart-care.netlify.app
+- **Báo cáo tổng quan sản phẩm:** [docs/PRODUCT_REPORT.md](docs/PRODUCT_REPORT.md)
+- **Tài liệu luồng vận hành & thuật toán:** [docs/WORKFLOW_GUIDE.md](docs/WORKFLOW_GUIDE.md)
+- **Đặc tả thuật toán an toàn v2:** [docs/smart_irrigation_v2_spec.md](docs/smart_irrigation_v2_spec.md)
 - **Kiến trúc & Bản đồ MQTT:** [docs/architecture.md](docs/architecture.md)
+- **Quy trình phát triển & chuẩn MISRA-C:** [docs/development_workflow.md](docs/development_workflow.md)
 
-## Cấu trúc dự án
+---
+
+## 1. Kiến trúc tổng thể hệ thống
+
+```mermaid
+flowchart LR
+    S["Cảm biến độ ẩm đất điện dung<br/>(ADC1: GPIO 34, 35, 32, 33, 36, 39)"] -->|Tín hiệu Analog có dây| ESP["ESP32 DevKit V1<br/>(Offline-first MISRA-C:2012<br/>Watchdog 8s + NVS + Captive Portal)"]
+    ESP -->|Kích Active-LOW<br/>Relay GPIO động| RELAY["Module Relay 5V (Opto cách ly)<br/>+ Diode 1N4007"]
+    RELAY -->|Nguồn 12V DC| VALVES["Van điện từ nước 12V NC<br/>(Linh hoạt 0–6 khu vực)"]
+
+    ESP <-->|"MQTT over TLS (Port 8883)"| BROKER["EMQX Cloud Serverless<br/>(Xác thực Username / Password)"]
+    BROKER <-->|"MQTT over WSS (Port 8084)"| WEB["Web Dashboard PWA<br/>(Netlify HTTPS / Mobile App)"]
+
+    METEO["Open-Meteo Weather API<br/>(Nhiệt độ, Độ ẩm KK, Xác suất mưa)"] -->|HTTPS JSON| WEB
+    METEO -->|Đồng bộ chu kỳ 30p| ESP
+```
+
+---
+
+## 2. Cấu trúc thư mục dự án
 
 ```text
 ecogrow-smart-care/
-├── dashboard/                      # Giao diện Web Dashboard (HTML/CSS/JS thuần, Light & Dark Mode)
-│   ├── index.html
-│   ├── styles.css
-│   └── app.js
-├── firmware/                       # Firmware nhúng chuẩn MISRA-C:2012 & Ganssle Standard
+├── dashboard/                          # Web Dashboard PWA (HTML/CSS/JS thuần, không phụ thuộc framework)
+│   ├── index.html                      # Trang đăng nhập EMQX + 8 màn hình điều khiển
+│   ├── styles.css                      # Giao diện Liquid Glass (Light/Dark Mode) & Responsive Mobile
+│   ├── app.js                          # Logic MQTT, đồng bộ đa thiết bị, cây trồng 3 lớp, biểu đồ Chart.js
+│   ├── manifest.json                   # Cấu hình cài đặt ứng dụng PWA (Android / iOS / Windows)
+│   ├── sw.js                           # Service Worker quản lý cache ngoại tuyến
+│   └── icon.svg                        # Biểu tượng ứng dụng vector
+├── firmware/                           # Firmware nhúng tách lõi chuẩn MISRA-C:2012 & Ganssle Standard
 │   ├── include/
-│   │   ├── irrigation_config.h     # Hằng số cấu hình, sơ đồ chân GPIO, buffer cố định
-│   │   └── irrigation_ctrl.h       # Prototype & kiểu dữ liệu lõi điều khiển van
+│   │   ├── irrigation_config.h         # Hằng số an toàn v2, cấu hình GPIO, EMQX TLS & Captive Portal
+│   │   └── irrigation_ctrl.h           # Kiểu dữ liệu & API lõi State Machine tưới tiêu
 │   ├── src/
-│   │   └── irrigation_ctrl.c       # Logic C99 thuần (chống tràn millis, hysteresis độ ẩm, kiểm tra biên/NULL)
+│   │   └── irrigation_ctrl.c           # Lõi C99 thuần (hàng đợi tuần tự, tưới mồi 1/3, ΔMoisture, chống tràn millis)
 │   ├── test/
-│   │   ├── test_irrigation_ctrl.c  # Unit test chạy bằng GCC trên máy tính
-│   │   └── check_esp32_connection.py # Script Python kiểm tra cổng COM, esptool flash-id & Serial ESP32
+│   │   ├── test_irrigation_ctrl.c      # Bộ Unit Test C99 cho toàn bộ 6 vùng tưới
+│   │   └── check_esp32_connection.py   # Công cụ kiểm tra cổng COM, Flash ID, MAC & Serial ESP32
 │   ├── esp32_hardware_test/
-│   │   └── esp32_hardware_test.ino # Sketch kiểm tra phần cứng ESP32 (ADC, Relay sweep, Wi-Fi scan, MQTT)
-│   └── esp32_firmware_sample.ino   # Sketch Arduino nạp cho ESP32
-├── docs/                           # Tài liệu kiến trúc & quy trình SCM
+│   │   └── esp32_hardware_test.ino     # Sketch test riêng phần cứng (ADC, Relay sweep, Wi-Fi, MQTT)
+│   └── esp32_firmware_sample.ino       # Firmware chính ESP32 (Captive Portal, NVS, TLS 8883, Watchdog)
+├── docs/                               # Tài liệu thiết kế, báo cáo sản phẩm & quy chuẩn kỹ thuật
+│   ├── PRODUCT_REPORT.md
+│   ├── WORKFLOW_GUIDE.md
+│   ├── smart_irrigation_v2_spec.md
 │   ├── architecture.md
 │   └── development_workflow.md
-├── netlify.toml                    # Cấu hình publish thư mục dashboard/ khi deploy lên Netlify
+├── netlify.toml                        # Cấu hình publish thư mục dashboard/ và bỏ qua build thừa
 └── README.md
 ```
 
-## Tính năng chính của mục `dashboard/`
+---
 
-- **Theo dõi thực tế & thời tiết:** Độ ẩm đất từng vùng từ ESP32, nhiệt độ/độ ẩm không khí/dự báo mưa từ **Open-Meteo**, cùng lưu lượng nước (L/phút), tổng lượng nước trong ngày và mực nước bồn (%).
-- **Điều khiển 3 van điện từ độc lập:** Bật/tắt thủ công, chọn nhanh thời lượng (5/10/15/30 phút) có đếm ngược, cài ngưỡng tự tưới & tự ngắt theo độ ẩm đất, nút **Dừng tất cả** khẩn cấp.
-- **Nhận diện giống cây & Tự lên lịch theo độ ẩm đất:** Hỗ trợ chọn nhanh **16 giống cây/cỏ phổ biến** (Cỏ nhung Nhật, Cỏ lá gừng, Cỏ Bermuda, Rau ăn lá, Rau ăn quả, Hoa hồng, Hoa giấy, Phong lan, Bonsai, Sen đá/Xương rồng, Cây ăn quả...) hoặc **tự nhập tên cây/cỏ bất kỳ** — hệ thống nhận diện qua CSDL thực vật + suy luận ngôn ngữ + tra cứu Wikipedia (khi có mạng) để tự đề xuất ngưỡng độ ẩm đất tối ưu và tự tạo lịch tưới đồng bộ xuống ESP32 qua MQTT (`ecogrow/esp32/zone/{1..3}/config`).
-- **Tự chỉnh theo thời tiết thực (Open-Meteo API):** Hoãn tưới khi xác suất mưa cao; tăng +25% khi nắng nóng (>34°C); giảm -30% khi mát ẩm; tránh tưới buổi trưa nắng gắt.
-- **Lên lịch tưới & Biểu đồ phân tích:** Tạo lịch lặp theo thứ (`T2–CN`), biểu đồ 24h & 7 ngày (Chart.js), nhật ký hoạt động chi tiết.
-- **Chế độ Sáng / Tối:** Nền trắng khung xanh lá thiên nhiên tươi mát (Light Mode) và nền đen rừng sâu viền xanh ngọc (Dark Mode).
-- **Mô phỏng ESP32 & Kết nối MQTT thật:** Thử nghiệm ngay trên trình duyệt bằng chế độ Mô phỏng, hoặc tắt mô phỏng để kết nối tới MQTT Broker (`wss://...`).
+## 3. Tính năng nổi bật
 
-## Phần cứng, Kiểm thử Host (GCC) & Nạp ESP32
+### A. Web Dashboard PWA (`dashboard/`)
+- **Đăng nhập EMQX trực tiếp & Bảo mật:**
+  - Mặc định khởi động ở màn hình đăng nhập vào **Chế độ Thực tế** (kết nối ngầm tới EMQX Cloud WSS `8084`, không lưu sẵn mật khẩu trên giao diện hay GitHub), kèm tùy chọn **Dùng thử Chế độ Giả lập** khi chưa cần phần cứng thật.
+  - Khi tắt Chế độ Giả lập, toàn bộ dữ liệu thử nghiệm và biểu đồ mẫu được xóa sạch để chỉ hiển thị dữ liệu thật từ ESP32.
+- **Quản lý van linh hoạt (0–6 van) & Đồng bộ chân GPIO động:**
+  - Thêm, đổi tên, sửa chân **Relay GPIO**, gắn/bỏ **cảm biến độ ẩm đất (ADC1)** hoặc xóa van ngay trên giao diện.
+  - Van không gắn cảm biến tự động chuyển về chế độ chạy theo lịch cố định và khóa chế độ Tự động thông minh cho đến khi gắn thêm cảm biến.
+  - Mọi thay đổi cài đặt quan trọng hoặc xóa van đều yêu cầu **Slide-to-Confirm** (trượt xác nhận) để tránh bấm nhầm trên màn hình cảm ứng.
+- **Đồng bộ đa thiết bị & đồng bộ xuống mạch thật:**
+  - Cấu hình van, giống cây, lịch tưới và quy tắc thời tiết đồng bộ tự động giữa nhiều trình duyệt/điện thoại qua MQTT Retained (`app/config`).
+  - Bản đồ chân Relay và Cảm biến trên Web tự động đẩy xuống ESP32 qua `hardware/config` (`retain: true`).
+- **Nhận diện giống cây 3 lớp:** Hỗ trợ chọn nhanh **16 giống cây/cỏ phổ biến** hoặc tự gõ tên cây bất kỳ (tra cứu bộ từ khóa thực vật + suy luận tiền tố + Wikipedia) để đề xuất ngưỡng ẩm `minMoisture` – `maxMoisture` phù hợp.
+- **Tự chỉnh theo thời tiết thực (Open-Meteo API):**
+  - Ngưỡng xác suất mưa mặc định **`70%`** (hoãn hoặc chuyển sang tưới mồi `1/3`), tăng `+25%` khi nắng nóng (`> 34°C`), giảm `-30%` khi trời mát ẩm, tránh tưới giữa trưa nắng gắt (`11h–14h > 33°C`).
+- **Biểu đồ trung thực & Giao diện tối ưu cho di động:**
+  - Biểu đồ độ ẩm đất 24h trực tiếp và **Tổng thời gian tưới 7 ngày qua (Phút)** dựa trên thời gian đóng/mở van thực tế (không dùng giá trị lưu lượng giả định).
+  - Giao diện **Liquid Glass** (hỗ trợ Sáng/Tối, song ngữ Việt–Anh), thanh tiêu đề trên điện thoại tự trượt ẩn mượt khi cuộn xuống, hỗ trợ cài **PWA** lên màn hình chính (và tự ẩn nút cài đặt khi đã chạy ở chế độ App độc lập).
 
-- **Phần cứng cốt lõi:** ESP32 DevKit V1, Module Relay 4 kênh 5V, 3 Van điện từ 12V DC (NC), 3 Cảm biến độ ẩm đất điện dung (`GPIO 34, 35, 32`), nguồn 12V + hạ áp LM2596 (5V) + Diode 1N4007. *(Không cần gắn thêm cảm biến nhiệt độ hay cảm biến mưa ngoài trời nhờ đã lấy từ Open-Meteo.)*
-- **Kiểm thử logic Firmware trên máy tính (GCC C99 nghiêm ngặt):**
-  ```powershell
-  gcc -std=c99 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -I firmware/include firmware/src/irrigation_ctrl.c firmware/test/test_irrigation_ctrl.c -o firmware/test_runner.exe
-  .\firmware\test_runner.exe
-  ```
-- **Kiểm tra kết nối & test phần cứng ESP32:**
-  - Chạy `python firmware/test/check_esp32_connection.py --port COM3` để kiểm tra chip ESP32, Flash ID, MAC và Serial.
-  - Mở [firmware/esp32_hardware_test/esp32_hardware_test.ino](firmware/esp32_hardware_test/esp32_hardware_test.ino) trong Arduino IDE (`115200 baud`) để test từng chân Relay (`R1 ON`, `R2 ON`, `R3 ON`, `SWEEP`, `STOP`), đọc ADC 3 cảm biến đất (`ADC`, `STREAM ON`), quét Wi-Fi (`WIFI`) và thử gói tin `MQTT`.
-- **Nạp firmware chính lên ESP32:** Mở [firmware/esp32_firmware_sample.ino](firmware/esp32_firmware_sample.ino) bằng Arduino IDE (cài 2 thư viện `PubSubClient` và `ArduinoJson`), cấu hình Wi-Fi & MQTT Broker khớp với tab **Kết nối ESP32 (MQTT)** trên web.
+### B. Firmware nhúng ESP32 (`firmware/`)
+- **Lõi điều khiển chuẩn MISRA-C:2012 (`irrigation_ctrl.c`):**
+  - Cấp phát tĩnh hoàn toàn (zero heap allocation), kiểm tra `NULL` & biên tham số chặt chẽ, chống tràn bộ đếm `uint32_t millis()`.
+  - **Hàng đợi tuần tự 1 van/lúc (`sequentialQueue`):** Giữ ổn định áp lực nước và dòng nguồn 12V khi nhiều vùng cùng đến lịch.
+  - **Tưới mồi 1/3 & *Rain Headroom*:** Khi dự báo mưa cao nhưng đất đang khô, hệ thống chỉ tưới `1/3` thời lượng để giữ rễ không héo, chờ `12` phút ngấm rồi theo dõi mưa tối đa `60` phút để quyết định hủy `2/3` còn lại hay tưới bù.
+  - **Giám sát lỗi 2 tầng (không cần cảm biến lưu lượng):** Phát hiện đứt/chập dây cảm biến ở hai biên ADC (`< 100` hoặc `> 4000`, báo `null` lên Web khi chưa cắm dây), và kiểm tra độ tăng ẩm $\Delta Moisture$ sau thời gian chờ ngấm (cảnh báo → tự thử lại sau `30` phút → khóa lỗi `FAULT_LOCKED` nếu lặp lại lần 2).
+  - **Phát hiện mưa phần mềm & Cứu hạn khẩn cấp:** Tự nhận biết trời mưa khi độ ẩm tăng $\ge 4\%$ lúc van đang đóng; tự mở van ngắn cứu rễ nếu độ ẩm tụt sâu $\le 25\%$ (vượt khóa trưa nắng).
+- **Cấu hình Wi-Fi & MQTT một lần qua Captive Portal:**
+  - Khi chưa có Wi-Fi hoặc khi người dùng **nhấn giữ nút `BOOT` (`GPIO 0`) 3 giây**, ESP32 mở điểm phát **`EcoGrow-Setup`** (`http://192.168.4.1`) cho phép chọn Wi-Fi `2.4GHz` và nhập thông tin EMQX Cloud một lần, lưu bền vững vào bộ nhớ **NVS (`Preferences`)** — không hardcode mật khẩu Wi-Fi/EMQX trong mã nguồn.
+- **Vận hành bền bỉ (Offline-first):** Đồng bộ giờ **NTP**, tự lưu lịch tưới và ngưỡng từng vùng vào NVS, duy trì **Hardware Watchdog 8 giây** và hàng đợi cảnh báo ngoại tuyến khi mất kết nối tạm thời.
 
-## Chạy thử Web trên máy cá nhân
+---
 
+## 4. Linh kiện phần cứng & Sơ đồ chân GPIO
+
+### Danh mục linh kiện phần cứng
+- **Vi điều khiển trung tâm:** ESP32 DevKit V1 (`ESP32-D0WD-V3`, Wi-Fi 2.4GHz, Flash 4MB)
+- **Mạch đóng ngắt công suất:** Module Relay 5V (Opto cách ly, kích mức thấp `Active-LOW`)
+- **Cơ cấu chấp hành:** Van điện từ nước 12V DC thường đóng (NC)
+- **Cảm biến:** Cảm biến độ ẩm đất điện dung (Analog, chống ăn mòn điện phân)
+- **Nguồn & Bảo vệ mạch:** Adapter nguồn 12V DC, mạch hạ áp 12V → 5V (`LM2596`), Diode dập xung ngược (`1N4007`), điện trở hạn dòng tín hiệu ADC
+- **Vỏ bảo vệ & Phụ kiện thi công:** Hộp nhựa chống nước IP65, ốc siết cáp (cable gland), dây tín hiệu bọc chống nhiễu / cáp mạng LAN, ống luồn bảo vệ & ống dẫn nước tưới
+
+### Bảng phân bổ chân GPIO đồng bộ giữa Web & ESP32
+
+Hệ thống hỗ trợ **tối đa 6 van độc lập** vì khi bật Wi-Fi trên ESP32, chỉ bộ **ADC1** hoạt động ổn định và có đúng **6 chân ADC1** khả dụng đưa ra ngoài bo mạch (`ADC2` bị dùng cho Wi-Fi).
+
+| Nhóm chân | Danh sách chân hỗ trợ trên Web & Firmware | Mặc định Van 1 → Van 6 | Ghi chú kỹ thuật |
+|---|---|---|---|
+| **Relay điều khiển van** | `GPIO 26, 27, 14, 25, 13, 18, 19, 21, 22, 23` | `26, 27, 14, 25, 13, 18` | Có thể đổi động trên Web; tránh dùng `GPIO 12` (strapping pin) và không trùng nhóm ADC1 |
+| **Cảm biến độ ẩm (ADC1)** | `GPIO 34, 35, 32, 33, 36, 39` | `34, 35, 32, 33, 36, 39` | Tương thích đồng thời với Wi-Fi 2.4GHz; bỏ chọn cảm biến trên Web nếu chỉ tưới theo lịch |
+| **Nút Reset cấu hình mạng** | `GPIO 0` (`BOOT` tích hợp sẵn trên kit) | `GPIO 0` | Giữ `3` giây để xóa cấu hình Wi-Fi cũ và mở lại Captive Portal `EcoGrow-Setup` |
+
+---
+
+## 5. Bản đồ MQTT Topic (`TOPIC_PREFIX = ecogrow/esp32`)
+
+| Topic | Chiều truyền | Nội dung / Chức năng |
+|---|---|---|
+| `ecogrow/esp32/sensors` | ESP32 → Web | Gửi mảng độ ẩm đất 6 kênh `{"soil":[...]}` (`null` nếu chưa gắn/chưa cắm cảm biến) |
+| `ecogrow/esp32/state` | ESP32 → Web | Trạng thái mở/đóng van, pha State Machine v2, mã lỗi, `rainProb`, `activeQueueZone` |
+| `ecogrow/esp32/status` | ESP32 → Web | Tín hiệu trực tuyến `online`, cường độ Wi-Fi `rssi`, thời gian chạy `uptime` |
+| `ecogrow/esp32/alert` | ESP32 → Web | Cảnh báo lỗi phần cứng/nước (`WARN`, `LOCKED`, `INFO`) kèm cơ chế lưu bù khi rớt mạng |
+| `ecogrow/esp32/valve/{1..6}/set` | Web → ESP32 | Lệnh bật/tắt van thủ công `{"state":"ON"\|"OFF","durationMin":10}` |
+| `ecogrow/esp32/zone/{1..6}/config` | Web → ESP32 | Ngưỡng độ ẩm `minMoisture`, `maxMoisture`, thời lượng tưới mặc định của từng vùng |
+| `ecogrow/esp32/hardware/config` | Web → ESP32 | *(Retained)* Đồng bộ chân Relay (`r`) và Cảm biến (`s`) của từng van về NVS trên ESP32 |
+| `ecogrow/esp32/app/config` | Web ↔ Web | *(Retained)* Đồng bộ tên van, giống cây, lịch tưới và cài đặt giữa nhiều trình duyệt |
+| `ecogrow/esp32/system/config` | Web → ESP32 | Tham số an toàn v2 (chờ ngấm, Δ độ ẩm, chờ mưa, thử lại lỗi, giới hạn cứng, tọa độ) |
+| `ecogrow/esp32/schedule/set` | Web → ESP32 | Danh sách lịch tưới theo giờ & thứ trong tuần lưu xuống NVS |
+| `ecogrow/esp32/mode/set` & `fault/reset` | Web → ESP32 | Chuyển chế độ Auto/Schedule và xóa khóa lỗi từ xa |
+
+---
+
+## 6. Hướng dẫn Kiểm thử, Nạp Firmware & Chạy thử Web
+
+### 1. Chạy Unit Test lõi MISRA-C trên máy tính (GCC C99 nghiêm ngặt)
 ```powershell
-python -m http.server 8765 --directory dashboard
+gcc -std=c99 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes `
+  -I firmware/include firmware/src/irrigation_ctrl.c firmware/test/test_irrigation_ctrl.c -o firmware/test/test_irrigation_ctrl.exe
+.\firmware\test\test_irrigation_ctrl.exe
 ```
 
-Sau đó mở trình duyệt tại `http://localhost:8765`.
+### 2. Đồng bộ thư mục build, biên dịch & nạp lên ESP32 (`Arduino CLI`)
+*(Thay `COM3` bằng cổng COM thực tế của mạch ESP32 trên máy bạn; hạ `UploadSpeed=115200` giúp nạp ổn định trên các cáp CP210x nhạy nhiễu).*
 
-## Triển khai lên Netlify
+```powershell
+Copy-Item firmware/esp32_firmware_sample.ino firmware/build/esp32_firmware_sample/esp32_firmware_sample.ino -Force
+Copy-Item firmware/include/irrigation_config.h firmware/build/esp32_firmware_sample/irrigation_config.h -Force
+Copy-Item firmware/include/irrigation_config.h firmware/build/esp32_firmware_sample/include/irrigation_config.h -Force
+Copy-Item firmware/include/irrigation_ctrl.h firmware/build/esp32_firmware_sample/irrigation_ctrl.h -Force
+Copy-Item firmware/include/irrigation_ctrl.h firmware/build/esp32_firmware_sample/include/irrigation_ctrl.h -Force
+Copy-Item firmware/src/irrigation_ctrl.c firmware/build/esp32_firmware_sample/irrigation_ctrl.c -Force
 
-File `netlify.toml` đã cấu hình sẵn `publish = "dashboard"` — mọi thay đổi đẩy lên nhánh `main` sẽ tự động cập nhật trang web trực tuyến qua HTTPS và kết nối ESP32 qua `wss://` mà không cần web MQTT riêng.
+arduino-cli compile --fqbn esp32:esp32:esp32 firmware/build/esp32_firmware_sample
+arduino-cli upload -p COM3 --fqbn esp32:esp32:esp32:UploadSpeed=115200 firmware/build/esp32_firmware_sample
+```
 
-[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/DongTran-Phuc/ecogrow-smart-care)
+### 3. Cấu hình Wi-Fi & EMQX lần đầu trên ESP32
+1. Khi ESP32 mới nạp chưa có Wi-Fi (hoặc giữ nút **`BOOT`** trên mạch `3` giây), mạch sẽ phát Wi-Fi **`EcoGrow-Setup`**.
+2. Kết nối điện thoại vào `EcoGrow-Setup` → trình duyệt tự mở **`http://192.168.4.1`** → chọn mạng Wi-Fi `2.4GHz`, nhập thông tin EMQX Cloud (`Host`, `Port 8883`, `Username`, `Password`) và bấm **Lưu**.
+3. Mạch tự khởi động lại, kết nối EMQX TLS và sẵn sàng nhận lệnh từ Web Dashboard.
+
+### 4. Chạy thử Web Dashboard trên mạng LAN nội bộ
+```powershell
+python -m http.server 8765 --bind 0.0.0.0 --directory dashboard
+```
+Mở `http://localhost:8765` trên máy tính hoặc `http://<IP-máy-tính>:8765` trên điện thoại/tablet cùng mạng Wi-Fi. *(Lưu ý: tính năng cài đặt PWA lên màn hình chính yêu cầu chạy qua `HTTPS` trên Netlify hoặc `localhost`.)*
+
+---
+
+## 7. Triển khai lên Netlify & Tiết kiệm hạn mức build
+
+- File [netlify.toml](netlify.toml) đã cấu hình `publish = "dashboard"` và điều kiện `ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- dashboard/"` để chỉ build lại trang web khi thư mục `dashboard/` thay đổi.
+- Khi chỉ cập nhật firmware hoặc tài liệu (`firmware/`, `docs/`, `README.md`), thêm `[skip ci]` vào cuối commit message để tránh kích hoạt deploy không cần thiết.
