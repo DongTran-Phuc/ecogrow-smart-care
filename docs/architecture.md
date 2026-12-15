@@ -50,6 +50,7 @@ firmware/
 | Cảm biến độ ẩm đất 1 | `GPIO_SOIL_SENSOR_1` | `GPIO 34` | Analog ADC1 (an toàn khi bật Wi-Fi) |
 | Cảm biến độ ẩm đất 2 | `GPIO_SOIL_SENSOR_2` | `GPIO 35` | Analog ADC1 |
 | Cảm biến độ ẩm đất 3 | `GPIO_SOIL_SENSOR_3` | `GPIO 32` | Analog ADC1 |
+| Nút Reset Wi-Fi (`BOOT`) | `GPIO_WIFI_RESET_BTN` | `GPIO 0` | Active-LOW (`INPUT_PULLUP`), giữ 3 giây để xóa Wi-Fi & mở Captive Portal `EcoGrow-Setup` (`192.168.4.1`) |
 
 *(Mở rộng tùy chọn sau này nếu muốn lắp thêm: DHT22 ở `GPIO 4`, cảm biến mưa ở `GPIO 33`, BH1750 I2C, lưu lượng YF-S201, mực nước bồn HC-SR04.)*
 

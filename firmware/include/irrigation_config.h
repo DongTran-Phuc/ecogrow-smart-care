@@ -215,4 +215,47 @@
 /** @brief Maximum MQTT client ID buffer size (bytes). */
 #define MQTT_CLIENT_ID_BUF_SIZE         (40U)
 
+/* -------------------------------------------------------------------------- */
+/* Wi-Fi Provisioning & Captive Portal Constants                              */
+/* -------------------------------------------------------------------------- */
+
+/** @brief Active-LOW BOOT button GPIO used to reset saved Wi-Fi credentials. */
+#define GPIO_WIFI_RESET_BTN             (0U)
+
+/** @brief Hold duration in milliseconds to erase Wi-Fi credentials and open portal. */
+#define WIFI_RESET_HOLD_MS              (3000UL)
+
+/** @brief Maximum Wi-Fi SSID buffer length (IEEE 802.11 32 bytes + NUL). */
+#define WIFI_SSID_BUF_SIZE              (33U)
+
+/** @brief Maximum Wi-Fi passphrase buffer length (WPA2-PSK 64 bytes + NUL). */
+#define WIFI_PASS_BUF_SIZE              (65U)
+
+/** @brief SoftAP SSID broadcast when Wi-Fi provisioning portal is active. */
+#define WIFI_PORTAL_AP_SSID             "EcoGrow-Setup"
+
+/** @brief SoftAP WPA2 passphrase (minimum 8 characters). */
+#define WIFI_PORTAL_AP_PASS             "ecogrow123"
+
+/** @brief Time offline before automatically starting Captive Portal fallback (ms). */
+#define WIFI_PORTAL_FAIL_FALLBACK_MS    (30000UL)
+
+/** @brief DNS server port for Captive Portal redirection. */
+#define WIFI_PORTAL_DNS_PORT            (53U)
+
+/** @brief HTTP server port for Captive Portal configuration page. */
+#define WIFI_PORTAL_HTTP_PORT           (80U)
+
+/** @brief Maximum scanned Wi-Fi networks stored for portal selection. */
+#define WIFI_PORTAL_MAX_SCAN_NETS       (10U)
+
+/** @brief Delay before rebooting after saving new Wi-Fi credentials (ms). */
+#define WIFI_PORTAL_REBOOT_DELAY_MS     (1500UL)
+
+/** @brief Fixed HTML response buffer size for Captive Portal page (bytes). */
+#define WIFI_PORTAL_HTML_BUF_SIZE       (8192U)
+
+/** @brief Reserved trailing buffer bytes for portal form and script (bytes). */
+#define WIFI_PORTAL_FOOTER_RESERVE      (1800U)
+
 #endif /* IRRIGATION_CONFIG_H */
