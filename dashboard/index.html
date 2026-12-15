@@ -66,9 +66,9 @@
           <i data-lucide="bar-chart-3"></i>
           <span data-i18n="nav.analytics">Biểu đồ &amp; Nhật ký</span>
         </button>
-        <button class="nav-item" data-view="mqtt" title="Kết nối ESP32 (MQTT)">
-          <i data-lucide="cpu"></i>
-          <span data-i18n="nav.mqtt">Kết nối ESP32 (MQTT)</span>
+        <button class="nav-item" data-view="mqtt" title="Chế độ Giả lập &amp; Kết nối">
+          <i data-lucide="flask-conical"></i>
+          <span data-i18n="nav.mqtt">Chế độ Giả lập</span>
         </button>
         <button class="nav-item" data-view="settings" title="Cài đặt">
           <i data-lucide="settings"></i>
@@ -145,6 +145,21 @@
 
       <!-- Views Container -->
       <main class="content-area">
+        <!-- Global Fault / Safety Alert Banner (v2) -->
+        <div class="fault-banner" id="globalFaultBanner" hidden>
+          <div class="fault-banner-left">
+            <div class="fault-banner-icon"><i data-lucide="triangle-alert"></i></div>
+            <div>
+              <strong id="globalFaultTitle">Cảnh báo hệ thống tưới</strong>
+              <p id="globalFaultDesc"></p>
+            </div>
+          </div>
+          <button type="button" class="btn btn-emergency" id="globalResetFaultBtn">
+            <i data-lucide="shield-check"></i>
+            <span data-i18n="action.resetFault">Xác nhận &amp; Reset lỗi</span>
+          </button>
+        </div>
+
         <!-- VIEW 1: TRANG CHỦ -->
         <section class="view active" id="view-overview">
           <!-- Clickable Weather & Smart Decision Banner -->
@@ -220,6 +235,20 @@
               </div>
               <div class="mini-list" id="overviewLogsList"></div>
             </div>
+          </div>
+
+          <!-- Alert & Diagnostics Center (v2) -->
+          <div class="card green-frame" id="alertsCenterCard">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title" data-i18n="card.alertCenter">Trung tâm Cảnh báo &amp; Lỗi thiết bị</h3>
+              </div>
+              <button type="button" class="btn btn-ghost" id="clearAlertsBtn">
+                <i data-lucide="check-check"></i>
+                <span data-i18n="action.clearAlerts">Xóa cảnh báo đã xem</span>
+              </button>
+            </div>
+            <div class="mini-list" id="alertsCenterList"></div>
           </div>
         </section>
 
@@ -369,19 +398,21 @@
           </div>
         </section>
 
-        <!-- VIEW 6: KẾT NỐI ESP32 & MQTT -->
+        <!-- VIEW 6: CHẾ ĐỘ GIẢ LẬP & KẾT NỐI ESP32 -->
         <section class="view" id="view-mqtt">
           <div class="mqtt-grid">
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title" data-i18n="card.mqttConn">Kết nối ESP32 &amp; MQTT</h2>
+                  <h2 class="card-title" data-i18n="card.simControl">Chế độ Giả lập ESP32 (v2)</h2>
                 </div>
+                <span class="badge badge-green" id="simModeBadge">Đang bật Giả lập</span>
               </div>
 
               <div class="sim-toggle-box">
                 <div>
-                  <strong data-i18n="mqtt.simMode">Chế độ Mô phỏng ESP32</strong>
+                  <strong data-i18n="mqtt.simMode">Bật / Tắt Chế độ Giả lập ESP32</strong>
+                  <p class="muted sim-toggle-sub" data-i18n="mqtt.simDesc">Bật để chạy thử State Machine v2 trên trình duyệt; tắt để điều khiển ESP32 thật qua MQTT.</p>
                 </div>
                 <label class="switch">
                   <input type="checkbox" id="simModeToggle" checked />
@@ -390,47 +421,71 @@
               </div>
 
               <div class="sim-test-actions" id="simTestActions">
-                <span class="muted" data-i18n="mqtt.quickTest">Kiểm tra nhanh tình huống cảm biến:</span>
-                <div class="btn-row">
-                  <button class="btn btn-secondary" id="simDryBtn">
-                    <i data-lucide="sun"></i> <span data-i18n="mqtt.simDry">Giả lập Đất khô (22%)</span>
+                <span class="muted" data-i18n="mqtt.quickTest">Kịch bản kiểm thử nhanh State Machine v2:</span>
+                <div class="sim-scenarios-grid">
+                  <button type="button" class="btn btn-secondary" id="simDryBtn">
+                    <i data-lucide="sun"></i> <span data-i18n="mqtt.simDry">Đất khô 22% (Tưới thường)</span>
+                  </button>
+                  <button type="button" class="btn btn-secondary" id="simPrimeRainBtn">
+                    <i data-lucide="cloud-rain"></i> <span data-i18n="mqtt.simPrime">Mưa 80% + Khô (Mồi 1/3)</span>
+                  </button>
+                  <button type="button" class="btn btn-secondary" id="simRainDropBtn">
+                    <i data-lucide="cloud-sun"></i> <span data-i18n="mqtt.simRainDrop">% Mưa tụt 20% (Xả 2/3)</span>
+                  </button>
+                  <button type="button" class="btn btn-secondary" id="simRealRainBtn">
+                    <i data-lucide="cloud-drizzle"></i> <span data-i18n="mqtt.simRealRain">Mưa thật (Ẩm tự tăng)</span>
+                  </button>
+                  <button type="button" class="btn btn-secondary" id="simFaultDryBtn">
+                    <i data-lucide="alert-octagon"></i> <span data-i18n="mqtt.simFaultNoWater">Lỗi tắc van / Hết nước</span>
+                  </button>
+                  <button type="button" class="btn btn-secondary" id="simFaultAdcBtn">
+                    <i data-lucide="unplug"></i> <span data-i18n="mqtt.simFaultAdc">Lỗi đứt dây ADC (= 0)</span>
+                  </button>
+                  <button type="button" class="btn btn-primary" id="simFastForwardBtn">
+                    <i data-lucide="fast-forward"></i> <span data-i18n="mqtt.simFastForward">Tua nhanh +15 phút</span>
+                  </button>
+                  <button type="button" class="btn btn-ghost" id="simResetFaultsBtn">
+                    <i data-lucide="shield-check"></i> <span data-i18n="action.resetFault">Reset lỗi</span>
                   </button>
                 </div>
               </div>
 
-              <form id="mqttForm" class="form-stack">
-                <div class="form-group">
-                  <label for="mqttBrokerUrl">MQTT Broker WebSocket URL</label>
-                  <input type="text" id="mqttBrokerUrl" value="wss://broker.hivemq.com:8884/mqtt" />
-                </div>
-                <div class="form-row">
+              <div id="mqttRealPanel" class="mqtt-real-panel">
+                <h3 class="sub-heading" data-i18n="card.mqttConn">Kết nối ESP32 thật (MQTT)</h3>
+                <form id="mqttForm" class="form-stack">
                   <div class="form-group">
-                    <label for="mqttTopicPrefix">Topic Prefix</label>
-                    <input type="text" id="mqttTopicPrefix" value="ecogrow/esp32" />
+                    <label for="mqttBrokerUrl">MQTT Broker WebSocket URL</label>
+                    <input type="text" id="mqttBrokerUrl" value="wss://broker.hivemq.com:8884/mqtt" />
                   </div>
-                  <div class="form-group">
-                    <label for="mqttClientId">Client ID</label>
-                    <input type="text" id="mqttClientId" />
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="mqttTopicPrefix">Topic Prefix</label>
+                      <input type="text" id="mqttTopicPrefix" value="ecogrow/esp32" />
+                    </div>
+                    <div class="form-group">
+                      <label for="mqttClientId">Client ID</label>
+                      <input type="text" id="mqttClientId" />
+                    </div>
                   </div>
-                </div>
-                <div class="form-row">
-                  <div class="form-group">
-                    <label for="mqttUsername" data-i18n="mqtt.username">Username (nếu có)</label>
-                    <input type="text" id="mqttUsername" data-i18n-placeholder="mqtt.userPlaceholder" placeholder="Để trống nếu dùng broker công cộng" />
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="mqttUsername" data-i18n="mqtt.username">Username (nếu có)</label>
+                      <input type="text" id="mqttUsername" data-i18n-placeholder="mqtt.userPlaceholder" placeholder="Để trống nếu dùng broker công cộng" />
+                    </div>
+                    <div class="form-group">
+                      <label for="mqttPassword" data-i18n="mqtt.password">Password (nếu có)</label>
+                      <input type="password" id="mqttPassword" placeholder="••••••••" />
+                    </div>
                   </div>
-                  <div class="form-group">
-                    <label for="mqttPassword" data-i18n="mqtt.password">Password (nếu có)</label>
-                    <input type="password" id="mqttPassword" placeholder="••••••••" />
+                  <div class="btn-row">
+                    <button type="submit" class="btn btn-primary" id="mqttConnectBtn">
+                      <i data-lucide="plug"></i>
+                      <span data-i18n="mqtt.connect">Kết nối Broker</span>
+                    </button>
+                    <button type="button" class="btn btn-ghost" id="mqttDisconnectBtn" disabled data-i18n="mqtt.disconnect">Ngắt kết nối</button>
                   </div>
-                </div>
-                <div class="btn-row">
-                  <button type="submit" class="btn btn-primary" id="mqttConnectBtn">
-                    <i data-lucide="plug"></i>
-                    <span data-i18n="mqtt.connect">Kết nối Broker</span>
-                  </button>
-                  <button type="button" class="btn btn-ghost" id="mqttDisconnectBtn" disabled data-i18n="mqtt.disconnect">Ngắt kết nối</button>
-                </div>
-              </form>
+                </form>
+              </div>
 
               <div class="mqtt-status-bar">
                 <span data-i18n="mqtt.statusLabel">Trạng thái kết nối:</span>
@@ -515,6 +570,60 @@
               </div>
 
               <div class="computed-decision-box" id="computedDecisionBox"></div>
+            </div>
+
+            <!-- v2 Safety & Priming Parameters -->
+            <div class="card green-frame" id="v2ConfigCard">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="card.v2Safety">Tham số An toàn &amp; Tưới 2 giai đoạn (v2)</h2>
+                </div>
+              </div>
+
+              <div class="v2-config-grid">
+                <div class="form-group">
+                  <label for="cfgInfiltrationMin"><span data-i18n="v2.infiltrationDelay">Thời gian chờ ngấm (phút)</span>: <strong id="cfgInfiltrationVal">12</strong>p</label>
+                  <input type="range" id="cfgInfiltrationMin" min="5" max="20" step="1" value="12" />
+                </div>
+                <div class="form-group">
+                  <label for="cfgMinDeltaPct"><span data-i18n="v2.minDelta">Độ tăng ẩm tối thiểu Δ (%)</span>: <strong id="cfgMinDeltaVal">4</strong>%</label>
+                  <input type="range" id="cfgMinDeltaPct" min="2" max="10" step="1" value="4" />
+                </div>
+                <div class="form-group">
+                  <label for="cfgWaitRainMin"><span data-i18n="v2.waitRainTime">Thời gian chờ mưa tối đa (phút)</span>: <strong id="cfgWaitRainVal">60</strong>p</label>
+                  <input type="range" id="cfgWaitRainMin" min="15" max="120" step="5" value="60" />
+                </div>
+                <div class="form-group">
+                  <label for="cfgFaultRetryMin"><span data-i18n="v2.faultRetryDelay">Chờ tự thử lại sau lỗi 1 (phút)</span>: <strong id="cfgFaultRetryVal">30</strong>p</label>
+                  <input type="range" id="cfgFaultRetryMin" min="5" max="60" step="5" value="30" />
+                </div>
+                <div class="form-group">
+                  <label for="cfgMaxValveOnMin"><span data-i18n="v2.maxValveOn">Giới hạn cứng mở van (phút)</span>: <strong id="cfgMaxValveOnVal">30</strong>p</label>
+                  <input type="range" id="cfgMaxValveOnMin" min="5" max="60" step="5" value="30" />
+                </div>
+                <div class="form-group">
+                  <label for="cfgEmergencyDryPct"><span data-i18n="v2.emergencyDry">Ngưỡng khô khẩn cấp (%)</span>: <strong id="cfgEmergencyDryVal">25</strong>%</label>
+                  <input type="range" id="cfgEmergencyDryPct" min="10" max="40" step="1" value="25" />
+                </div>
+              </div>
+
+              <div class="rule-item v2-seq-row">
+                <div class="rule-info">
+                  <strong data-i18n="v2.seqQueue">Hàng đợi van tuần tự (1 van / lúc)</strong>
+                  <p data-i18n="v2.seqQueueDesc">Giữ áp lực nước ổn định và bảo vệ nguồn 12V khi nhiều vùng cùng đến lịch</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="cfgSequentialQueue" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="btn-row v2-sync-row">
+                <button type="button" class="btn btn-primary" id="saveV2ConfigBtn">
+                  <i data-lucide="upload-cloud"></i>
+                  <span data-i18n="v2.saveSync">Lưu &amp; Đồng bộ xuống ESP32</span>
+                </button>
+              </div>
             </div>
 
             <div class="settings-right-col">

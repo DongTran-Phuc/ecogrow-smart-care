@@ -3137,3 +3137,459 @@ input[type="range"] {
     justify-content: flex-end;
   }
 }
+
+/* =========================================================
+   iPhone Liquid Glass (iOS 26) + ColorOS 17 Liquid Acrylic
+   & v2 Fault / Simulation / Safety Parameter Components
+   ========================================================= */
+
+:root,
+[data-theme="light"] {
+  --bg-page: #e8f5ee;
+  --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.34) 55%, rgba(240, 253, 248, 0.54) 100%);
+  --glass-bg-strong: linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(242, 252, 247, 0.56) 100%);
+  --glass-pill-bg: rgba(255, 255, 255, 0.52);
+  --glass-border: rgba(255, 255, 255, 0.78);
+  --glass-border-accent: rgba(255, 255, 255, 0.72);
+  --glass-specular: rgba(255, 255, 255, 0.94);
+  --glass-inner-bottom: rgba(16, 185, 129, 0.1);
+  --glass-shadow: 0 16px 36px -12px rgba(15, 41, 26, 0.12), 0 4px 12px rgba(16, 185, 129, 0.06);
+  --acrylic-wash: rgba(16, 185, 129, 0.22);
+  --acrylic-grad: linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.42) 22%, rgba(56, 189, 248, 0.55) 50%, rgba(34, 197, 94, 0.42) 78%, transparent 100%);
+  --acrylic-glow: rgba(16, 185, 129, 0.18);
+  --acrylic-open-wash: rgba(6, 182, 212, 0.26);
+  --acrylic-open: linear-gradient(90deg, transparent 0%, rgba(59, 130, 246, 0.45) 22%, rgba(6, 182, 212, 0.65) 50%, rgba(16, 185, 129, 0.45) 78%, transparent 100%);
+  --acrylic-warn-wash: rgba(245, 158, 11, 0.26);
+  --acrylic-warn: linear-gradient(90deg, transparent 0%, rgba(245, 158, 11, 0.45) 22%, rgba(251, 191, 36, 0.65) 50%, rgba(251, 146, 60, 0.45) 78%, transparent 100%);
+  --acrylic-fault-wash: rgba(239, 68, 68, 0.28);
+  --acrylic-fault: linear-gradient(90deg, transparent 0%, rgba(239, 68, 68, 0.48) 22%, rgba(244, 63, 94, 0.68) 50%, rgba(251, 113, 133, 0.48) 78%, transparent 100%);
+}
+
+[data-theme="dark"] {
+  --bg-page: #050a08;
+  --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.12) 0%, rgba(18, 28, 24, 0.42) 55%, rgba(255, 255, 255, 0.06) 100%);
+  --glass-bg-strong: linear-gradient(155deg, rgba(22, 36, 30, 0.66) 0%, rgba(10, 20, 16, 0.54) 100%);
+  --glass-pill-bg: rgba(255, 255, 255, 0.08);
+  --glass-border: rgba(255, 255, 255, 0.2);
+  --glass-border-accent: rgba(255, 255, 255, 0.18);
+  --glass-specular: rgba(255, 255, 255, 0.26);
+  --glass-inner-bottom: rgba(52, 211, 153, 0.08);
+  --glass-shadow: 0 20px 44px -10px rgba(0, 0, 0, 0.58), 0 4px 16px rgba(0, 0, 0, 0.24);
+  --acrylic-wash: rgba(52, 211, 153, 0.22);
+  --acrylic-grad: linear-gradient(90deg, transparent 0%, rgba(52, 211, 153, 0.42) 22%, rgba(255, 255, 255, 0.45) 50%, rgba(56, 189, 248, 0.42) 78%, transparent 100%);
+  --acrylic-glow: rgba(52, 211, 153, 0.2);
+  --acrylic-open-wash: rgba(34, 211, 238, 0.28);
+  --acrylic-open: linear-gradient(90deg, transparent 0%, rgba(96, 165, 250, 0.48) 22%, rgba(165, 243, 252, 0.6) 50%, rgba(52, 211, 153, 0.48) 78%, transparent 100%);
+  --acrylic-warn-wash: rgba(251, 191, 36, 0.28);
+  --acrylic-warn: linear-gradient(90deg, transparent 0%, rgba(245, 158, 11, 0.48) 22%, rgba(253, 230, 138, 0.58) 50%, rgba(251, 146, 60, 0.48) 78%, transparent 100%);
+  --acrylic-fault-wash: rgba(248, 113, 113, 0.3);
+  --acrylic-fault: linear-gradient(90deg, transparent 0%, rgba(248, 113, 113, 0.52) 22%, rgba(254, 205, 211, 0.58) 50%, rgba(244, 63, 94, 0.52) 78%, transparent 100%);
+}
+
+@keyframes liquidDrift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2%, -1.5%, 0) scale(1.04);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+body {
+  position: relative;
+  background-color: var(--bg-page);
+}
+
+/* Vivid Organic Ambient Wallpaper so Liquid Glass refraction is unmistakable */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -6%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 16%, rgba(34, 197, 94, 0.42) 0%, transparent 36%),
+    radial-gradient(circle at 84% 14%, rgba(6, 182, 212, 0.36) 0%, transparent 34%),
+    radial-gradient(circle at 52% 48%, rgba(167, 243, 208, 0.48) 0%, transparent 42%),
+    radial-gradient(circle at 82% 82%, rgba(16, 185, 129, 0.38) 0%, transparent 38%),
+    radial-gradient(circle at 18% 82%, rgba(56, 189, 248, 0.34) 0%, transparent 36%),
+    linear-gradient(135deg, #dff5ea 0%, #e6f6fb 50%, #edfbf2 100%);
+  animation: liquidDrift 22s ease-in-out infinite;
+}
+
+[data-theme="dark"] body::before {
+  background:
+    radial-gradient(circle at 14% 16%, rgba(16, 185, 129, 0.34) 0%, transparent 38%),
+    radial-gradient(circle at 86% 18%, rgba(14, 165, 233, 0.28) 0%, transparent 36%),
+    radial-gradient(circle at 48% 52%, rgba(6, 95, 70, 0.32) 0%, transparent 44%),
+    radial-gradient(circle at 78% 84%, rgba(5, 150, 105, 0.3) 0%, transparent 40%),
+    radial-gradient(circle at 18% 84%, rgba(6, 182, 212, 0.22) 0%, transparent 36%),
+    linear-gradient(145deg, #040907 0%, #071310 55%, #040a09 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    animation: none;
+  }
+}
+
+.sidebar,
+.topbar,
+.mobile-bottom-nav {
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(28px) saturate(210%) brightness(1.03);
+  -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.03);
+}
+
+[data-theme="dark"] .sidebar,
+[data-theme="dark"] .topbar,
+[data-theme="dark"] .mobile-bottom-nav {
+  backdrop-filter: blur(28px) saturate(195%);
+  -webkit-backdrop-filter: blur(28px) saturate(195%);
+}
+
+@media (min-width: 861px) {
+  .sidebar {
+    margin: 0.85rem 0 0.85rem 0.85rem;
+    height: calc(100vh - 1.7rem);
+    top: 0.85rem;
+    border-radius: 28px;
+    border: 1.5px solid var(--glass-border);
+    box-shadow:
+      inset 0 2px 1.5px var(--glass-specular),
+      inset 1px 0 1px rgba(255, 255, 255, 0.45),
+      var(--glass-shadow);
+  }
+  .topbar {
+    margin: 0.85rem 1.25rem 0;
+    top: 0.85rem;
+    border-radius: 24px;
+    border: 1.5px solid var(--glass-border);
+    box-shadow:
+      inset 0 2px 1.5px var(--glass-specular),
+      inset 0 -1px 0 var(--glass-inner-bottom),
+      var(--glass-shadow);
+  }
+}
+
+/* iPhone Liquid Glass Surfaces + Soft Internal Acrylic Bottom Wash */
+.card,
+.smart-banner,
+.zone-sensor-card,
+.modal-dialog,
+.sim-toggle-box,
+.fault-banner {
+  position: relative;
+  border-radius: 26px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(28px) saturate(210%) brightness(1.04);
+  -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.04);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    inset 0 -18px 28px -20px var(--acrylic-wash),
+    var(--glass-shadow);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.25s ease;
+}
+
+[data-theme="dark"] .card,
+[data-theme="dark"] .smart-banner,
+[data-theme="dark"] .zone-sensor-card,
+[data-theme="dark"] .modal-dialog,
+[data-theme="dark"] .sim-toggle-box,
+[data-theme="dark"] .fault-banner {
+  backdrop-filter: blur(28px) saturate(195%);
+  -webkit-backdrop-filter: blur(28px) saturate(195%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    inset 0 -18px 30px -20px var(--acrylic-wash),
+    var(--glass-shadow);
+}
+
+.card:hover,
+.zone-sensor-card:hover {
+  transform: translateY(-2px);
+}
+
+.green-frame {
+  border-color: var(--glass-border-accent);
+}
+
+.zone-sensor-card,
+.sim-toggle-box {
+  border-radius: 22px;
+}
+
+.modal-dialog {
+  border-radius: 30px;
+  background: var(--glass-bg-strong);
+}
+
+.esp-card,
+.quick-valve-row,
+.mini-item,
+.rule-item,
+.schedule-item,
+.forecast-day,
+.topic-row {
+  border-radius: 18px;
+  background: var(--glass-pill-bg);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid var(--glass-border);
+}
+
+.btn,
+.btn-emergency,
+.theme-toggle,
+.lang-btn,
+.seg-btn,
+.nav-active-pill,
+.nav-item,
+.mode-pill,
+.badge {
+  border-radius: 999px;
+}
+
+.btn-secondary,
+.theme-toggle,
+.lang-btn,
+.mode-pill {
+  background: var(--glass-pill-bg);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-specular);
+}
+
+.segmented-control {
+  border-radius: 999px;
+  background: var(--glass-pill-bg);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+}
+
+/* ColorOS 17 Liquid Acrylic: Hair-thin feathered gradient rim soft-blended on the glass bottom edge */
+.card::after,
+.smart-banner::after,
+.zone-sensor-card::after,
+.fault-banner::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -1px;
+  height: 1.5px;
+  border-radius: 999px;
+  background: var(--acrylic-grad);
+  box-shadow: 0 0 10px 0 var(--acrylic-glow);
+  opacity: 0.85;
+  pointer-events: none;
+  transition: background 0.3s ease, box-shadow 0.3s ease, opacity 0.25s ease;
+}
+
+.valve-card.is-open,
+.zone-sensor-card.is-open {
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    inset 0 -20px 30px -18px var(--acrylic-open-wash),
+    var(--glass-shadow);
+}
+
+.valve-card.is-open::after,
+.zone-sensor-card.is-open::after {
+  background: var(--acrylic-open);
+  box-shadow: 0 0 10px 0 rgba(6, 182, 212, 0.28);
+}
+
+.valve-card.is-warn,
+.zone-sensor-card.is-warn {
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    inset 0 -20px 30px -18px var(--acrylic-warn-wash),
+    var(--glass-shadow);
+}
+
+.valve-card.is-warn::after,
+.zone-sensor-card.is-warn::after {
+  background: var(--acrylic-warn);
+  box-shadow: 0 0 10px 0 rgba(245, 158, 11, 0.28);
+}
+
+.valve-card.is-fault,
+.zone-sensor-card.is-fault,
+.fault-banner {
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    inset 0 -22px 32px -18px var(--acrylic-fault-wash),
+    var(--glass-shadow);
+}
+
+.valve-card.is-fault::after,
+.zone-sensor-card.is-fault::after,
+.fault-banner::after {
+  background: var(--acrylic-fault);
+  box-shadow: 0 0 12px 0 rgba(239, 68, 68, 0.32);
+}
+
+/* Global Fault Alert Banner */
+.fault-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem 1.3rem;
+  margin-bottom: 1.25rem;
+  border-color: rgba(239, 68, 68, 0.45);
+  background: linear-gradient(120deg, rgba(239, 68, 68, 0.12), var(--glass-bg));
+}
+
+.fault-banner[hidden] {
+  display: none !important;
+}
+
+.fault-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.fault-banner-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: rgba(239, 68, 68, 0.16);
+  color: var(--danger);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.fault-banner-left strong {
+  display: block;
+  color: var(--danger);
+  font-size: 0.96rem;
+}
+
+.fault-banner-left p {
+  margin: 0.15rem 0 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+/* v2 Phase Pill & Fault Controls on Zones */
+.zone-phase-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.35rem 0 0.55rem;
+}
+
+.phase-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.phase-pill.phase-water {
+  background: var(--cyan-soft);
+  border-color: rgba(6, 182, 212, 0.35);
+  color: var(--cyan);
+}
+
+.phase-pill.phase-wait {
+  background: var(--amber-soft);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: var(--amber);
+}
+
+.phase-pill.phase-fault {
+  background: var(--danger-soft);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: var(--danger);
+}
+
+.phase-pill.phase-rain {
+  background: var(--accent-soft);
+  border-color: var(--border-frame);
+  color: var(--accent);
+}
+
+.btn-reset-mini {
+  padding: 0.28rem 0.65rem;
+  font-size: 0.74rem;
+  border-radius: 10px;
+}
+
+/* Simulation Scenarios Grid & MQTT Toggle Panel */
+.sim-toggle-sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.8rem;
+}
+
+.sim-scenarios-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.65rem;
+}
+
+.sim-scenarios-grid .btn {
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 0.82rem;
+  padding: 0.62rem 0.85rem;
+}
+
+.mqtt-real-panel {
+  margin-top: 1.15rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-soft);
+  transition: opacity 0.25s ease;
+}
+
+.mqtt-real-panel.is-dimmed {
+  opacity: 0.55;
+}
+
+/* v2 Safety Config Grid */
+.v2-config-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.95rem 1.2rem;
+  margin-bottom: 1rem;
+}
+
+.v2-seq-row {
+  margin-bottom: 0.95rem;
+}
+
+.v2-sync-row {
+  justify-content: flex-end;
+}
+
+.alert-row-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.alert-badge-tag {
+  flex-shrink: 0;
+}

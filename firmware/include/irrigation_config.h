@@ -3,7 +3,7 @@
  * @brief   Hardware pin mappings, calibration constants, and protocol limits
  *          for the EcoGrow Smart Care ESP32 irrigation controller.
  * @author  EcoGrow Smart Care Team
- * @date    2026-12-08
+ * @date    2026-12-15
  * @copyright MIT License
  */
 
@@ -17,87 +17,202 @@
 /* -------------------------------------------------------------------------- */
 
 /** @brief Number of independent solenoid irrigation zones. */
-#define IRRIGATION_ZONE_COUNT      (3U)
+#define IRRIGATION_ZONE_COUNT           (3U)
+
+/** @brief Sentinel index indicating no zone currently holds the queue lock. */
+#define IRRIGATION_NO_ACTIVE_ZONE       (0xFFU)
 
 /** @brief Number of ADC samples averaged per soil moisture reading. */
-#define SOIL_SAMPLE_COUNT          (5U)
+#define SOIL_SAMPLE_COUNT               (5U)
 
 /** @brief Telemetry publish interval in milliseconds. */
-#define TELEMETRY_INTERVAL_MS      (5000UL)
+#define TELEMETRY_INTERVAL_MS           (5000UL)
+
+/** @brief Milliseconds in one second. */
+#define MS_PER_SECOND                   (1000UL)
+
+/** @brief Seconds in one minute. */
+#define SEC_PER_MINUTE                  (60UL)
 
 /** @brief Milliseconds in one minute. */
-#define MS_PER_MINUTE              (60000UL)
+#define MS_PER_MINUTE                   (60000UL)
 
 /** @brief Maximum watering duration allowed per command (minutes). */
-#define MAX_WATERING_DURATION_MIN  (120U)
+#define MAX_WATERING_DURATION_MIN       (120U)
 
 /** @brief Default watering duration if payload omits duration (minutes). */
-#define DEFAULT_WATERING_MIN       (10U)
+#define DEFAULT_WATERING_MIN            (10U)
+
+/* -------------------------------------------------------------------------- */
+/* v2 Safety, Priming & Fault Detection Defaults                              */
+/* -------------------------------------------------------------------------- */
+
+/** @brief Default infiltration delay before checking delta moisture (minutes). */
+#define DEFAULT_INFILTRATION_DELAY_MIN  (12U)
+
+/** @brief Minimum configurable infiltration delay (minutes). */
+#define MIN_INFILTRATION_DELAY_MIN      (5U)
+
+/** @brief Maximum configurable infiltration delay (minutes). */
+#define MAX_INFILTRATION_DELAY_MIN      (20U)
+
+/** @brief Default minimum moisture increase expected after watering (%). */
+#define DEFAULT_MIN_MOISTURE_DELTA_PCT  (4U)
+
+/** @brief Minimum configurable moisture delta bound (%). */
+#define MIN_MOISTURE_DELTA_BOUND_PCT    (1U)
+
+/** @brief Maximum configurable moisture delta bound (%). */
+#define MAX_MOISTURE_DELTA_BOUND_PCT    (20U)
+
+/** @brief Default maximum time to wait for expected rain after 1/3 priming (min). */
+#define DEFAULT_WAIT_RAIN_TIME_MIN      (60U)
+
+/** @brief Minimum configurable rain wait time (minutes). */
+#define MIN_WAIT_RAIN_TIME_MIN          (15U)
+
+/** @brief Maximum configurable rain wait time (minutes). */
+#define MAX_WAIT_RAIN_TIME_MIN          (120U)
+
+/** @brief Default rain probability threshold (%) to enable 1/3 priming mode. */
+#define DEFAULT_RAIN_PROB_THRESHOLD_PCT (60U)
+
+/** @brief Minimum configurable rain probability threshold (%). */
+#define MIN_RAIN_PROB_THRESHOLD_PCT     (30U)
+
+/** @brief Maximum configurable rain probability threshold (%). */
+#define MAX_RAIN_PROB_THRESHOLD_PCT     (95U)
+
+/** @brief Default wait before automatic retry after Fault #1 (minutes). */
+#define DEFAULT_FAULT_RETRY_DELAY_MIN   (30U)
+
+/** @brief Minimum configurable fault retry delay (minutes). */
+#define MIN_FAULT_RETRY_DELAY_MIN       (5U)
+
+/** @brief Maximum configurable fault retry delay (minutes). */
+#define MAX_FAULT_RETRY_DELAY_MIN       (60U)
+
+/** @brief Default hard limit on continuous valve open time (minutes). */
+#define DEFAULT_MAX_VALVE_ON_MIN        (30U)
+
+/** @brief Minimum configurable max valve open time (minutes). */
+#define MIN_MAX_VALVE_ON_MIN            (5U)
+
+/** @brief Maximum configurable max valve open time (minutes). */
+#define MAX_MAX_VALVE_ON_MIN            (60U)
+
+/** @brief Minimum floor duration for 1/3 priming cycle (seconds). */
+#define MIN_PRIMING_DURATION_SEC        (120UL)
+
+/** @brief Default emergency dry moisture trigger outside schedules (%). */
+#define DEFAULT_EMERGENCY_DRY_PCT       (25U)
+
+/** @brief Hot ambient temperature threshold for weather duration boost (C). */
+#define WEATHER_HOT_TEMP_C              (34)
+
+/** @brief Extra watering duration percentage applied during hot weather (%). */
+#define WEATHER_HOT_BOOST_PCT           (25U)
+
+/** @brief Midday heat protection start hour (24h local time). */
+#define MIDDAY_GUARD_START_HOUR         (11U)
+
+/** @brief Midday heat protection end hour (24h local time). */
+#define MIDDAY_GUARD_END_HOUR           (14U)
+
+/** @brief Midday temperature threshold above which watering is blocked (C). */
+#define MIDDAY_GUARD_TEMP_C             (33)
+
+/** @brief Night guard start hour (24h local time, prevents overnight fungus). */
+#define NIGHT_GUARD_START_HOUR          (19U)
+
+/** @brief Night guard end hour (24h local time). */
+#define NIGHT_GUARD_END_HOUR            (5U)
+
+/** @brief Software rain detection moisture rise while valve is closed (%). */
+#define RAIN_DETECT_DELTA_PCT           (4U)
+
+/** @brief Settle period after closing valve before software rain detection (s). */
+#define RAIN_DETECT_SETTLE_SEC          (1200UL)
+
+/** @brief Hardware Task Watchdog timeout in seconds. */
+#define WATCHDOG_TIMEOUT_SEC            (8U)
+
+/** @brief Offline alert ring-buffer capacity on ESP32. */
+#define OFFLINE_ALERT_QUEUE_SIZE        (16U)
 
 /* -------------------------------------------------------------------------- */
 /* ESP32 GPIO Pin Assignments                                                 */
 /* -------------------------------------------------------------------------- */
 
 /** @brief Relay control GPIO for Zone 1 (Front Lawn). */
-#define GPIO_RELAY_VALVE_1         (26U)
+#define GPIO_RELAY_VALVE_1              (26U)
 
 /** @brief Relay control GPIO for Zone 2 (Vegetable Garden). */
-#define GPIO_RELAY_VALVE_2         (27U)
+#define GPIO_RELAY_VALVE_2              (27U)
 
 /** @brief Relay control GPIO for Zone 3 (Ornamental Plants). */
-#define GPIO_RELAY_VALVE_3         (14U)
+#define GPIO_RELAY_VALVE_3              (14U)
 
 /** @brief ADC1 GPIO for Soil Moisture Sensor 1 (safe while Wi-Fi active). */
-#define GPIO_SOIL_SENSOR_1         (34U)
+#define GPIO_SOIL_SENSOR_1              (34U)
 
 /** @brief ADC1 GPIO for Soil Moisture Sensor 2 (safe while Wi-Fi active). */
-#define GPIO_SOIL_SENSOR_2         (35U)
+#define GPIO_SOIL_SENSOR_2              (35U)
 
 /** @brief ADC1 GPIO for Soil Moisture Sensor 3 (safe while Wi-Fi active). */
-#define GPIO_SOIL_SENSOR_3         (32U)
+#define GPIO_SOIL_SENSOR_3              (32U)
 
 /* -------------------------------------------------------------------------- */
 /* Relay Polarity & Soil Calibration Constants                                */
 /* -------------------------------------------------------------------------- */
 
 /** @brief Logic level that energizes an active-LOW relay module. */
-#define RELAY_ACTIVE_LEVEL         (0U)
+#define RELAY_ACTIVE_LEVEL              (0U)
 
 /** @brief Logic level that de-energizes an active-LOW relay module. */
-#define RELAY_INACTIVE_LEVEL       (1U)
+#define RELAY_INACTIVE_LEVEL            (1U)
 
 /** @brief Raw 12-bit ADC value when sensor is dry in air (0% moisture). */
-#define SOIL_DRY_RAW               (3200U)
+#define SOIL_DRY_RAW                    (3200U)
 
 /** @brief Raw 12-bit ADC value when sensor is saturated in water (100%). */
-#define SOIL_WET_RAW               (1200U)
+#define SOIL_WET_RAW                    (1200U)
+
+/** @brief Raw ADC lower bound indicating shorted/disconnected sensor wire. */
+#define SOIL_ADC_FAULT_LOW              (100U)
+
+/** @brief Raw ADC upper bound indicating open/floating sensor wire. */
+#define SOIL_ADC_FAULT_HIGH             (4000U)
+
+/** @brief Consecutive out-of-range ADC reads required to declare ADC fault. */
+#define ADC_FAULT_CONSECUTIVE_LIMIT     (3U)
 
 /** @brief Minimum percentage bound. */
-#define SOIL_PCT_MIN               (0U)
+#define SOIL_PCT_MIN                    (0U)
 
 /** @brief Maximum percentage bound. */
-#define SOIL_PCT_MAX               (100U)
+#define SOIL_PCT_MAX                    (100U)
 
 /** @brief Default minimum soil moisture threshold to trigger auto watering (%). */
-#define DEFAULT_MIN_MOISTURE_PCT   (40U)
+#define DEFAULT_MIN_MOISTURE_PCT        (40U)
 
 /** @brief Default maximum soil moisture threshold to auto-stop watering (%). */
-#define DEFAULT_MAX_MOISTURE_PCT   (72U)
+#define DEFAULT_MAX_MOISTURE_PCT        (72U)
 
 /** @brief Minimum required hysteresis gap between min and max thresholds (%). */
-#define MIN_HYSTERESIS_GAP_PCT     (5U)
+#define MIN_HYSTERESIS_GAP_PCT          (5U)
 
 /* -------------------------------------------------------------------------- */
 /* Fixed-Size Communication Buffer Lengths                                    */
 /* -------------------------------------------------------------------------- */
 
 /** @brief Maximum MQTT topic string buffer size (bytes). */
-#define MQTT_TOPIC_BUF_SIZE        (64U)
+#define MQTT_TOPIC_BUF_SIZE             (64U)
 
 /** @brief Maximum MQTT JSON payload buffer size (bytes). */
-#define MQTT_PAYLOAD_BUF_SIZE      (256U)
+#define MQTT_PAYLOAD_BUF_SIZE           (512U)
 
 /** @brief Maximum MQTT client ID buffer size (bytes). */
-#define MQTT_CLIENT_ID_BUF_SIZE    (40U)
+#define MQTT_CLIENT_ID_BUF_SIZE         (40U)
 
 #endif /* IRRIGATION_CONFIG_H */

@@ -535,7 +535,7 @@ const I18N = {
     'nav.schedules': 'Lịch tưới',
     'nav.weather': 'Thời tiết',
     'nav.analytics': 'Biểu đồ & Nhật ký',
-    'nav.mqtt': 'Kết nối ESP32 (MQTT)',
+    'nav.mqtt': 'Chế độ Giả lập',
     'nav.settings': 'Cài đặt',
     'nav.guide': 'Cẩm nang chăm sóc',
     'mnav.overview': 'Trang chủ',
@@ -548,7 +548,7 @@ const I18N = {
     'views.schedules': 'Lịch tưới tự động',
     'views.weather': 'Dự báo thời tiết',
     'views.analytics': 'Biểu đồ & Nhật ký hoạt động',
-    'views.mqtt': 'Kết nối ESP32 & MQTT',
+    'views.mqtt': 'Chế độ Giả lập & Kết nối ESP32',
     'views.settings': 'Cài đặt hệ thống',
     'views.guide': 'Cẩm nang chăm sóc cây',
     'action.installApp': 'Cài App điện thoại',
@@ -562,20 +562,25 @@ const I18N = {
     'action.weatherRules': 'Cài đặt quy tắc tự chỉnh',
     'action.clearLogs': 'Xóa nhật ký',
     'action.reset': 'Đặt lại',
+    'action.resetFault': 'Xác nhận & Reset lỗi',
+    'action.clearAlerts': 'Xóa cảnh báo đã xem',
     'card.zoneMoisture': 'Độ ẩm đất theo từng vùng',
     'card.quickControl': 'Điều khiển nhanh',
     'card.moistureChart24h': 'Biểu đồ độ ẩm đất (24h)',
     'card.upcomingSchedules': 'Lịch tưới sắp tới',
     'card.recentLogs': 'Nhật ký gần đây',
+    'card.alertCenter': 'Trung tâm Cảnh báo & Lỗi thiết bị',
     'card.operatingMode': 'Chế độ vận hành',
     'card.scheduleList': 'Danh sách lịch tưới',
     'card.weatherNow': 'Thời tiết hiện tại & Dự báo 5 ngày',
     'card.waterUsage7d': 'Lượng nước tiêu thụ 7 ngày qua (Lít)',
     'card.moistureZones24h': 'Độ ẩm đất theo từng khu vực (24h)',
     'card.systemLogs': 'Nhật ký hệ thống',
-    'card.mqttConn': 'Kết nối ESP32 & MQTT',
+    'card.simControl': 'Chế độ Giả lập ESP32 (v2)',
+    'card.mqttConn': 'Kết nối ESP32 thật (MQTT)',
     'card.mqttTopics': 'Gói tin & Topic ESP32',
     'card.weatherRules': 'Quy tắc tự chỉnh theo thời tiết',
+    'card.v2Safety': 'Tham số An toàn & Tưới 2 giai đoạn (v2)',
     'card.pwaApp': 'Ứng dụng điện thoại (PWA)',
     'card.system': 'Hệ thống',
     'mode.auto': 'Tự động thông minh',
@@ -608,14 +613,41 @@ const I18N = {
     'table.time': 'Thời gian',
     'table.type': 'Loại',
     'table.content': 'Nội dung',
-    'mqtt.simMode': 'Chế độ Mô phỏng ESP32',
-    'mqtt.quickTest': 'Kiểm tra nhanh tình huống cảm biến:',
-    'mqtt.simDry': 'Giả lập Đất khô (22%)',
+    'mqtt.simMode': 'Bật / Tắt Chế độ Giả lập ESP32',
+    'mqtt.simDesc': 'Bật để chạy thử State Machine v2 trên trình duyệt; tắt để điều khiển ESP32 thật qua MQTT.',
+    'mqtt.quickTest': 'Kịch bản kiểm thử nhanh State Machine v2:',
+    'mqtt.simDry': 'Đất khô 22% (Tưới thường)',
+    'mqtt.simPrime': 'Mưa 80% + Khô (Mồi 1/3)',
+    'mqtt.simRainDrop': '% Mưa tụt 20% (Xả 2/3)',
+    'mqtt.simRealRain': 'Mưa thật (Ẩm tự tăng)',
+    'mqtt.simFaultNoWater': 'Lỗi tắc van / Hết nước',
+    'mqtt.simFaultAdc': 'Lỗi đứt dây ADC (= 0)',
+    'mqtt.simFastForward': 'Tua nhanh +15 phút',
+    'mqtt.simOnBadge': 'Đang bật Giả lập',
+    'mqtt.simOffBadge': 'Đang dùng ESP32 thật',
     'mqtt.connect': 'Kết nối Broker',
     'mqtt.disconnect': 'Ngắt kết nối',
     'mqtt.statusLabel': 'Trạng thái kết nối:',
     'mqtt.topicList': 'Danh sách MQTT Topic',
     'mqtt.liveStream': 'Luồng gói tin trực tiếp',
+    'v2.infiltrationDelay': 'Thời gian chờ ngấm (phút)',
+    'v2.minDelta': 'Độ tăng ẩm tối thiểu Δ (%)',
+    'v2.waitRainTime': 'Thời gian chờ mưa tối đa (phút)',
+    'v2.faultRetryDelay': 'Chờ tự thử lại sau lỗi 1 (phút)',
+    'v2.maxValveOn': 'Giới hạn cứng mở van (phút)',
+    'v2.emergencyDry': 'Ngưỡng khô khẩn cấp (%)',
+    'v2.seqQueue': 'Hàng đợi van tuần tự (1 van / lúc)',
+    'v2.seqQueueDesc': 'Giữ áp lực nước ổn định và bảo vệ nguồn 12V khi nhiều vùng cùng đến lịch',
+    'v2.saveSync': 'Lưu & Đồng bộ xuống ESP32',
+    'phase.IDLE': 'Sẵn sàng',
+    'phase.QUEUED': 'Trong hàng đợi',
+    'phase.WATER_FULL': 'Đang tưới đủ 100%',
+    'phase.WATER_PRIME': 'Tưới mồi 1/3',
+    'phase.CHECK_INFILTRATION': 'Chờ nước ngấm',
+    'phase.WAIT_RAIN': 'Chờ mưa (Rain Headroom)',
+    'phase.WATER_REMAIN': 'Xả nốt 2/3',
+    'phase.FAULT_RETRY_WAIT': 'Lỗi 1 — Chờ thử lại',
+    'phase.FAULT_LOCKED': 'KHÓA LỖI — Cần kiểm tra',
     'rule.skipRain': 'Hoãn tưới khi khả năng mưa cao',
     'rule.skipRainDesc': 'Bỏ qua nếu dự báo xác suất mưa ≥',
     'rule.hotBoost': 'Tăng nước khi nắng nóng (> 34°C)',
@@ -718,8 +750,8 @@ const I18N = {
     'status.daily': 'Hàng ngày',
     'valveModal.toggleLabel': 'Trạng thái đóng/mở van',
     'valveModal.modePrefix': 'Chế độ van:',
-    'valveModal.smartHint': 'Tự đóng/mở theo ngưỡng độ ẩm đất & thời tiết',
-    'valveModal.schedHint': 'Chỉ mở theo lịch người dùng hoặc lịch mặc định',
+    'valveModal.smartHint': 'Chạy theo lịch hẹn kết hợp tự chỉnh theo độ ẩm đất & thời tiết (tránh trưa nắng & ban đêm)',
+    'valveModal.schedHint': 'Chạy đúng giờ & thời lượng lịch cố định (không tự chỉnh theo thời tiết)',
     'valveModal.currentMoisture': 'Độ ẩm đất hiện tại',
     'valveModal.quickDur': 'Thời lượng mở nhanh:',
     'valveModal.autoWaterBelow': 'Tự tưới khi ẩm dưới:',
@@ -736,7 +768,7 @@ const I18N = {
     'nav.schedules': 'Schedules',
     'nav.weather': 'Weather',
     'nav.analytics': 'Charts & Logs',
-    'nav.mqtt': 'ESP32 & MQTT',
+    'nav.mqtt': 'Simulation Mode',
     'nav.settings': 'Settings',
     'nav.guide': 'Plant Care Guide',
     'mnav.overview': 'Home',
@@ -749,7 +781,7 @@ const I18N = {
     'views.schedules': 'Irrigation Schedules',
     'views.weather': 'Weather Forecast',
     'views.analytics': 'Analytics & Activity Logs',
-    'views.mqtt': 'ESP32 & MQTT Connection',
+    'views.mqtt': 'Simulation Mode & ESP32 Link',
     'views.settings': 'System Settings',
     'views.guide': 'Plant Care Guide',
     'action.installApp': 'Install Mobile App',
@@ -763,20 +795,25 @@ const I18N = {
     'action.weatherRules': 'Configure Auto Rules',
     'action.clearLogs': 'Clear Logs',
     'action.reset': 'Reset',
+    'action.resetFault': 'Acknowledge & Reset Fault',
+    'action.clearAlerts': 'Clear Alerts',
     'card.zoneMoisture': 'Soil Moisture by Zone',
     'card.quickControl': 'Quick Control',
     'card.moistureChart24h': 'Soil Moisture Chart (24h)',
     'card.upcomingSchedules': 'Upcoming Schedules',
     'card.recentLogs': 'Recent Logs',
+    'card.alertCenter': 'Alert & Device Diagnostics Center',
     'card.operatingMode': 'Operating Mode',
     'card.scheduleList': 'Irrigation Schedule List',
     'card.weatherNow': 'Current Weather & 5-Day Forecast',
     'card.waterUsage7d': 'Water Consumption (Last 7 Days, L)',
     'card.moistureZones24h': 'Zone Soil Moisture History (24h)',
     'card.systemLogs': 'System Logs',
-    'card.mqttConn': 'ESP32 & MQTT Connection',
+    'card.simControl': 'ESP32 Simulation Mode (v2)',
+    'card.mqttConn': 'Real ESP32 Connection (MQTT)',
     'card.mqttTopics': 'ESP32 Packets & Topics',
     'card.weatherRules': 'Weather Auto-Adjust Rules',
+    'card.v2Safety': 'Safety & 2-Stage Priming Parameters (v2)',
     'card.pwaApp': 'Mobile App (PWA)',
     'card.system': 'System',
     'mode.auto': 'Smart Auto',
@@ -809,14 +846,41 @@ const I18N = {
     'table.time': 'Time',
     'table.type': 'Type',
     'table.content': 'Details',
-    'mqtt.simMode': 'ESP32 Simulation Mode',
-    'mqtt.quickTest': 'Quick sensor scenario test:',
-    'mqtt.simDry': 'Simulate Dry Soil (22%)',
+    'mqtt.simMode': 'Toggle ESP32 Simulation Mode',
+    'mqtt.simDesc': 'Enable to test the v2 State Machine in browser; disable to control a real ESP32 via MQTT.',
+    'mqtt.quickTest': 'Quick v2 State Machine test scenarios:',
+    'mqtt.simDry': 'Dry Soil 22% (Normal Watering)',
+    'mqtt.simPrime': 'Rain 80% + Dry (1/3 Priming)',
+    'mqtt.simRainDrop': 'Rain Drops 20% (Release 2/3)',
+    'mqtt.simRealRain': 'Real Rain (Moisture Rises)',
+    'mqtt.simFaultNoWater': 'Fault: Valve Jam / No Water',
+    'mqtt.simFaultAdc': 'Fault: Sensor Wire Cut (ADC=0)',
+    'mqtt.simFastForward': 'Fast-Forward +15 min',
+    'mqtt.simOnBadge': 'Simulation Active',
+    'mqtt.simOffBadge': 'Real ESP32 Mode',
     'mqtt.connect': 'Connect Broker',
     'mqtt.disconnect': 'Disconnect',
     'mqtt.statusLabel': 'Connection status:',
     'mqtt.topicList': 'MQTT Topics',
     'mqtt.liveStream': 'Live Packet Stream',
+    'v2.infiltrationDelay': 'Infiltration Delay (min)',
+    'v2.minDelta': 'Min Moisture Rise Δ (%)',
+    'v2.waitRainTime': 'Max Rain Wait Time (min)',
+    'v2.faultRetryDelay': 'Fault #1 Auto-Retry Delay (min)',
+    'v2.maxValveOn': 'Hard Max Valve On Time (min)',
+    'v2.emergencyDry': 'Emergency Dry Threshold (%)',
+    'v2.seqQueue': 'Sequential Valve Queue (1 at a time)',
+    'v2.seqQueueDesc': 'Keeps water pressure steady and protects 12V supply across concurrent schedules',
+    'v2.saveSync': 'Save & Sync to ESP32',
+    'phase.IDLE': 'Idle',
+    'phase.QUEUED': 'Queued',
+    'phase.WATER_FULL': 'Watering 100%',
+    'phase.WATER_PRIME': 'Priming 1/3',
+    'phase.CHECK_INFILTRATION': 'Infiltration Check',
+    'phase.WAIT_RAIN': 'Waiting for Rain',
+    'phase.WATER_REMAIN': 'Releasing 2/3',
+    'phase.FAULT_RETRY_WAIT': 'Fault #1 — Retry Wait',
+    'phase.FAULT_LOCKED': 'FAULT LOCKED',
     'rule.skipRain': 'Skip watering on high rain chance',
     'rule.skipRainDesc': 'Skip when forecast rain probability ≥',
     'rule.hotBoost': 'Boost watering in hot weather (> 34°C)',
@@ -919,8 +983,8 @@ const I18N = {
     'status.daily': 'Daily',
     'valveModal.toggleLabel': 'Valve Status',
     'valveModal.modePrefix': 'Valve mode:',
-    'valveModal.smartHint': 'Auto-controls by soil moisture thresholds & weather',
-    'valveModal.schedHint': 'Runs strictly on user or default schedules',
+    'valveModal.smartHint': 'Runs on schedules combined with soil moisture & weather adjustments (avoids midday heat & night)',
+    'valveModal.schedHint': 'Runs strictly at fixed scheduled times and durations (no weather scaling)',
     'valveModal.currentMoisture': 'Current Soil Moisture',
     'valveModal.quickDur': 'Quick Open Duration:',
     'valveModal.autoWaterBelow': 'Auto-water below:',
@@ -1266,6 +1330,15 @@ const DEFAULT_STATE = {
       selectedDuration: 10,
       remainingSec: 0,
       flowLpm: 6.5,
+      phase: 'IDLE',
+      phaseRemainingSec: 0,
+      faultCode: 'NONE',
+      faultCount: 0,
+      moistureBefore: 48,
+      infiltrationFromPrime: false,
+      remainingTwoThirdsSec: 0,
+      rainDetected: false,
+      simNoWaterFault: false,
     },
     {
       id: 2,
@@ -1284,6 +1357,15 @@ const DEFAULT_STATE = {
       selectedDuration: 10,
       remainingSec: 0,
       flowLpm: 5.2,
+      phase: 'IDLE',
+      phaseRemainingSec: 0,
+      faultCode: 'NONE',
+      faultCount: 0,
+      moistureBefore: 55,
+      infiltrationFromPrime: false,
+      remainingTwoThirdsSec: 0,
+      rainDetected: false,
+      simNoWaterFault: false,
     },
     {
       id: 3,
@@ -1302,9 +1384,28 @@ const DEFAULT_STATE = {
       selectedDuration: 7,
       remainingSec: 0,
       flowLpm: 3.8,
+      phase: 'IDLE',
+      phaseRemainingSec: 0,
+      faultCode: 'NONE',
+      faultCount: 0,
+      moistureBefore: 60,
+      infiltrationFromPrime: false,
+      remainingTwoThirdsSec: 0,
+      rainDetected: false,
+      simNoWaterFault: false,
     },
   ],
   schedules: [],
+  v2Config: {
+    infiltrationDelayMin: 12,
+    minMoistureDelta: 4,
+    waitRainMin: 60,
+    faultRetryMin: 30,
+    maxValveOnMin: 30,
+    emergencyDryPct: 25,
+    sequentialQueue: true,
+  },
+  alerts: [],
   rules: {
     skipRain: true,
     rainThreshold: 60,
@@ -1385,6 +1486,8 @@ function loadState() {
       esp: { ...DEFAULT_STATE.esp, ...(parsed.esp || {}) },
       sensors: { ...DEFAULT_STATE.sensors, ...(parsed.sensors || {}) },
       rules: { ...DEFAULT_STATE.rules, ...(parsed.rules || {}) },
+      v2Config: { ...DEFAULT_STATE.v2Config, ...(parsed.v2Config || {}) },
+      alerts: Array.isArray(parsed.alerts) ? parsed.alerts : [],
       weather: { ...DEFAULT_STATE.weather, ...(parsed.weather || {}) },
       mqttConfig: { ...DEFAULT_STATE.mqttConfig, ...(parsed.mqttConfig || {}) },
     };
@@ -2659,13 +2762,25 @@ function computeSmartAdjustment() {
   const isEn = getLang() === 'en';
 
   if (r.skipRain && w.rainProb >= r.rainThreshold) {
+    const hasDryZone = state.zones.some((z) => z.soilMoisture < z.minMoisture);
+    const waitMin = state.v2Config?.waitRainMin || 60;
+    if (hasDryZone) {
+      return {
+        multiplier: 0.33,
+        skip: false,
+        badge: isEn ? `33% — 1/3 Priming (Rain ${w.rainProb}%)` : `33% — Tưới mồi 1/3 (Mưa ${w.rainProb}%)`,
+        reason: isEn
+          ? `Rain chance is ${w.rainProb}% (≥ ${r.rainThreshold}%) while soil is dry: priming 1/3 first, then waiting up to ${waitMin}m for real rain (Rain Headroom).`
+          : `Dự báo mưa ${w.rainProb}% (≥ ${r.rainThreshold}%) nhưng có vùng đất đang khô: kích hoạt tưới mồi 1/3, rồi chờ mưa tối đa ${waitMin} phút (chừa khoảng trống đón mưa).`,
+      };
+    }
     return {
       multiplier: 0,
       skip: true,
-      badge: isEn ? `0% — Rain Forecast (${w.rainProb}%)` : `0% — Dự báo mưa (${w.rainProb}%)`,
+      badge: isEn ? `0% — Rain Hold (${w.rainProb}%)` : `0% — Hoãn do mưa (${w.rainProb}%)`,
       reason: isEn
-        ? `Rain chance ${w.rainProb}% exceeds the ${r.rainThreshold}% threshold: auto-skipping watering to conserve water.`
-        : `Xác suất mưa ${w.rainProb}% vượt ngưỡng ${r.rainThreshold}%: tự động bỏ qua tưới để tiết kiệm nước.`,
+        ? `Rain chance ${w.rainProb}% exceeds ${r.rainThreshold}% and all zones still have adequate moisture: skipping watering.`
+        : `Xác suất mưa ${w.rainProb}% vượt ngưỡng ${r.rainThreshold}% và đất các vùng đều đủ ẩm: tạm hoãn tưới để tiết kiệm nước.`,
     };
   }
 
@@ -2902,6 +3017,8 @@ function connectMqtt() {
     statusEl.textContent = 'Đã nối Broker — Chờ tín hiệu ESP32...';
     mqttClient.subscribe(`${prefix}/sensors`);
     mqttClient.subscribe(`${prefix}/status`);
+    mqttClient.subscribe(`${prefix}/state`);
+    mqttClient.subscribe(`${prefix}/alert`);
     addLog('mqtt', `Đã kết nối MQTT Broker (${cfg.brokerUrl}), đang chờ gói tin từ ESP32.`);
     showToast('Đã nối MQTT Broker — Đang chờ tín hiệu ESP32');
     renderSidebarStatus();
@@ -2928,6 +3045,30 @@ function connectMqtt() {
             }
           });
         }
+        renderAll();
+      } else if (topic.endsWith('/state')) {
+        state.esp.online = true;
+        if (Array.isArray(data.zones)) {
+          data.zones.forEach((rz) => {
+            const z = state.zones.find((item) => item.id === rz.id);
+            if (!z) return;
+            z.isOpen = Boolean(rz.open);
+            if (typeof rz.phase === 'string') z.phase = rz.phase;
+            if (typeof rz.fault === 'string') z.faultCode = rz.fault;
+            if (typeof rz.faultCount === 'number') z.faultCount = rz.faultCount;
+            if (typeof rz.rainDetected === 'boolean') z.rainDetected = rz.rainDetected;
+          });
+        }
+        recalcFlow();
+        saveState();
+        renderAll();
+      } else if (topic.endsWith('/alert')) {
+        pushAlert(
+          data.level || 'WARN',
+          data.code || 'ESP32_ALERT',
+          Number(data.zone || 1),
+          `ESP32 [${data.code || 'ALERT'}] tại Van ${data.zone || 1}`
+        );
         renderAll();
       } else if (topic.endsWith('/status')) {
         state.esp.online = data.online !== false;
@@ -2970,88 +3111,400 @@ function disconnectMqtt() {
   renderSidebarStatus();
 }
 
-// ---------------- Simulation & Auto Tick ----------------
+// ---------------- Simulation & v2 State Machine ----------------
+function pushAlert(level, code, zoneId, message) {
+  state.alerts.unshift({
+    id: 'al_' + Date.now() + '_' + Math.random().toString(16).slice(2, 6),
+    time: nowTimeStr(),
+    level,
+    code,
+    zoneId,
+    message,
+  });
+  if (state.alerts.length > 30) state.alerts.pop();
+  addLog('auto', message);
+}
+
+function getZonePhaseMeta(z) {
+  const phase = z.phase || 'IDLE';
+  const label = t(`phase.${phase}`) || phase;
+  if (phase === 'FAULT_LOCKED') {
+    return { label, pillClass: 'phase-fault', cardClass: 'is-fault' };
+  }
+  if (phase === 'FAULT_RETRY_WAIT' || phase === 'CHECK_INFILTRATION' || phase === 'WAIT_RAIN') {
+    return { label, pillClass: 'phase-wait', cardClass: 'is-warn' };
+  }
+  if (phase === 'WATER_FULL' || phase === 'WATER_PRIME' || phase === 'WATER_REMAIN' || z.isOpen) {
+    return { label, pillClass: 'phase-water', cardClass: 'is-open' };
+  }
+  if (z.rainDetected) {
+    return { label: getLang() === 'en' ? 'Rain Detected' : 'Phát hiện mưa', pillClass: 'phase-rain', cardClass: '' };
+  }
+  return { label, pillClass: '', cardClass: '' };
+}
+
+function isAnyZoneLockedV2() {
+  return state.zones.some((z) => z.phase === 'FAULT_LOCKED');
+}
+
+function hasActiveOpenValveV2() {
+  return state.zones.some((z) => z.isOpen);
+}
+
+function resetFaults(zoneId = null) {
+  const isEn = getLang() === 'en';
+  state.zones.forEach((z) => {
+    if (zoneId === null || z.id === zoneId) {
+      z.phase = 'IDLE';
+      z.phaseRemainingSec = 0;
+      z.faultCode = 'NONE';
+      z.faultCount = 0;
+      z.remainingTwoThirdsSec = 0;
+      z.infiltrationFromPrime = false;
+      z.simNoWaterFault = false;
+      z.isOpen = false;
+      z.remainingSec = 0;
+      if (z.soilMoisture <= 2) z.soilMoisture = 38;
+    }
+  });
+  publishMqtt('fault/reset', zoneId === null ? { all: true } : { zone: zoneId });
+  pushAlert(
+    'INFO',
+    'FAULT_RESET',
+    zoneId || 0,
+    isEn
+      ? `Fault lock cleared${zoneId ? ` for Valve ${zoneId}` : ' for all zones'}.`
+      : `Đã xác nhận & mở khóa lỗi${zoneId ? ` cho Van ${zoneId}` : ' toàn hệ thống'}.`
+  );
+  recalcFlow();
+  saveState();
+  renderAll();
+  showToast(isEn ? 'Faults cleared!' : 'Đã reset lỗi hệ thống!');
+}
+
+function syncV2ConfigToEsp() {
+  const isEn = getLang() === 'en';
+  const city = CITIES[state.city] || CITIES.hanoi;
+  const payload = {
+    infiltrationDelayMin: state.v2Config.infiltrationDelayMin,
+    minMoistureDelta: state.v2Config.minMoistureDelta,
+    waitRainMin: state.v2Config.waitRainMin,
+    rainProbThreshold: state.rules.rainThreshold,
+    faultRetryMin: state.v2Config.faultRetryMin,
+    maxValveOnMin: state.v2Config.maxValveOnMin,
+    emergencyDryPct: state.v2Config.emergencyDryPct,
+    sequentialQueue: state.v2Config.sequentialQueue,
+    lat: city.lat,
+    lon: city.lon,
+  };
+  publishMqtt('system/config', payload);
+  addLog(
+    'mqtt',
+    `Đồng bộ tham số an toàn v2 xuống ESP32 (Ngấm ${payload.infiltrationDelayMin}p, Δ≥${payload.minMoistureDelta}%, Chờ mưa ${payload.waitRainMin}p).`,
+    `Synced v2 safety config to ESP32 (Infiltration ${payload.infiltrationDelayMin}m, Δ≥${payload.minMoistureDelta}%, RainWait ${payload.waitRainMin}m).`
+  );
+  showToast(isEn ? 'Saved & synced v2 parameters!' : 'Đã lưu & đồng bộ tham số v2!');
+}
+
+function isMiddayHeatBlocked() {
+  const hour = new Date().getHours();
+  return Boolean(state.rules.middayGuard && hour >= 11 && hour <= 14 && state.weather.temp > 33);
+}
+
+function requestZoneCycleV2(z, durationMin = null, source = 'Tự động v2', options = {}) {
+  if (!z || isAnyZoneLockedV2()) return false;
+  if (z.phase !== 'IDLE') return false;
+  if (!options.bypassTimeGuard && isMiddayHeatBlocked()) {
+    addLog('auto', `Hoãn tưới Van ${z.id} (${z.name}): đang khung giờ trưa nắng gắt 11h–14h (${state.weather.temp}°C > 33°C) để tránh cháy lá.`);
+    return false;
+  }
+  if (z.rainDetected) {
+    addLog('auto', `Bỏ qua Van ${z.id} (${z.name}): phát hiện mưa từ cảm biến ẩm.`);
+    return false;
+  }
+  if (!options.fixedSchedule && z.soilMoisture >= z.maxMoisture) {
+    addLog('auto', `Bỏ qua Van ${z.id} (${z.name}): đất đã đủ ẩm (${Math.round(z.soilMoisture)}% ≥ ${z.maxMoisture}%).`);
+    return false;
+  }
+  const baseMin = durationMin || z.selectedDuration || 10;
+  const cappedMin = Math.min(baseMin, state.v2Config.maxValveOnMin);
+  z.selectedDuration = cappedMin;
+  z.fixedScheduleRun = Boolean(options.fixedSchedule);
+  z.phase = 'QUEUED';
+  z.phaseRemainingSec = 0;
+  addLog('auto', `Đưa Van ${z.id} (${z.name}) vào hàng đợi tưới [${source}].`);
+  return true;
+}
+
+function startZoneWateringFromQueueV2(z) {
+  const w = state.weather;
+  const useSmart = !z.fixedScheduleRun;
+  const doPrime =
+    useSmart &&
+    state.rules.skipRain &&
+    w.rainProb >= state.rules.rainThreshold &&
+    z.soilMoisture < z.minMoisture;
+
+  const adj = computeSmartAdjustment();
+  const mult = useSmart ? (adj.skip ? 1 : adj.multiplier || 1) : 1;
+  const maxSec = state.v2Config.maxValveOnMin * 60;
+  const totalSec = Math.min(maxSec, Math.max(120, Math.round(z.selectedDuration * 60 * mult)));
+
+  z.moistureBefore = z.soilMoisture;
+  z.isOpen = true;
+  if (doPrime) {
+    const primeSec = Math.max(120, Math.round(totalSec / 3));
+    z.remainingTwoThirdsSec = Math.max(0, totalSec - primeSec);
+    z.remainingSec = primeSec;
+    z.phase = 'WATER_PRIME';
+    z.phaseRemainingSec = primeSec;
+    addLog(
+      'valve',
+      `Van ${z.id} (${z.name}): Tưới mồi 1/3 (${Math.round(primeSec / 60)}p) vì dự báo mưa ${w.rainProb}% + đất khô ${Math.round(z.soilMoisture)}%.`
+    );
+  } else {
+    z.remainingTwoThirdsSec = 0;
+    z.remainingSec = totalSec;
+    z.phase = 'WATER_FULL';
+    z.phaseRemainingSec = totalSec;
+    addLog('valve', `Mở Van ${z.id} (${z.name}) — ${Math.round(totalSec / 60)} phút.`);
+  }
+}
+
+function advanceZoneV2BySeconds(z, dtSec) {
+  if (!z) return;
+  const cfg = state.v2Config;
+
+  if (z.isOpen) {
+    z.remainingSec = Math.max(0, z.remainingSec - dtSec);
+    z.phaseRemainingSec = z.remainingSec;
+
+    if (state.simMode && !z.simNoWaterFault) {
+      const gain = Math.min(25, dtSec * 0.14);
+      z.soilMoisture = Math.min(95, Math.round((z.soilMoisture + gain) * 10) / 10);
+      state.sensors.dailyLiters = Math.round((state.sensors.dailyLiters + (z.flowLpm / 60) * dtSec) * 100) / 100;
+    }
+
+    const hitMax = state.mode !== 'manual' && z.smartMode && z.soilMoisture >= z.maxMoisture;
+    if (z.remainingSec <= 0 || hitMax) {
+      const prevPhase = z.phase;
+      z.isOpen = false;
+      z.remainingSec = 0;
+
+      if (prevPhase === 'WATER_REMAIN') {
+        z.phase = 'IDLE';
+        z.phaseRemainingSec = 0;
+        z.remainingTwoThirdsSec = 0;
+        z.faultCount = 0;
+        z.faultCode = 'NONE';
+        addLog('valve', `Van ${z.id} hoàn tất xả nốt 2/3 chu kỳ.`);
+      } else {
+        z.infiltrationFromPrime = prevPhase === 'WATER_PRIME';
+        z.phase = 'CHECK_INFILTRATION';
+        z.phaseRemainingSec = cfg.infiltrationDelayMin * 60;
+        addLog('auto', `Van ${z.id} đóng van — Bắt đầu chờ ngấm ${cfg.infiltrationDelayMin}p để kiểm tra ΔMoisture.`);
+      }
+    }
+    return;
+  }
+
+  if (z.phase === 'CHECK_INFILTRATION') {
+    z.phaseRemainingSec = Math.max(0, z.phaseRemainingSec - dtSec);
+    if (z.phaseRemainingSec <= 0) {
+      const delta = z.soilMoisture - (z.moistureBefore || 0);
+      if (delta < cfg.minMoistureDelta) {
+        z.faultCount = (z.faultCount || 0) + 1;
+        if (z.faultCount === 1) {
+          z.faultCode = 'NO_MOISTURE_RISE_WARN';
+          z.phase = 'FAULT_RETRY_WAIT';
+          z.phaseRemainingSec = cfg.faultRetryMin * 60;
+          z.remainingTwoThirdsSec = 0;
+          pushAlert(
+            'WARN',
+            'NO_MOISTURE_RISE_WARN',
+            z.id,
+            `Cảnh báo Van ${z.id}: sau ${cfg.infiltrationDelayMin}p độ ẩm chỉ tăng ${delta.toFixed(1)}% (< ${cfg.minMoistureDelta}%). Sẽ tự thử lại sau ${cfg.faultRetryMin}p.`
+          );
+        } else {
+          z.faultCode = 'NO_MOISTURE_RISE_LOCKED';
+          z.phase = 'FAULT_LOCKED';
+          z.phaseRemainingSec = 0;
+          z.remainingTwoThirdsSec = 0;
+          state.zones.forEach((other) => {
+            other.isOpen = false;
+            other.remainingSec = 0;
+            if (other.phase === 'QUEUED') other.phase = 'IDLE';
+          });
+          pushAlert(
+            'LOCKED',
+            'NO_MOISTURE_RISE_LOCKED',
+            z.id,
+            `KHÓA LỖI Van ${z.id}: thử lại lần 2 vẫn không tăng ẩm! Hệ thống đã ngắt toàn bộ van, vui lòng kiểm tra nguồn nước/van/ống/cảm biến.`
+          );
+        }
+      } else {
+        z.faultCount = 0;
+        z.faultCode = 'NONE';
+        if (z.infiltrationFromPrime) {
+          if (z.soilMoisture >= z.maxMoisture) {
+            z.phase = 'IDLE';
+            z.phaseRemainingSec = 0;
+            z.remainingTwoThirdsSec = 0;
+            addLog('auto', `Van ${z.id}: đất đã đạt ngưỡng ẩm (${Math.round(z.soilMoisture)}%), hủy 2/3 còn lại.`);
+          } else {
+            z.phase = 'WAIT_RAIN';
+            z.phaseRemainingSec = cfg.waitRainMin * 60;
+            addLog('auto', `Van ${z.id}: ΔMoisture đạt +${delta.toFixed(1)}% — Chờ mưa tối đa ${cfg.waitRainMin}p (Rain Headroom).`);
+          }
+        } else {
+          z.phase = 'IDLE';
+          z.phaseRemainingSec = 0;
+        }
+      }
+    }
+  } else if (z.phase === 'WAIT_RAIN') {
+    z.phaseRemainingSec = Math.max(0, z.phaseRemainingSec - dtSec);
+    if (z.soilMoisture >= z.maxMoisture) {
+      z.phase = 'IDLE';
+      z.phaseRemainingSec = 0;
+      z.remainingTwoThirdsSec = 0;
+      addLog('auto', `Van ${z.id}: Mưa thật đã tới (${Math.round(z.soilMoisture)}%) — Hủy 2/3 còn lại.`);
+    } else if (state.weather.rainProb < state.rules.rainThreshold) {
+      const remSec = z.remainingTwoThirdsSec || Math.max(120, Math.round((z.selectedDuration * 60 * 2) / 3));
+      z.remainingTwoThirdsSec = 0;
+      if (cfg.sequentialQueue && hasActiveOpenValveV2()) {
+        z.phase = 'QUEUED';
+        z.phaseRemainingSec = remSec;
+      } else {
+        z.isOpen = true;
+        z.remainingSec = remSec;
+        z.phase = 'WATER_REMAIN';
+        z.phaseRemainingSec = remSec;
+        addLog('valve', `Van ${z.id}: % mưa hạ còn ${state.weather.rainProb}% — Xả sớm 2/3 còn lại (${Math.round(remSec / 60)}p).`);
+      }
+    } else if (z.phaseRemainingSec <= 0) {
+      z.phase = 'IDLE';
+      z.phaseRemainingSec = 0;
+      z.remainingTwoThirdsSec = 0;
+      addLog('auto', `Van ${z.id}: Hết ${cfg.waitRainMin}p mà dự báo mưa vẫn cao (${state.weather.rainProb}%) — Dừng ở 1/3 để chừa khoảng trống đón mưa (Rain Headroom).`);
+    }
+  } else if (z.phase === 'FAULT_RETRY_WAIT') {
+    z.phaseRemainingSec = Math.max(0, z.phaseRemainingSec - dtSec);
+    if (z.phaseRemainingSec <= 0) {
+      z.phase = 'QUEUED';
+      z.phaseRemainingSec = 0;
+      addLog('auto', `Van ${z.id}: Hết ${cfg.faultRetryMin}p chờ — Tự động chạy thử lại lần 2.`);
+    }
+  }
+}
+
+function dispatchQueuedZonesV2() {
+  if (isAnyZoneLockedV2()) return;
+  state.zones.forEach((z) => {
+    if (z.phase !== 'QUEUED') return;
+    if (state.v2Config.sequentialQueue && hasActiveOpenValveV2()) return;
+
+    if (z.phaseRemainingSec > 0 && z.remainingTwoThirdsSec === 0) {
+      z.isOpen = true;
+      z.remainingSec = z.phaseRemainingSec;
+      z.phase = 'WATER_REMAIN';
+      addLog('valve', `Van ${z.id}: Mở van xả nốt 2/3 từ hàng đợi.`);
+    } else {
+      startZoneWateringFromQueueV2(z);
+    }
+  });
+}
+
+function fastForwardSim(minutes) {
+  if (!state.simMode) return;
+  const totalSec = minutes * 60;
+  const stepSec = 15;
+  for (let s = 0; s < totalSec; s += stepSec) {
+    state.esp.uptimeSec += stepSec;
+    state.zones.forEach((z) => advanceZoneV2BySeconds(z, stepSec));
+    dispatchQueuedZonesV2();
+  }
+  recalcFlow();
+  saveState();
+  renderAll();
+  showToast(getLang() === 'en' ? `Fast-forwarded +${minutes} min` : `Đã tua nhanh giả lập +${minutes} phút`);
+}
+
 function runTick() {
   state.esp.uptimeSec += 1;
 
-  // Valve countdown & soil absorption
-  state.zones.forEach((z) => {
-    if (z.isOpen) {
-      if (z.remainingSec > 0) z.remainingSec -= 1;
-
-      if (state.simMode) {
-        z.soilMoisture = Math.min(95, Math.round((z.soilMoisture + 0.18) * 10) / 10);
-        const literTick = z.flowLpm / 60;
-        state.sensors.dailyLiters = Math.round((state.sensors.dailyLiters + literTick) * 100) / 100;
-      }
-
-      if (z.remainingSec <= 0) {
-        toggleValve(z.id, false, null, 'Hết giờ');
-      } else if (state.mode !== 'manual' && z.smartMode && z.soilMoisture >= z.maxMoisture) {
-        toggleValve(z.id, false, null, 'Đạt độ ẩm tối đa');
-      }
-    } else if (state.simMode) {
-      // Natural slow evaporation
-      if (Math.random() < 0.08) {
+  if (state.simMode) {
+    state.zones.forEach((z) => {
+      advanceZoneV2BySeconds(z, 1);
+      if (!z.isOpen && z.phase === 'IDLE' && Math.random() < 0.06) {
         z.soilMoisture = Math.max(15, Math.round((z.soilMoisture - 0.1) * 10) / 10);
       }
-    }
-  });
+      if (z.rainDetected && z.soilMoisture < z.minMoisture) {
+        z.rainDetected = false;
+      }
+    });
 
-  // Smart mode per-zone soil threshold trigger
-  if (state.mode !== 'manual') {
-    const adj = computeSmartAdjustment();
-    if (adj.skip) {
+    if (state.mode !== 'manual' && !isAnyZoneLockedV2()) {
+      // Outside schedules: emergency dry rescue (<= 25%) bypasses midday guard to save roots immediately
       state.zones.forEach((z) => {
-        if (z.smartMode && z.isOpen) toggleValve(z.id, false, null, 'Tạm hoãn do thời tiết');
-      });
-    } else {
-      state.zones.forEach((z) => {
-        if (z.smartMode && !z.isOpen && z.soilMoisture < z.minMoisture) {
-          toggleValve(z.id, true, z.selectedDuration, 'Tự động thông minh');
-        }
-      });
-    }
-
-    // Schedule trigger check (once per minute) + default fallback for zones without custom schedule
-    const now = new Date();
-    const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const dayMap = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-    const today = dayMap[now.getDay()];
-    const key = `${today}_${hhmm}`;
-    if (key !== lastScheduleTriggerKey) {
-      lastScheduleTriggerKey = key;
-      state.schedules.forEach((s) => {
-        if (s.enabled && s.time === hhmm && s.days.includes(today)) {
-          const z = state.zones.find((item) => item.id === s.zoneId);
-          if (!z || z.smartMode) return;
-          if (s.smartSkip && adj.skip) {
-            addLog('auto', `Bỏ qua lịch ${s.time} (Van ${s.zoneId}): ${adj.badge}`);
-          } else if (!z.isOpen) {
-            toggleValve(z.id, true, s.duration, 'Theo lịch');
+        if (z.phase === 'IDLE' && !z.isOpen && !z.rainDetected) {
+          if (z.soilMoisture <= state.v2Config.emergencyDryPct) {
+            requestZoneCycleV2(z, z.selectedDuration, 'Khô khẩn cấp', {
+              bypassTimeGuard: true,
+              fixedSchedule: !z.smartMode,
+            });
           }
         }
       });
+
+      const now = new Date();
+      const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const dayMap = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+      const today = dayMap[now.getDay()];
+      const key = `${today}_${hhmm}`;
+      if (key !== lastScheduleTriggerKey) {
+        lastScheduleTriggerKey = key;
+        state.schedules.forEach((s) => {
+          if (s.enabled && s.time === hhmm && s.days.includes(today)) {
+            const z = state.zones.find((item) => item.id === s.zoneId);
+            if (!z) return;
+            requestZoneCycleV2(
+              z,
+              s.duration,
+              z.smartMode ? 'Lịch Thông minh' : 'Lịch cố định',
+              { fixedSchedule: !z.smartMode }
+            );
+          }
+        });
+      }
+      if (key !== lastDefaultTriggerKey) {
+        lastDefaultTriggerKey = key;
+        state.zones.forEach((z) => {
+          const hasUserSched = state.schedules.some((s) => s.enabled && s.zoneId === z.id);
+          if (!hasUserSched && z.defaultTime === hhmm) {
+            requestZoneCycleV2(
+              z,
+              z.selectedDuration,
+              z.smartMode ? 'Lịch Thông minh mặc định' : 'Lịch mặc định cố định',
+              { fixedSchedule: !z.smartMode }
+            );
+          }
+        });
+      }
     }
 
-    if (key !== lastDefaultTriggerKey) {
-      lastDefaultTriggerKey = key;
-      state.zones.forEach((z) => {
-        const hasUserSched = state.schedules.some((s) => s.enabled && s.zoneId === z.id);
-        if (!hasUserSched && !z.smartMode && z.defaultTime === hhmm) {
-          if (adj.skip) {
-            addLog('auto', `Bỏ qua chạy mặc định ${hhmm} (${z.name}): ${adj.badge}`);
-          } else if (!z.isOpen) {
-            toggleValve(z.id, true, z.selectedDuration, 'Mặc định');
-          }
-        }
-      });
-    }
+    dispatchQueuedZonesV2();
+  } else {
+    // Connected to real ESP32: keep local countdown display smooth between telemetry updates
+    state.zones.forEach((z) => {
+      if (z.isOpen && z.remainingSec > 0) z.remainingSec -= 1;
+    });
   }
 
   recalcFlow();
   if (!isThemeTransitioning) {
     updateLiveTelemetryDom();
+    renderFaultBanner();
   }
 }
 
@@ -3067,6 +3520,72 @@ function getZoneSensorStatus(zone) {
   return { label: t('status.ideal'), badgeClass: 'badge-green' };
 }
 
+function renderFaultBanner() {
+  const banner = document.getElementById('globalFaultBanner');
+  if (!banner) return;
+  const locked = state.zones.filter((z) => z.phase === 'FAULT_LOCKED');
+  const warn = state.zones.filter((z) => z.phase === 'FAULT_RETRY_WAIT');
+  const affected = locked.length > 0 ? locked : warn;
+  if (affected.length === 0) {
+    banner.hidden = true;
+    return;
+  }
+  const isEn = getLang() === 'en';
+  const names = affected.map((z) => getZoneDisplayName(z)).join(', ');
+  const titleEl = document.getElementById('globalFaultTitle');
+  const descEl = document.getElementById('globalFaultDesc');
+  if (locked.length > 0) {
+    titleEl.textContent = isEn
+      ? `LOCKED FAULT (${names})`
+      : `KHÓA AN TOÀN DO LỖI (${names})`;
+    descEl.textContent = isEn
+      ? 'Check water supply, solenoid valve, pipe, or soil sensor wiring, then click Reset Fault.'
+      : 'Hệ thống đã ngắt van. Vui lòng kiểm tra nguồn nước, van, đường ống hoặc dây cảm biến rồi bấm Reset lỗi.';
+  } else {
+    titleEl.textContent = isEn
+      ? `Warning: Moisture did not rise (${names})`
+      : `Cảnh báo: Không thấy tăng ẩm sau tưới (${names})`;
+    descEl.textContent = isEn
+      ? `Auto-retrying in ${Math.ceil((affected[0].phaseRemainingSec || 0) / 60)} min.`
+      : `Đang chờ tự thử lại lần 2 sau ${Math.ceil((affected[0].phaseRemainingSec || 0) / 60)} phút.`;
+  }
+  banner.hidden = false;
+}
+
+function renderAlertsCenter() {
+  const list = document.getElementById('alertsCenterList');
+  if (!list) return;
+  const isEn = getLang() === 'en';
+  if (!state.alerts || state.alerts.length === 0) {
+    list.innerHTML = `<div class="mini-item"><span class="muted">${isEn ? 'No active alerts or faults.' : 'Không có cảnh báo hoặc lỗi thiết bị nào.'}</span></div>`;
+    return;
+  }
+  list.innerHTML = state.alerts
+    .slice(0, 6)
+    .map((al) => {
+      const cls =
+        al.level === 'LOCKED'
+          ? 'badge-amber'
+          : al.level === 'WARN'
+          ? 'badge-amber'
+          : 'badge-green';
+      const styleAttr =
+        al.level === 'LOCKED'
+          ? 'style="background:var(--danger-soft);color:var(--danger);border-color:rgba(239,68,68,0.4)"'
+          : '';
+      return `
+      <div class="mini-item alert-row-item">
+        <div>
+          <span class="badge ${cls} alert-badge-tag" ${styleAttr}>${escapeHtml(al.level)}</span>
+          <strong style="margin-left:0.4rem">${escapeHtml(al.code)}</strong>
+          <div class="muted" style="margin-top:0.2rem">${escapeHtml(al.message)}</div>
+        </div>
+        <span class="muted">${escapeHtml(al.time)}</span>
+      </div>`;
+    })
+    .join('');
+}
+
 function renderZoneSensors() {
   const container = document.getElementById('zoneSensorsGrid');
   if (!container) return;
@@ -3075,11 +3594,20 @@ function renderZoneSensors() {
     .map((z) => {
       const m = Math.round(z.soilMoisture);
       const st = getZoneSensorStatus(z);
+      const pm = getZonePhaseMeta(z);
       return `
-      <div class="zone-sensor-card">
+      <div class="zone-sensor-card ${pm.cardClass}" id="zoneSensorCard-${z.id}">
         <div class="zone-sensor-top">
           <div class="zone-sensor-name">${escapeHtml(getZoneDisplayName(z))}</div>
           <span class="badge ${st.badgeClass}" id="zoneSensorStatus-${z.id}">${st.label}</span>
+        </div>
+        <div class="zone-phase-row">
+          <span class="phase-pill ${pm.pillClass}" id="zonePhasePill-${z.id}">${escapeHtml(pm.label)}</span>
+          ${
+            z.phase === 'FAULT_LOCKED'
+              ? `<button type="button" class="btn btn-emergency btn-reset-mini" data-reset-zone-fault="${z.id}">${t('action.reset')}</button>`
+              : ''
+          }
         </div>
         <div class="zone-sensor-reading">
           <span class="zone-sensor-val" id="zoneSensorVal-${z.id}">${m}%</span>
@@ -3094,6 +3622,10 @@ function renderZoneSensors() {
       </div>`;
     })
     .join('');
+
+  container.querySelectorAll('[data-reset-zone-fault]').forEach((btn) => {
+    btn.addEventListener('click', () => resetFaults(Number(btn.dataset.resetZoneFault)));
+  });
 }
 
 function updateLiveTelemetryDom() {
@@ -3119,6 +3651,20 @@ function updateLiveTelemetryDom() {
   state.zones.forEach((z) => {
     const m = Math.round(z.soilMoisture);
     const st = getZoneSensorStatus(z);
+
+    const pm = getZonePhaseMeta(z);
+    const zCard = document.getElementById(`zoneSensorCard-${z.id}`);
+    if (zCard) {
+      zCard.className = `zone-sensor-card ${pm.cardClass}`.trim();
+    }
+    const zPill = document.getElementById(`zonePhasePill-${z.id}`);
+    if (zPill) {
+      zPill.className = `phase-pill ${pm.pillClass}`.trim();
+      zPill.textContent =
+        !z.isOpen && z.phaseRemainingSec > 0
+          ? `${pm.label} (${formatCountdown(z.phaseRemainingSec)})`
+          : pm.label;
+    }
 
     const zVal = document.getElementById(`zoneSensorVal-${z.id}`);
     if (zVal) zVal.textContent = `${m}%`;
@@ -3180,7 +3726,7 @@ function renderOverview() {
 
   document.getElementById('bannerCityBadge').textContent = getCityName(state.city);
   document.getElementById('bannerMultiplierBadge').textContent = `${t('weather.factor')} ${adj.badge}`;
-  document.getElementById('bannerWeatherSummary').textContent = `${state.weather.temp}°C — ${wIconInfo.text} • ${t('weather.rain')} ${state.weather.rainProb}% • ${(state.sensors.lightLux / 1000).toFixed(1)}k lux`;
+  document.getElementById('bannerWeatherSummary').textContent = `${state.weather.temp}°C — ${wIconInfo.text} • ${t('weather.rain')} ${state.weather.rainProb}% • ${t('weather.airHum')} ${Math.round(state.sensors.airHum)}%`;
   document.getElementById('bannerDecisionText').textContent = adj.reason;
 
   const iconEl = document.getElementById('bannerWeatherIcon');
@@ -3267,6 +3813,8 @@ function renderOverview() {
     )
     .join('');
 
+  renderFaultBanner();
+  renderAlertsCenter();
   lucide.createIcons();
 }
 
@@ -3380,14 +3928,28 @@ function renderValves() {
   grid.innerHTML = state.zones
     .map((z) => {
       const m = Math.round(z.soilMoisture);
+      const pm = getZonePhaseMeta(z);
+      const phaseCountdown =
+        !z.isOpen && z.phaseRemainingSec > 0
+          ? ` (${formatCountdown(z.phaseRemainingSec)})`
+          : '';
       return `
-      <div class="card green-frame valve-card ${z.isOpen ? 'is-open' : ''}" data-open-valve-modal="${z.id}" role="button" tabindex="0">
+      <div class="card green-frame valve-card ${pm.cardClass}" data-open-valve-modal="${z.id}" role="button" tabindex="0">
         <div class="valve-top">
           <h3 class="card-title">${escapeHtml(getZoneDisplayName(z))}</h3>
           <label class="switch" title="${t('valveModal.toggleLabel')}">
             <input type="checkbox" ${z.isOpen ? 'checked' : ''} data-valve-toggle="${z.id}" />
             <span class="slider"></span>
           </label>
+        </div>
+
+        <div class="zone-phase-row">
+          <span class="phase-pill ${pm.pillClass}">${escapeHtml(pm.label + phaseCountdown)}</span>
+          ${
+            z.phase === 'FAULT_LOCKED'
+              ? `<button type="button" class="btn btn-emergency btn-reset-mini" data-reset-valve-fault="${z.id}">${t('action.reset')}</button>`
+              : ''
+          }
         </div>
 
         <div class="valve-mode-row">
@@ -3416,9 +3978,16 @@ function renderValves() {
     })
     .join('');
 
+  grid.querySelectorAll('[data-reset-valve-fault]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      resetFaults(Number(btn.dataset.resetValveFault));
+    });
+  });
+
   grid.querySelectorAll('[data-open-valve-modal]').forEach((card) => {
     card.addEventListener('click', (e) => {
-      if (e.target.closest('.switch')) return;
+      if (e.target.closest('.switch') || e.target.closest('[data-reset-valve-fault]')) return;
       openValveSettingsModal(Number(card.dataset.openValveModal));
     });
     card.addEventListener('keydown', (e) => {
@@ -4018,7 +4587,6 @@ function renderWeather() {
       <div>${t('weather.rainChance')} <strong>${state.weather.rainProb}%</strong></div>
       <div>${t('weather.wind')} <strong>${state.weather.windSpeed} km/h</strong></div>
       <div>${t('weather.airHum')} <strong>${Math.round(state.sensors.airHum)}%</strong></div>
-      <div>${t('weather.light')} <strong>${(state.sensors.lightLux / 1000).toFixed(1)}k lux</strong></div>
     </div>
   `;
 
@@ -4055,6 +4623,22 @@ function renderSettings() {
   document.getElementById('ruleHotBoost').checked = state.rules.hotBoost;
   document.getElementById('ruleCoolReduce').checked = state.rules.coolReduce;
   document.getElementById('ruleMiddayGuard').checked = state.rules.middayGuard;
+
+  const v2 = state.v2Config;
+  const setVal = (id, val, lblId) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+    const lbl = document.getElementById(lblId);
+    if (lbl) lbl.textContent = val;
+  };
+  setVal('cfgInfiltrationMin', v2.infiltrationDelayMin, 'cfgInfiltrationVal');
+  setVal('cfgMinDeltaPct', v2.minMoistureDelta, 'cfgMinDeltaVal');
+  setVal('cfgWaitRainMin', v2.waitRainMin, 'cfgWaitRainVal');
+  setVal('cfgFaultRetryMin', v2.faultRetryMin, 'cfgFaultRetryVal');
+  setVal('cfgMaxValveOnMin', v2.maxValveOnMin, 'cfgMaxValveOnVal');
+  setVal('cfgEmergencyDryPct', v2.emergencyDryPct, 'cfgEmergencyDryVal');
+  const seqEl = document.getElementById('cfgSequentialQueue');
+  if (seqEl) seqEl.checked = Boolean(v2.sequentialQueue);
 
   const adj = computeSmartAdjustment();
   const box = document.getElementById('computedDecisionBox');
@@ -4101,6 +4685,20 @@ function renderMqttView() {
   document.getElementById('mqttUsername').value = state.mqttConfig.username;
   document.getElementById('mqttPassword').value = state.mqttConfig.password;
 
+  const simBadge = document.getElementById('simModeBadge');
+  if (simBadge) {
+    simBadge.textContent = state.simMode ? t('mqtt.simOnBadge') : t('mqtt.simOffBadge');
+    simBadge.className = state.simMode ? 'badge badge-green' : 'badge badge-cyan';
+  }
+  const simActions = document.getElementById('simTestActions');
+  if (simActions) {
+    simActions.hidden = !state.simMode;
+  }
+  const realPanel = document.getElementById('mqttRealPanel');
+  if (realPanel) {
+    realPanel.classList.toggle('is-dimmed', state.simMode);
+  }
+
   const connStateEl = document.getElementById('mqttConnState');
   if (connStateEl) {
     if (state.simMode) connStateEl.textContent = t('mqtt.simState');
@@ -4112,10 +4710,14 @@ function renderMqttView() {
   const prefix = state.mqttConfig.topicPrefix.replace(/\/+$/, '');
   const topics = [
     { role: t('mqtt.topicSensors'), topic: `${prefix}/sensors` },
+    { role: 'ESP32 → Web (State Machine v2)', topic: `${prefix}/state` },
+    { role: 'ESP32 → Web (Cảnh báo & Lỗi)', topic: `${prefix}/alert` },
     { role: t('mqtt.topicStatus'), topic: `${prefix}/status` },
     { role: t('mqtt.topicValveSet'), topic: `${prefix}/valve/{id}/set` },
     { role: t('mqtt.topicZoneConfig'), topic: `${prefix}/zone/{id}/config` },
     { role: t('mqtt.topicScheduleSet'), topic: `${prefix}/schedule/set` },
+    { role: 'Web → ESP32 (Tham số an toàn v2)', topic: `${prefix}/system/config` },
+    { role: 'Web → ESP32 (Reset khóa lỗi)', topic: `${prefix}/fault/reset` },
   ];
   document.getElementById('topicList').innerHTML = topics
     .map(
@@ -4743,6 +5345,40 @@ function initEvents() {
     });
   });
 
+  // Fault banner & Alert Center controls
+  document.getElementById('globalResetFaultBtn')?.addEventListener('click', () => resetFaults(null));
+  document.getElementById('clearAlertsBtn')?.addEventListener('click', () => {
+    state.alerts = [];
+    saveState();
+    renderAlertsCenter();
+    showToast(getLang() === 'en' ? 'Cleared alert list.' : 'Đã xóa danh sách cảnh báo.');
+  });
+
+  // v2 Safety Config controls
+  const v2BindSlider = (id, lblId, field) => {
+    document.getElementById(id)?.addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      state.v2Config[field] = val;
+      const lbl = document.getElementById(lblId);
+      if (lbl) lbl.textContent = val;
+      saveState();
+    });
+  };
+  v2BindSlider('cfgInfiltrationMin', 'cfgInfiltrationVal', 'infiltrationDelayMin');
+  v2BindSlider('cfgMinDeltaPct', 'cfgMinDeltaVal', 'minMoistureDelta');
+  v2BindSlider('cfgWaitRainMin', 'cfgWaitRainVal', 'waitRainMin');
+  v2BindSlider('cfgFaultRetryMin', 'cfgFaultRetryVal', 'faultRetryMin');
+  v2BindSlider('cfgMaxValveOnMin', 'cfgMaxValveOnVal', 'maxValveOnMin');
+  v2BindSlider('cfgEmergencyDryPct', 'cfgEmergencyDryVal', 'emergencyDryPct');
+  document.getElementById('cfgSequentialQueue')?.addEventListener('change', (e) => {
+    state.v2Config.sequentialQueue = e.target.checked;
+    saveState();
+  });
+  document.getElementById('saveV2ConfigBtn')?.addEventListener('click', () => {
+    saveState();
+    syncV2ConfigToEsp();
+  });
+
   // Simulation & MQTT controls
   document.getElementById('simModeToggle').addEventListener('change', (e) => {
     state.simMode = e.target.checked;
@@ -4753,18 +5389,94 @@ function initEvents() {
     }
     saveState();
     renderSidebarStatus();
-    document.getElementById('mqttConnState').textContent = state.simMode
-      ? t('mqtt.simState')
-      : t('mqtt.disconnectedState');
+    renderMqttView();
+    showToast(
+      state.simMode
+        ? (getLang() === 'en' ? 'Simulation Mode ON' : 'Đã bật Chế độ Giả lập ESP32')
+        : (getLang() === 'en' ? 'Simulation OFF — Ready for real ESP32 MQTT' : 'Đã tắt Giả lập — Sẵn sàng nối ESP32 thật')
+    );
   });
 
   document.getElementById('simDryBtn')?.addEventListener('click', () => {
+    state.weather.rainProb = 15;
     state.zones[0].soilMoisture = 22;
-    addLog('auto', 'Giả lập đất khô 22% tại Bãi cỏ sân trước.', 'Simulated dry soil (22%) at Front Lawn.');
-    showToast(getLang() === 'en' ? 'Valve 1 moisture dropped to 22%!' : 'Độ ẩm Van 1 đã giảm xuống 22%!');
+    state.zones[0].simNoWaterFault = false;
+    state.zones[0].rainDetected = false;
+    requestZoneCycleV2(state.zones[0], state.zones[0].selectedDuration, 'Giả lập đất khô', { bypassTimeGuard: true });
+    dispatchQueuedZonesV2();
     saveState();
     renderAll();
+    showToast(getLang() === 'en' ? 'Simulated dry soil (22%) on Zone 1!' : 'Giả lập đất khô 22% trên Van 1!');
   });
+
+  document.getElementById('simPrimeRainBtn')?.addEventListener('click', () => {
+    state.weather.rainProb = 80;
+    state.rules.skipRain = true;
+    state.zones[0].soilMoisture = 26;
+    state.zones[0].simNoWaterFault = false;
+    state.zones[0].rainDetected = false;
+    state.zones[0].phase = 'IDLE';
+    requestZoneCycleV2(state.zones[0], state.zones[0].selectedDuration, 'Giả lập Mưa 80% + Khô', { bypassTimeGuard: true });
+    dispatchQueuedZonesV2();
+    saveState();
+    renderAll();
+    showToast(getLang() === 'en' ? 'Rain 80% + Dry soil -> Priming 1/3 started!' : 'Dự báo mưa 80% + Đất khô → Đang tưới mồi 1/3!');
+  });
+
+  document.getElementById('simRainDropBtn')?.addEventListener('click', () => {
+    state.weather.rainProb = 20;
+    addLog('auto', 'Giả lập % dự báo mưa tụt xuống 20% (< ngưỡng cài).');
+    saveState();
+    renderAll();
+    showToast(getLang() === 'en' ? 'Forecast rain dropped to 20%!' : '% dự báo mưa đã hạ xuống 20%!');
+  });
+
+  document.getElementById('simRealRainBtn')?.addEventListener('click', () => {
+    const z = state.zones[0];
+    if (z.phase === 'WAIT_RAIN') {
+      z.soilMoisture = z.maxMoisture + 2;
+    } else {
+      z.soilMoisture = Math.min(90, z.soilMoisture + 8);
+      z.rainDetected = true;
+    }
+    pushAlert('INFO', 'RAIN_DETECTED', z.id, `Phát hiện mưa thật từ cảm biến ẩm đất tại ${z.name} (${Math.round(z.soilMoisture)}%).`);
+    saveState();
+    renderAll();
+    showToast(getLang() === 'en' ? 'Simulated real rain arrival!' : 'Đã giả lập mưa thật!');
+  });
+
+  document.getElementById('simFaultDryBtn')?.addEventListener('click', () => {
+    const z = state.zones[0];
+    state.weather.rainProb = 15;
+    z.soilMoisture = 25;
+    z.simNoWaterFault = true;
+    z.rainDetected = false;
+    z.phase = 'IDLE';
+    requestZoneCycleV2(z, 6, 'Test lỗi tắc van', { bypassTimeGuard: true });
+    dispatchQueuedZonesV2();
+    saveState();
+    renderAll();
+    showToast(getLang() === 'en' ? 'Simulating jammed valve / no water (moisture will not rise). Fast-forward +15m twice to test Lock!' : 'Đang giả lập tắc van/hết nước — bấm Tua nhanh +15p để kiểm tra báo lỗi!');
+  });
+
+  document.getElementById('simFaultAdcBtn')?.addEventListener('click', () => {
+    const z = state.zones[2];
+    z.soilMoisture = 0;
+    z.isOpen = false;
+    z.remainingSec = 0;
+    z.phase = 'FAULT_LOCKED';
+    z.faultCode = 'ADC_LOW';
+    pushAlert('LOCKED', 'ADC_LOW', z.id, `Lỗi phần cứng Tầng 1 tại ${z.name}: giá trị ADC chạm biên 0 (nghi đứt/chập dây cảm biến).`);
+    saveState();
+    renderAll();
+    showToast(getLang() === 'en' ? 'Simulated ADC wire-cut fault on Zone 3!' : 'Đã giả lập lỗi đứt dây cảm biến trên Van 3!');
+  });
+
+  document.getElementById('simFastForwardBtn')?.addEventListener('click', () => {
+    fastForwardSim(15);
+  });
+
+  document.getElementById('simResetFaultsBtn')?.addEventListener('click', () => resetFaults(null));
 
   document.getElementById('mqttForm').addEventListener('submit', (e) => {
     e.preventDefault();

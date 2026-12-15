@@ -102,61 +102,34 @@ Khi kéo dây cảm biến Analog từ hộp trung tâm ra bồn hoa/bãi cỏ, 
 
 ---
 
-## 4. Sản phẩm hiện có gì? (Hiện trạng v1 & Nâng cấp v2)
+## 4. Sản phẩm hiện có gì? (Hiện trạng đã triển khai v1 + v2)
 
-Để báo cáo minh bạch và chính xác, sản phẩm gồm **2 lớp**: phần **đã hoàn thiện & kiểm thử (v1)** và phần **thuật toán nâng cao vừa chốt đặc tả (v2)**.
+Toàn bộ các tính năng cốt lõi v1 và hệ thống thuật toán an toàn – tự động thông minh **v2** đã được hiện thực đầy đủ trên cả **Web Dashboard PWA** và **Firmware ESP32** (chi tiết luồng vận hành xem thêm tại `docs/WORKFLOW_GUIDE.md`):
 
-### 4.1. Phần đã hoàn thiện (v1)
-
-#### A. Web Dashboard PWA (`dashboard/` — Live trên Netlify)
+### 4.1. Web Dashboard PWA (`dashboard/` — Live trên Netlify)
+- **Giao diện hiện đại Liquid Glass (iPhone) + Liquid Acrylic (ColorOS 17):**
+  - Hiệu ứng kính mờ bán trong suốt trên nền ambient mesh ở cả Light Mode & Dark Mode, bo góc lớn, viền sáng specular và dải ánh màu mảnh mềm chạy dọc mép đáy khung kính — tự đổi sắc độ theo trạng thái (*bình thường*, *đang tưới*, *chờ ngấm/cảnh báo*, *khóa lỗi*).
 - **8 màn hình chức năng đầy đủ** (`dashboard/index.html`):
-  1. **Trang chủ:** Tổng quan độ ẩm đất các vùng, thời tiết hiện tại, trạng thái van và lịch sắp chạy.
-  2. **Điều khiển van:** Bật/tắt độc lập 3 van, chọn nhanh thời lượng (5/10/15/30 phút), đếm ngược thời gian mở, nút **Dừng tất cả** khẩn cấp, cài ngưỡng `min`/`max` theo từng vùng.
+  1. **Trang chủ:** Global Fault Banner (chỉ hiện khi có cảnh báo/lỗi + nút Reset lỗi 1 chạm), thời tiết thật (nhiệt độ, xác suất mưa, độ ẩm không khí — đã loại bỏ số `lux` ảo), thẻ độ ẩm từng vùng kèm pha State Machine, điều khiển nhanh, biểu đồ 24h, Trung tâm Cảnh báo & Lỗi thiết bị.
+  2. **Điều khiển van:** Bật/tắt độc lập 3 van, phân biệt rõ 3 chế độ (*Tự động thông minh*, *Theo lịch cố định*, *Thủ công*), đếm ngược, nút **Dừng tất cả** khẩn cấp.
   3. **Lịch tưới:** Tạo lịch lặp theo thứ (`T2–CN`), đồng bộ qua MQTT.
-  4. **Thời tiết:** Tích hợp trực tiếp **Open-Meteo API** (nhiệt độ, độ ẩm không khí, tốc độ gió, xác suất mưa 5 ngày, tự fallback offline khi mất mạng).
-  5. **Biểu đồ & Nhật ký:** Đồ thị trực quan 24h & 7 ngày bằng Chart.js + nhật ký đóng/mở van và hệ thống.
-  6. **Kết nối ESP32 (MQTT):** Cấu hình Broker (`wss://`), Topic Prefix, chuyển đổi giữa **Chế độ Mô phỏng ESP32** (chạy thử ngay trên trình duyệt) và **Kết nối MQTT thật**, kèm console log `PUB`/`SUB`.
-  7. **Cài đặt & 8. Cẩm nang chăm sóc:** Chuyển đổi Light Mode / Dark Mode, song ngữ Việt–Anh, cài đặt thành ứng dụng điện thoại (**PWA** qua `manifest.json` + `sw.js`).
-- **Tính năng nổi bật — Nhận diện giống cây & Tự cấu hình tưới 3 lớp (`dashboard/app.js`):**
-  - **16 giống cây/cỏ phổ biến** chia 5 nhóm (*Thảm cỏ sân vườn, Rau sạch & Gia vị, Hoa & Cây cảnh, Cây nội thất & Mọng nước, Cây ăn quả*) với ngưỡng ẩm và lịch chăm sóc chuẩn.
-  - **Tự nhập tên cây bất kỳ:** Hệ thống nhận diện qua 3 tầng: CSDL thực vật cục bộ (>160 từ khóa) $\rightarrow$ suy luận tiền tố/ngôn ngữ $\rightarrow$ tra cứu Wikipedia (`vi`/`en`) để tự đề xuất ngưỡng `minMoisture` – `maxMoisture` và đồng bộ xuống ESP32.
+  4. **Thời tiết:** Tích hợp **Open-Meteo API** (nhiệt độ, độ ẩm KK, gió, xác suất mưa 5 ngày, fallback offline).
+  5. **Biểu đồ & Nhật ký:** Đồ thị 24h & 7 ngày (Chart.js) + nhật ký hệ thống.
+  6. **Chế độ Giả lập (tích hợp kết nối ESP32 MQTT):** Công tắc Bật/Tắt Giả lập nổi bật; khi BẬT cung cấp 8 nút kịch bản test nhanh State Machine v2 (*Đất khô 22%*, *Mưa 80% + Khô Mồi 1/3*, *% Mưa tụt 20% Xả 2/3*, *Mưa thật*, *Lỗi tắc van*, *Lỗi đứt dây ADC = 0*, *Tua nhanh +15 phút*, *Reset lỗi*); khi TẮT dùng để kết nối ESP32 thật qua MQTT (`wss://`).
+  7. **Cài đặt & 8. Cẩm nang chăm sóc:** Chỉnh tham số an toàn v2 (`INFILTRATION_DELAY`, `MIN_MOISTURE_DELTA`, `WAIT_RAIN_TIME`, `FAULT_RETRY_DELAY`, `MAX_VALVE_ON_TIME`, `EMERGENCY_DRY_PCT`, `SEQUENTIAL_QUEUE`) và đồng bộ xuống ESP32 qua `system/config`; Light/Dark Mode, song ngữ Việt–Anh, cài PWA trên điện thoại.
+- **Nhận diện giống cây & Tự cấu hình tưới 3 lớp (`dashboard/app.js`):** 16 giống cây/cỏ phổ biến + tự nhập tên cây bất kỳ qua CSDL >160 từ khóa, suy luận tiền tố và Wikipedia `vi`/`en` để tự đề xuất `minMoisture` – `maxMoisture` và đồng bộ xuống ESP32.
 
-#### B. Firmware nhúng chuẩn công nghiệp (`firmware/`)
+### 4.2. Firmware nhúng chuẩn công nghiệp (`firmware/`)
 - **Lõi điều khiển C99 tách biệt phần cứng (`irrigation_ctrl.h` / `irrigation_ctrl.c`):**
-  - Tuân thủ **MISRA-C:2012 & Ganssle Standard**: kiểu dữ liệu kích thước cố định (`uint8_t`, `uint16_t`, `uint32_t`), không cấp phát động (`malloc`/`String`), kiểm tra `NULL` và biên mảng, 1 điểm `return` cuối hàm.
-  - Bộ đếm thời gian chống tràn `uint32_t millis()` (`wraparound-safe`), đọc trung bình 5 mẫu ADC (`SOIL_SAMPLE_COUNT = 5U`), hiệu chuẩn từ `SOIL_DRY_RAW = 3200U` đến `SOIL_WET_RAW = 1200U`, và điều khiển tự động có **Hysteresis** (`MIN_HYSTERESIS_GAP_PCT >= 5%`).
-- **Kiểm thử 2 lớp nghiêm ngặt:**
-  - **Host Testing (`firmware/test/test_irrigation_ctrl.c`):** Biên dịch bằng GCC `-std=c99 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow` đạt **0 warnings**, pass toàn bộ test case trên máy tính.
-  - **Target Hardware Test (`firmware/esp32_hardware_test/esp32_hardware_test.ino` & `check_esp32_connection.py`):** Đã kiểm tra và nạp thử nghiệm trên mạch ESP32 thật (`COM3`, xác thực chip `ESP32-D0WD-V3`, test lệnh Serial `INFO`, `ADC`, `STREAM ON`, `R1..R3 ON/OFF`, `SWEEP`, `WIFI`, `MQTT`).
+  - Tuân thủ **MISRA-C:2012 & Ganssle Standard**: kiểu kích thước cố định, không cấp phát động, kiểm tra `NULL`/biên, 1 điểm `return`, chống tràn `uint32_t millis()`, bộ đếm chi tiết theo giây.
+  - **Đã triển khai đầy đủ State Machine v2:** hàng đợi tuần tự 1 van/lúc, tưới mồi `1/3` + *Rain Headroom*, phát hiện mưa phần mềm khi van đóng, giám sát lỗi 2 tầng (ADC biên + $\Delta Moisture$) & khóa 2 nấc (`FAULT_LOCKED`), khóa trưa nắng gắt (`11h–14h > 33°C`) cho lịch thường nhưng cho phép tưới khẩn cấp (`<= 25%`) vượt khóa để cứu rễ kịp thời.
+- **Adapter ESP32 (`firmware/esp32_firmware_sample.ino`):** Wi-Fi/MQTT **non-blocking**, **Hardware Watchdog 8s** (tương thích ESP-IDF v4/v5), đồng bộ giờ **NTP**, lưu cấu hình/lịch vào **NVS (`Preferences`)**, tự gọi **Open-Meteo** mỗi 30 phút (có cache), hàng đợi log cảnh báo offline, hỗ trợ đầy đủ MQTT topics v2 (`system/config`, `schedule/set`, `fault/reset`, `state`, `alert`).
+- **Kiểm thử 2 lớp nghiêm ngặt:** Host Testing (`firmware/test/test_irrigation_ctrl.c`) pass GCC `-std=c99 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow` với **0 warnings** (`ALL MISRA-C v2 IRRIGATION TESTS PASSED`); Target Hardware Test đã xác thực trên mạch ESP32 thật (`COM3`, `ESP32-D0WD-V3`).
 
----
-
-### 4.2. Bộ thuật toán thông minh & an toàn v2 (Đã chốt đặc tả trong `docs/smart_irrigation_v2_spec.md`)
-
-Để giải quyết triệt để yêu cầu vận hành thực tế ngoài vườn mà không tốn thêm cảm biến đắt tiền, phiên bản v2 bổ sung hệ thống State Machine mới trên ESP32 và đồng bộ hiển thị lên Web:
-
-1. **Offline-first toàn phần tại ESP32:**
-   - ESP32 **tự gọi Open-Meteo API** định kỳ (30–60 phút) và cache kết quả (thay vì phụ thuộc trình duyệt đang mở); đồng bộ giờ thực **NTP** và lưu toàn bộ lịch/ngưỡng/cấu hình vào bộ nhớ **NVS (`Preferences`)**.
-   - Nếu mất điện + mất Wi-Fi cùng lúc khi khởi động lại (chưa có NTP), ESP32 tự chuyển sang chế độ giám sát ngưỡng khô khẩn cấp (`emergency_dry_pct`) cho tới khi có mạng.
-   - Chuyển kết nối Wi-Fi sang **non-blocking** để tương thích **Hardware Watchdog 8 giây** (tự reset và đóng hết van nếu treo) kết hợp trần cứng **`MAX_VALVE_ON_TIME` (30 phút)**.
-2. **Hàng đợi tuần tự (Sequential Queue):**
-   - Các zone đến giờ hoặc cần tưới được xếp hàng mở **lần lượt từng van một**, đảm bảo áp lực nước luôn đủ mạnh và không quá tải nguồn 12V.
-3. **Tưới mồi 2 giai đoạn (1/3) & Nguyên tắc *Rain Headroom* chống úng:**
-   - **Chỉ kích hoạt** khi **đồng thời** dự báo xác suất mưa cao (`>= 60%`) **VÀ** đất đang khô (`< min_moisture_pct`):
-     1. Mở van tưới mồi **1/3 thời lượng định mức** (sàn tối thiểu **2 phút**).
-     2. **Mốc 1 (sau `INFILTRATION_DELAY` = 12 phút):** Kiểm tra $\Delta Moisture \ge 4\%$ để xác nhận nước thực sự đã ra vườn. Nếu không đạt $\rightarrow$ chuyển nhánh lỗi, tuyệt đối không xả tiếp 2/3.
-     3. **Mốc 2 (chờ mưa tối đa `WAIT_RAIN_TIME` = 60 phút):**
-        - *Nếu độ ẩm tăng đạt `>= max_moisture_pct`:* Đã mưa thật $\rightarrow$ **Hủy 2/3 còn lại**.
-        - *Nếu `% dự báo mưa` tụt xuống `< 60%` khi API cập nhật lại:* Hết nguy cơ mưa $\rightarrow$ **Xả sớm 2/3 còn lại**.
-        - *Nếu hết 60 phút mà `% mưa` vẫn `>= 60%`:* **Hủy 2/3, dừng ở 1/3 đã tưới** để chừa khoảng trống đón mưa (*Rain Headroom*), tránh úng rễ nếu 1–2 giờ sau trời mới mưa.
-4. **"Cảm biến mưa ảo" bằng phần mềm:**
-   - Khi van đang ĐÓNG và đã qua thời gian nước ngấm (`> 20 phút`), nếu độ ẩm đất tự tăng liên tục ($\ge 3\text{--}5\%$ trong 15–30 phút) $\rightarrow$ xác nhận đang/vừa có mưa $\rightarrow$ tự bỏ qua lịch tưới.
-5. **Tự bù thời lượng theo nắng nóng & ET0 (không cần cảm biến ánh sáng):**
-   - Lấy thêm dữ liệu nhiệt độ, độ ẩm không khí và bốc thoát hơi nước (`et0_fao_evapotranspiration`) từ Open-Meteo để cộng thêm `+15%` đến `+30%` thời lượng khi trời nắng nóng/khô hanh (chặn trần bởi `MAX_VALVE_ON_TIME`).
-6. **"Cảm biến lưu lượng ảo" — Giám sát lỗi 2 tầng & Xử lý 2 nấc:**
-   - **Tầng 1 (Raw ADC biên):** Phát hiện ngay đứt dây, chập mạch hoặc tuột jack nếu `raw_adc < ~100` hoặc `> ~4000` kéo dài.
-   - **Tầng 2 ($\Delta Moisture$ sau tưới):** Sau `INFILTRATION_DELAY` (12 phút) ở cả tưới thường và tưới mồi 1/3, nếu độ ẩm không tăng tối thiểu `MIN_MOISTURE_DELTA` (`4%`) $\rightarrow$ nghi ngờ hết nước cấp, kẹt van, vỡ ống hoặc cảm biến bị tuột khỏi đất.
-   - **Xử lý 2 nấc:** Lỗi lần 1 $\rightarrow$ cảnh báo **Warning** lên Web, chờ **30 phút** tự thử lại 1 lần (tránh báo oan do sụt áp tạm thời). Nếu lỗi lần 2 liên tiếp $\rightarrow$ chuyển sang **`FAULT_LOCKED`**, ngắt toàn bộ van và khóa tưới tự động, gửi cảnh báo đỏ yêu cầu người dùng kiểm tra và bấm **Reset lỗi** trên Web.
+### 4.3. Tổng hợp 3 chế độ vận hành đã chuẩn hóa (`docs/WORKFLOW_GUIDE.md`)
+- **Tự động thông minh:** Chạy theo Lịch hẹn làm khung chính, kết hợp độ ẩm đất & dự báo thời tiết (tăng `+25%` khi nóng `>34°C`, tưới mồi `1/3` nếu mưa cao + đất khô, bỏ qua nếu đủ ẩm/đang mưa, khóa lịch thường giữa trưa nắng `11h–14h >33°C`, không tưới đêm lắt nhắt). Ngoài lịch chỉ tự cứu khẩn cấp khi đất tụt sâu `<= 25%` (vượt khóa trưa để cứu rễ).
+- **Theo lịch cố định:** Chạy đúng giờ & thời lượng cài sẵn (không nhân hệ số thời tiết/mồi 1/3), vẫn giữ hàng đợi 1 van/lúc, trần cứng `30p`, bắt lỗi $\Delta Moisture$ và cứu khẩn cấp `<= 25%`.
+- **Thủ công:** Chỉ bật/tắt bằng tay qua Web (vẫn bảo vệ bởi Watchdog 8s & trần cứng `30p`).
 
 ---
 
@@ -178,9 +151,9 @@ Khi kéo dây cảm biến Analog từ hộp trung tâm ra bồn hoa/bãi cỏ, 
 | **Giai đoạn 1 (Đã xong)** | Khảo sát thị trường, chốt kiến trúc phần cứng & 4 giải pháp thi công dây ngoài trời | Hoàn thành (`Phương án.docx`) |
 | **Giai đoạn 2 (Đã xong)** | Web Dashboard PWA (8 màn hình, Open-Meteo, MQTT `wss://`, nhận diện giống cây 3 lớp, deploy Netlify) | Hoàn thành (`dashboard/`) |
 | **Giai đoạn 3 (Đã xong)** | Firmware lõi v1 chuẩn MISRA-C:2012, pass unit test GCC `0` warnings & nạp test mạch ESP32 thật trên `COM3` | Hoàn thành (`firmware/`) |
-| **Giai đoạn 4 (Đã xong đặc tả)** | Thiết kế chi tiết State Machine v2 (tưới mồi 1/3, *Rain Headroom*, lỗi 2 tầng/2 nấc, hàng đợi van, ESP32 tự gọi Open-Meteo & NTP/NVS) | Hoàn thành đặc tả (`docs/smart_irrigation_v2_spec.md`) |
-| **Giai đoạn 5 (Tiếp theo)** | Hiện thực State Machine v2 vào `irrigation_ctrl.c`, `esp32_firmware_sample.ino`, mở rộng unit test GCC & cập nhật UI pha tưới/Reset lỗi trên `dashboard/` | Chưa triển khai code |
-| **Giai đoạn 6 (Hoàn thiện)** | Lắp đặt hộp IP65 + đi dây chống nhiễu/chống nước ngoài vườn, hiệu chuẩn mốc `SOIL_DRY_RAW`/`SOIL_WET_RAW` thực tế & nghiệm thu | Kế hoạch thực địa |
+| **Giai đoạn 4 (Đã xong)** | Thiết kế đặc tả v2 (`docs/smart_irrigation_v2_spec.md`) & Tài liệu quy trình chuẩn (`docs/WORKFLOW_GUIDE.md`) | Hoàn thành |
+| **Giai đoạn 5 (Đã xong)** | Hiện thực State Machine v2 vào `irrigation_ctrl.c`, `esp32_firmware_sample.ino`, pass GCC `0` warnings; nâng cấp Web PWA (Liquid Glass, Chế độ Giả lập v2, Báo lỗi & Reset lỗi, Tham số an toàn v2) và deploy Netlify | Hoàn thành (`firmware/`, `dashboard/`) |
+| **Giai đoạn 6 (Tiếp theo)** | Nạp firmware v2 lên ESP32 thực địa, lắp hộp IP65 + đi dây chống nhiễu/chống nước ngoài vườn, hiệu chuẩn mốc `SOIL_DRY_RAW`/`SOIL_WET_RAW` thực tế & nghiệm thu | Kế hoạch thực địa |
 
 ---
 
