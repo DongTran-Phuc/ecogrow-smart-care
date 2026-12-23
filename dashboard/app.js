@@ -758,6 +758,10 @@ const I18N = {
     'valveModal.customPlaceholder': 'Nhập tên cây/cỏ (VD: Rau má, Hoa mai, Sen đá...)',
     'valveModal.identifyBtn': 'Nhận diện',
     'valveModal.autoSchedChk': 'Tự động tạo lịch tưới cho vùng này khi áp dụng',
+    'valveModal.thresholdTitle': 'Ngưỡng độ ẩm thực tế',
+    'valveModal.badgePreset': 'Theo gợi ý cây',
+    'valveModal.badgeCustom': 'Ngưỡng tùy chỉnh',
+    'valveModal.resetToPreset': 'Đặt lại theo cây',
     'valveModal.applyBtn': 'Áp dụng cài đặt van',
     'valveModal.nameLabel': 'Tên van / Khu vực',
     'valveModal.relayLabel': 'Chân Relay (GPIO)',
@@ -1014,6 +1018,10 @@ const I18N = {
     'valveModal.customPlaceholder': 'Enter plant name (e.g. Tomato, Mint, Succulent...)',
     'valveModal.identifyBtn': 'Identify',
     'valveModal.autoSchedChk': 'Auto-create watering schedule for this zone on apply',
+    'valveModal.thresholdTitle': 'Active Moisture Thresholds',
+    'valveModal.badgePreset': 'Matches preset',
+    'valveModal.badgeCustom': 'Custom threshold',
+    'valveModal.resetToPreset': 'Reset to preset',
     'valveModal.applyBtn': 'Apply Valve Settings',
     'valveModal.nameLabel': 'Valve / Zone Name',
     'valveModal.relayLabel': 'Relay Pin (GPIO)',
@@ -2051,7 +2059,6 @@ function getZoneDraft(zone) {
       hasSensor: zone.hasSensor !== false,
       sensorGpio: zone.sensorGpio != null ? Number(zone.sensorGpio) : ESP32_SENSOR_ADC1_GPIOS[0],
       plantDirty: false,
-      settingsDirty: false,
     };
   }
   return plantUiDrafts[zone.id];
@@ -2151,18 +2158,41 @@ function renderPlantPreviewHtml(profile, loading = false) {
   `;
 }
 
-function applyPlantProfileToZone(zoneId, profile, displayName, autoCreateSchedule = true) {
+function syncDraftThresholdsFromProfile(draft, profile) {
+  if (!draft || !profile) return;
+  let minM = Math.round(Number(profile.minMoisture));
+  let maxM = Math.round(Number(profile.maxMoisture));
+  if (Number.isNaN(minM)) minM = 40;
+  if (Number.isNaN(maxM)) maxM = 70;
+  minM = Math.max(15, Math.min(65, minM));
+  maxM = Math.max(45, Math.min(90, maxM));
+  if (minM >= maxM) {
+    maxM = Math.min(90, minM + 10);
+    if (maxM <= minM) minM = Math.max(15, maxM - 10);
+  }
+  draft.minMoisture = minM;
+  draft.maxMoisture = maxM;
+  const dur = Math.round(Number(profile.duration));
+  if (!Number.isNaN(dur) && dur > 0) {
+    draft.selectedDuration = dur;
+  }
+}
+
+function applyPlantProfileToZone(zoneId, profile, displayName, autoCreateSchedule = true, overrides = null) {
   const zone = state.zones.find((z) => z.id === zoneId);
   if (!zone || !profile) return;
 
   const cleanName = String(displayName || profile.displayName || profile.name || '').trim() || zone.plantType;
+  const minM = overrides && typeof overrides.minMoisture === 'number' ? overrides.minMoisture : profile.minMoisture;
+  const maxM = overrides && typeof overrides.maxMoisture === 'number' ? overrides.maxMoisture : profile.maxMoisture;
+  const durM = overrides && typeof overrides.duration === 'number' ? overrides.duration : profile.duration;
   zone.plantType = cleanName;
   zone.plantPresetId = profile.id || 'custom';
   zone.plantCategory = profile.categoryLabel;
   zone.plantCareTip = profile.careTip;
-  zone.minMoisture = profile.minMoisture;
-  zone.maxMoisture = profile.maxMoisture;
-  zone.selectedDuration = profile.duration;
+  zone.minMoisture = minM;
+  zone.maxMoisture = maxM;
+  zone.selectedDuration = durM;
 
   publishMqtt(`zone/${zone.id}/config`, {
     name: zone.name,
@@ -4775,29 +4805,6 @@ function renderValveSettingsModalBody() {
       </div>
     </div>
 
-    <div>
-      <div class="muted" style="margin-bottom:0.4rem">${t('valveModal.quickDur')}</div>
-      <div class="duration-chips">
-        ${[5, 10, 15, 30]
-          .map(
-            (min) =>
-              `<button type="button" class="chip-btn ${draft.selectedDuration === min ? 'active' : ''}" data-modal-dur="${min}">${min} ${t('status.minute')}</button>`
-          )
-          .join('')}
-      </div>
-    </div>
-
-    <div class="threshold-box">
-      <div class="threshold-row">
-        <label><span>${t('valveModal.autoWaterBelow')}</span> <strong id="modalMinVal">${draft.minMoisture}%</strong></label>
-        <input type="range" min="15" max="65" value="${draft.minMoisture}" id="modalMinSlider" />
-      </div>
-      <div class="threshold-row">
-        <label><span>${t('valveModal.autoStopAt')}</span> <strong id="modalMaxVal">${draft.maxMoisture}%</strong></label>
-        <input type="range" min="45" max="90" value="${draft.maxMoisture}" id="modalMaxSlider" />
-      </div>
-    </div>
-
     <div class="plant-profile-box">
       <div class="plant-box-title">
         <span>${t('valveModal.plantBoxTitle')}</span>
@@ -4829,12 +4836,36 @@ function renderValveSettingsModalBody() {
         <input type="checkbox" id="modalAutoSchedChk" ${draft.autoSched ? 'checked' : ''} />
         <span>${t('valveModal.autoSchedChk')}</span>
       </label>
+    </div>
 
+    <div>
+      <div class="muted" style="margin-bottom:0.4rem">${t('valveModal.quickDur')}</div>
+      <div class="duration-chips" id="modalDurationChips"></div>
+    </div>
+
+    <div class="threshold-box">
+      <div class="threshold-head">
+        <strong>${t('valveModal.thresholdTitle')}</strong>
+        <div class="threshold-head-actions">
+          <span class="badge badge-green" id="modalThresholdBadge"></span>
+          <button type="button" class="btn btn-secondary btn-reset-mini" id="modalResetThresholdBtn" hidden>${t('valveModal.resetToPreset')}</button>
+        </div>
+      </div>
+      <div class="threshold-row">
+        <label><span>${t('valveModal.autoWaterBelow')}</span> <strong id="modalMinVal">${draft.minMoisture}%</strong></label>
+        <input type="range" min="15" max="65" value="${draft.minMoisture}" id="modalMinSlider" />
+      </div>
+      <div class="threshold-row">
+        <label><span>${t('valveModal.autoStopAt')}</span> <strong id="modalMaxVal">${draft.maxMoisture}%</strong></label>
+        <input type="range" min="45" max="90" value="${draft.maxMoisture}" id="modalMaxSlider" />
+      </div>
+    </div>
+
+    <div class="form-stack" style="margin-top:0.25rem;gap:0.5rem">
       <button type="button" class="btn btn-primary btn-full" id="modalApplyPlantBtn">
         ${t('valveModal.applyBtn')}
       </button>
-
-      <button type="button" class="btn btn-emergency btn-full" id="modalDeleteValveBtn" style="margin-top:0.5rem">
+      <button type="button" class="btn btn-emergency btn-full" id="modalDeleteValveBtn">
         ${t('valveModal.deleteBtn')}
       </button>
     </div>
@@ -4854,15 +4885,12 @@ function renderValveSettingsModalBody() {
 
   body.querySelector('#modalZoneName')?.addEventListener('input', (e) => {
     draft.name = e.target.value;
-    draft.settingsDirty = true;
   });
   body.querySelector('#modalRelayGpio')?.addEventListener('change', (e) => {
     draft.relayGpio = Number(e.target.value);
-    draft.settingsDirty = true;
   });
   body.querySelector('#modalHasSensor')?.addEventListener('change', (e) => {
     draft.hasSensor = e.target.checked;
-    draft.settingsDirty = true;
     const sw = body.querySelector('#modalSensorWrap');
     const sn = body.querySelector('#modalNoSensorNote');
     if (sw) sw.hidden = !draft.hasSensor;
@@ -4870,23 +4898,64 @@ function renderValveSettingsModalBody() {
   });
   body.querySelector('#modalSensorGpio')?.addEventListener('change', (e) => {
     draft.sensorGpio = Number(e.target.value);
-    draft.settingsDirty = true;
-  });
-
-  body.querySelectorAll('[data-modal-dur]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      draft.selectedDuration = Number(btn.dataset.modalDur);
-      draft.settingsDirty = true;
-      body.querySelectorAll('[data-modal-dur]').forEach((b) => {
-        b.classList.toggle('active', Number(b.dataset.modalDur) === draft.selectedDuration);
-      });
-    });
   });
 
   const minSlider = body.querySelector('#modalMinSlider');
   const maxSlider = body.querySelector('#modalMaxSlider');
   const minValEl = body.querySelector('#modalMinVal');
   const maxValEl = body.querySelector('#modalMaxVal');
+  const thresholdBadgeEl = body.querySelector('#modalThresholdBadge');
+  const resetThresholdBtn = body.querySelector('#modalResetThresholdBtn');
+  const durChipsWrap = body.querySelector('#modalDurationChips');
+
+  function refreshThresholdBadge() {
+    const prof = resolveDraftProfile(draft);
+    const matchesPreset =
+      Boolean(prof) &&
+      Number(draft.minMoisture) === Number(prof.minMoisture) &&
+      Number(draft.maxMoisture) === Number(prof.maxMoisture);
+    if (thresholdBadgeEl) {
+      thresholdBadgeEl.textContent = matchesPreset
+        ? t('valveModal.badgePreset')
+        : t('valveModal.badgeCustom');
+      thresholdBadgeEl.className = matchesPreset ? 'badge badge-green' : 'badge badge-amber';
+    }
+    if (resetThresholdBtn) {
+      resetThresholdBtn.hidden = matchesPreset;
+    }
+  }
+
+  function renderDurationChipsDom() {
+    if (!durChipsWrap) return;
+    const durChoices = Array.from(new Set([5, 10, 15, 30, Number(draft.selectedDuration) || 10]))
+      .filter((n) => n > 0)
+      .sort((a, b) => a - b);
+    durChipsWrap.innerHTML = durChoices
+      .map(
+        (min) =>
+          `<button type="button" class="chip-btn ${Number(draft.selectedDuration) === min ? 'active' : ''}" data-modal-dur="${min}">${min} ${t('status.minute')}</button>`
+      )
+      .join('');
+    durChipsWrap.querySelectorAll('[data-modal-dur]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draft.selectedDuration = Number(btn.dataset.modalDur);
+        durChipsWrap.querySelectorAll('[data-modal-dur]').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.modalDur) === draft.selectedDuration);
+        });
+      });
+    });
+  }
+
+  function syncThresholdControlsDom() {
+    if (minSlider) minSlider.value = String(draft.minMoisture);
+    if (maxSlider) maxSlider.value = String(draft.maxMoisture);
+    if (minValEl) minValEl.textContent = `${draft.minMoisture}%`;
+    if (maxValEl) maxValEl.textContent = `${draft.maxMoisture}%`;
+    renderDurationChipsDom();
+    refreshThresholdBadge();
+  }
+
+  syncThresholdControlsDom();
 
   minSlider?.addEventListener('input', (e) => {
     draft.minMoisture = Number(e.target.value);
@@ -4894,9 +4963,9 @@ function renderValveSettingsModalBody() {
       draft.maxMoisture = Math.min(90, draft.minMoisture + 10);
       if (maxSlider) maxSlider.value = String(draft.maxMoisture);
     }
-    draft.settingsDirty = true;
     if (minValEl) minValEl.textContent = `${draft.minMoisture}%`;
     if (maxValEl) maxValEl.textContent = `${draft.maxMoisture}%`;
+    refreshThresholdBadge();
   });
 
   maxSlider?.addEventListener('input', (e) => {
@@ -4905,9 +4974,14 @@ function renderValveSettingsModalBody() {
       draft.minMoisture = Math.max(15, draft.maxMoisture - 10);
       if (minSlider) minSlider.value = String(draft.minMoisture);
     }
-    draft.settingsDirty = true;
     if (minValEl) minValEl.textContent = `${draft.minMoisture}%`;
     if (maxValEl) maxValEl.textContent = `${draft.maxMoisture}%`;
+    refreshThresholdBadge();
+  });
+
+  resetThresholdBtn?.addEventListener('click', () => {
+    syncDraftThresholdsFromProfile(draft, resolveDraftProfile(draft));
+    syncThresholdControlsDom();
   });
 
   body.querySelector('#modalPlantSelect')?.addEventListener('change', (e) => {
@@ -4919,6 +4993,7 @@ function renderValveSettingsModalBody() {
       draft.recognition = rec;
       draft.archetypeKey = rec.archetypeKey || 'balanced_garden';
     }
+    syncDraftThresholdsFromProfile(draft, resolveDraftProfile(draft));
     renderValveSettingsModalBody();
   });
 
@@ -4933,8 +5008,11 @@ function renderValveSettingsModalBody() {
       draft.archetypeKey = rec.archetypeKey || 'balanced_garden';
       const archEl = body.querySelector('#modalArchetypeSelect');
       if (archEl) archEl.value = draft.archetypeKey;
+      const resolved = resolveDraftProfile(draft);
+      syncDraftThresholdsFromProfile(draft, resolved);
       const prevEl = body.querySelector('#modalPlantPreview');
-      if (prevEl) prevEl.innerHTML = renderPlantPreviewHtml(resolveDraftProfile(draft), false);
+      if (prevEl) prevEl.innerHTML = renderPlantPreviewHtml(resolved, false);
+      syncThresholdControlsDom();
     });
     customInp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -4948,8 +5026,11 @@ function renderValveSettingsModalBody() {
     draft.archetypeKey = e.target.value;
     draft.archetypeOverride = true;
     draft.plantDirty = true;
+    const resolved = resolveDraftProfile(draft);
+    syncDraftThresholdsFromProfile(draft, resolved);
     const prevEl = body.querySelector('#modalPlantPreview');
-    if (prevEl) prevEl.innerHTML = renderPlantPreviewHtml(resolveDraftProfile(draft), false);
+    if (prevEl) prevEl.innerHTML = renderPlantPreviewHtml(resolved, false);
+    syncThresholdControlsDom();
   });
 
   body.querySelector('#modalIdentifyBtn')?.addEventListener('click', async () => {
@@ -4969,8 +5050,11 @@ function renderValveSettingsModalBody() {
     draft.archetypeKey = rec.archetypeKey || 'balanced_garden';
     const archEl = body.querySelector('#modalArchetypeSelect');
     if (archEl) archEl.value = draft.archetypeKey;
-    if (prevEl) prevEl.innerHTML = renderPlantPreviewHtml(resolveDraftProfile(draft), false);
-    showToast(`Đã nhận diện "${rec.displayName}": ${rec.minMoisture}%–${rec.maxMoisture}%`);
+    const resolved = resolveDraftProfile(draft);
+    syncDraftThresholdsFromProfile(draft, resolved);
+    if (prevEl) prevEl.innerHTML = renderPlantPreviewHtml(resolved, false);
+    syncThresholdControlsDom();
+    showToast(`Đã nhận diện "${rec.displayName}": ${draft.minMoisture}%–${draft.maxMoisture}%`);
   });
 
   body.querySelector('#modalAutoSchedChk')?.addEventListener('change', (e) => {
@@ -5005,9 +5089,10 @@ function renderValveSettingsModalBody() {
       displayName = draft.selectedPreset === 'custom' ? draft.customName.trim() : profile.name;
     }
 
-    const finalMin = draft.plantDirty && !draft.settingsDirty ? profile.minMoisture : draft.minMoisture;
-    const finalMax = draft.plantDirty && !draft.settingsDirty ? profile.maxMoisture : draft.maxMoisture;
-    const finalDur = draft.plantDirty && !draft.settingsDirty ? profile.duration : draft.selectedDuration;
+    // Single source of truth: sliders & duration chips always determine saved values
+    const finalMin = Number(draft.minMoisture);
+    const finalMax = Number(draft.maxMoisture);
+    const finalDur = Number(draft.selectedDuration);
 
     openConfirmModal({
       title: isEn ? `Apply Settings for Valve ${z.id}` : `Áp dụng cài đặt Van ${z.id}`,
@@ -5031,36 +5116,28 @@ function renderValveSettingsModalBody() {
         }
 
         if (draft.plantDirty && profile) {
-          applyPlantProfileToZone(z.id, profile, displayName, draft.autoSched);
-          if (draft.settingsDirty) {
-            z.selectedDuration = draft.selectedDuration;
-            z.minMoisture = draft.minMoisture;
-            z.maxMoisture = draft.maxMoisture;
-          }
+          applyPlantProfileToZone(z.id, profile, displayName, draft.autoSched, {
+            minMoisture: finalMin,
+            maxMoisture: finalMax,
+            duration: finalDur,
+          });
         } else {
-          z.selectedDuration = draft.selectedDuration;
-          z.minMoisture = draft.minMoisture;
-          z.maxMoisture = draft.maxMoisture;
-        }
-
-        publishMqtt(`zone/${z.id}/config`, {
-          name: z.name,
-          plantType: z.plantType,
-          minMoisture: z.minMoisture,
-          maxMoisture: z.maxMoisture,
-          durationMin: z.selectedDuration,
-          relayGpio: z.relayGpio,
-          hasSensor: z.hasSensor,
-          sensorGpio: z.sensorGpio,
-          smartMode: Boolean(z.smartMode),
-        });
-        if (!z.hasSensor) {
-          publishMqtt('schedule/set', state.schedules);
-        }
-
-        saveState();
-        syncAppConfigToCloud();
-        if (!draft.plantDirty) {
+          z.selectedDuration = finalDur;
+          z.minMoisture = finalMin;
+          z.maxMoisture = finalMax;
+          publishMqtt(`zone/${z.id}/config`, {
+            name: z.name,
+            plantType: z.plantType,
+            minMoisture: z.minMoisture,
+            maxMoisture: z.maxMoisture,
+            durationMin: z.selectedDuration,
+            relayGpio: z.relayGpio,
+            hasSensor: z.hasSensor,
+            sensorGpio: z.sensorGpio,
+            smartMode: Boolean(z.smartMode),
+          });
+          saveState();
+          syncAppConfigToCloud();
           addLog(
             'auto',
             `Cập nhật Van ${z.id} (${z.name}): ${formatZonePinLabel(z.relayGpio, z.hasSensor, z.sensorGpio)}, ngưỡng ẩm ${z.minMoisture}%–${z.maxMoisture}%, thời lượng ${z.selectedDuration}p.`,
@@ -5068,13 +5145,16 @@ function renderValveSettingsModalBody() {
           );
           showToast(
             isEn
-              ? `Saved Valve ${z.id} (${z.name})!`
-              : `Đã lưu & đồng bộ Van ${z.id} (${z.name})!`
+              ? `Saved Valve ${z.id} (${z.name}): ${z.minMoisture}%–${z.maxMoisture}%!`
+              : `Đã lưu & đồng bộ Van ${z.id} (${z.name}): ${z.minMoisture}%–${z.maxMoisture}%!`
           );
         }
 
+        if (!z.hasSensor) {
+          publishMqtt('schedule/set', state.schedules);
+        }
+
         draft.plantDirty = false;
-        draft.settingsDirty = false;
         closeValveSettingsModal();
         rebuildCharts();
         renderAll();
