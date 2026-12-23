@@ -17,10 +17,6 @@
   --text-secondary: #3b5c49;
   --text-muted: #688574;
 
-  --green-50: #f0fdf4;
-  --green-100: #dcfce7;
-  --green-200: #bbf7d0;
-  --green-300: #86efac;
   --green-400: #4ade80;
   --green-500: #22c55e;
   --green-600: #16a34a;
@@ -60,10 +56,6 @@
   --text-secondary: #a4c3b2;
   --text-muted: #6f907e;
 
-  --green-50: rgba(16, 185, 129, 0.08);
-  --green-100: rgba(16, 185, 129, 0.16);
-  --green-200: rgba(52, 211, 153, 0.28);
-  --green-300: #34d399;
   --green-400: #34d399;
   --green-500: #10b981;
   --green-600: #10b981;
@@ -341,13 +333,6 @@ code {
   font-weight: 800;
   font-size: 1.15rem;
   letter-spacing: -0.02em;
-}
-
-.brand-sub {
-  display: block;
-  font-size: 0.66rem;
-  color: var(--text-muted);
-  font-weight: 500;
 }
 
 .nav-menu {
@@ -907,25 +892,6 @@ html.is-theme-vt * {
   outline: none;
 }
 
-.banner-link-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.45rem 0.85rem;
-  border-radius: 999px;
-  background: var(--bg-card);
-  border: 1.5px solid var(--border-frame);
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--accent);
-  flex-shrink: 0;
-}
-
-.banner-link-hint svg {
-  width: 16px;
-  height: 16px;
-}
-
 .smart-banner-main {
   display: flex;
   align-items: center;
@@ -1124,12 +1090,6 @@ html.is-theme-vt * {
   font-size: 0.94rem;
 }
 
-.zone-sensor-plant {
-  font-size: 0.77rem;
-  color: var(--text-muted);
-  margin-top: 0.1rem;
-}
-
 .zone-sensor-reading {
   display: flex;
   align-items: baseline;
@@ -1151,91 +1111,6 @@ html.is-theme-vt * {
   gap: 0.5rem;
   font-size: 0.76rem;
   color: var(--text-secondary);
-}
-
-/* KPI Grid (3 Environment Cards) */
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.1rem;
-}
-
-.kpi-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-}
-
-.kpi-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.kpi-label {
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.kpi-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  display: grid;
-  place-items: center;
-}
-
-.kpi-icon svg {
-  width: 19px;
-  height: 19px;
-}
-
-.kpi-green {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.kpi-amber {
-  background: var(--amber-soft);
-  color: var(--amber);
-}
-
-.kpi-cyan {
-  background: var(--cyan-soft);
-  color: var(--cyan);
-}
-
-.kpi-teal {
-  background: rgba(20, 184, 166, 0.14);
-  color: #0d9488;
-}
-
-[data-theme="dark"] .kpi-teal {
-  color: #2dd4bf;
-}
-
-.kpi-value {
-  font-size: 1.95rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-}
-
-.kpi-value small {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.kpi-sub {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  flex-wrap: wrap;
 }
 
 /* Overview Split */
@@ -1486,34 +1361,11 @@ html.is-theme-vt * {
   color: var(--text-muted);
 }
 
-.valve-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-top: 0.65rem;
-  border-top: 1px dashed var(--border-soft);
-  font-size: 0.8rem;
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.valve-card-footer svg {
-  width: 15px;
-  height: 15px;
-}
-
 .valve-top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
-}
-
-.valve-pin {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.74rem;
-  color: var(--text-muted);
 }
 
 .moisture-meter {
@@ -1615,25 +1467,7 @@ input[type="range"] {
   font-size: 0.84rem;
 }
 
-/* Schedules View */
-.schedules-layout {
-  display: grid;
-  grid-template-columns: 400px minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: start;
-}
-
-.schedules-left-col {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-/* Plant Recognition & Auto-Schedule */
-.plant-auto-card {
-  background: linear-gradient(155deg, var(--bg-card) 0%, var(--bg-subtle) 100%);
-}
-
+/* Schedules View & Plant Recognition */
 .plant-profile-box {
   border-top: 1px dashed var(--border-soft);
   padding-top: 0.9rem;
@@ -1981,12 +1815,6 @@ input[type="range"] {
   flex-wrap: wrap;
 }
 
-.weather-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.2rem;
-}
-
 .weather-now-box {
   display: flex;
   align-items: center;
@@ -2140,55 +1968,6 @@ input[type="range"] {
   gap: 0.9rem;
 }
 
-.guide-callout {
-  display: flex;
-  gap: 0.75rem;
-  padding: 0.9rem 1rem;
-  border-radius: 13px;
-  background: var(--accent-soft);
-  border: 1.5px solid var(--border-frame);
-  font-size: 0.86rem;
-}
-
-.guide-callout svg {
-  width: 20px;
-  height: 20px;
-  color: var(--accent);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.guide-callout p {
-  margin: 0.25rem 0 0;
-}
-
-.guide-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-}
-
-.guide-step {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  font-size: 0.84rem;
-  color: var(--text-secondary);
-}
-
-.step-num {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  font-size: 0.75rem;
-  font-weight: 800;
-  flex-shrink: 0;
-}
-
 .sub-heading {
   margin: 0.4rem 0 0;
   font-size: 0.9rem;
@@ -2253,30 +2032,8 @@ input[type="range"] {
   cursor: pointer;
 }
 
-.default-notice-box[hidden],
 .modal-tabs[hidden] {
   display: none;
-}
-
-.default-notice-box {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem;
-  border-radius: 13px;
-  background: var(--bg-subtle);
-  border: 1.5px dashed var(--border-frame);
-  margin-bottom: 1rem;
-  font-size: 0.84rem;
-  color: var(--text-secondary);
-}
-
-.default-notice-box svg {
-  width: 19px;
-  height: 19px;
-  color: var(--accent);
-  flex-shrink: 0;
-  margin-top: 2px;
 }
 
 .weather-impact-card {
@@ -2914,15 +2671,12 @@ input[type="range"] {
 }
 
 @media (max-width: 1180px) {
-  .kpi-grid,
   .zone-sensors-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .valves-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .schedules-layout,
-  .weather-grid,
   .mqtt-grid,
   .analytics-charts,
   .overview-split,
@@ -3079,7 +2833,6 @@ input[type="range"] {
     padding: 0.95rem 0.9rem 5.75rem;
   }
   .valves-grid,
-  .kpi-grid,
   .zone-sensors-grid,
   .compare-grid,
   .form-row {
@@ -3165,10 +2918,6 @@ input[type="range"] {
   }
   .smart-banner {
     padding: 1rem;
-  }
-  .banner-link-hint {
-    width: 100%;
-    justify-content: center;
   }
   .forecast-grid {
     grid-template-columns: 1fr 1fr;
@@ -3555,17 +3304,6 @@ body {
   padding: 0.62rem 0.85rem;
 }
 
-.mqtt-real-panel {
-  margin-top: 1.15rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border-soft);
-  transition: opacity 0.25s ease;
-}
-
-.mqtt-real-panel.is-dimmed {
-  opacity: 0.55;
-}
-
 /* v2 Safety Config Grid */
 .v2-config-grid {
   display: grid;
@@ -3668,12 +3406,6 @@ body.auth-locked .mobile-bottom-nav {
   letter-spacing: -0.02em;
 }
 
-.auth-header p {
-  margin: 0;
-  font-size: 0.88rem;
-  color: var(--text-muted);
-}
-
 .auth-card .form-group label {
   display: block;
   font-size: 0.82rem;
@@ -3722,21 +3454,6 @@ body.auth-locked .mobile-bottom-nav {
   cursor: pointer;
 }
 
-.auth-advanced {
-  font-size: 0.83rem;
-  color: var(--text-muted);
-  border: 1px solid var(--border-soft);
-  background: var(--bg-subtle);
-  border-radius: 12px;
-  padding: 0.6rem 0.85rem;
-}
-
-.auth-advanced summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
 .auth-error {
   padding: 0.65rem 0.85rem;
   border-radius: 12px;
@@ -3762,17 +3479,6 @@ body.auth-locked .mobile-bottom-nav {
   flex: 1;
   height: 1px;
   background: var(--border-soft);
-}
-
-.auth-foot {
-  margin: 1rem 0 0;
-  text-align: center;
-  font-size: 0.76rem;
-  color: var(--text-muted);
-}
-
-.sidebar-logout-btn {
-  margin-top: 0;
 }
 
 .topbar-logout-btn {

@@ -577,7 +577,6 @@ const I18N = {
     'card.moistureZones24h': 'Độ ẩm đất theo từng khu vực (24h)',
     'card.systemLogs': 'Nhật ký hệ thống',
     'card.simControl': 'Chế độ Giả lập ESP32',
-    'card.mqttConn': 'Kết nối ESP32 thật (MQTT)',
     'card.mqttTopics': 'Gói tin & Topic ESP32',
     'card.weatherRules': 'Quy tắc tự chỉnh theo thời tiết',
     'card.v2Safety': 'Tham số An toàn & Tưới 2 giai đoạn',
@@ -599,7 +598,6 @@ const I18N = {
     'weather.rainChance': 'Khả năng mưa:',
     'weather.wind': 'Gió:',
     'weather.airHum': 'Độ ẩm KK:',
-    'weather.light': 'Ánh sáng:',
     'weather.defaultData': 'Đang dùng dữ liệu mặc định',
     'weather.updatedAt': 'Cập nhật lúc',
     'weather.factor': 'Hệ số tưới:',
@@ -676,16 +674,9 @@ const I18N = {
     'status.ideal': 'Lý tưởng',
     'status.threshold': 'Ngưỡng',
     'status.soilMoisture': 'Độ ẩm đất',
-    'status.flowUnit': 'L/phút',
     'status.minute': 'phút',
     'status.enabled': 'Đang bật',
-    'status.default': 'Mặc định',
-    'status.smartWaterWhen': 'Tưới khi ẩm <',
-    'status.dailyDefault': 'Chạy mặc định hàng ngày',
-    'esp.sim': 'Mô phỏng ESP32',
     'esp.online': 'ESP32 trực tuyến',
-    'esp.waiting': 'Chờ thiết bị ESP32',
-    'esp.offline': 'Chưa kết nối',
     'theme.toDark': 'Chuyển sang chế độ tối',
     'theme.toLight': 'Chuyển sang chế độ sáng',
     'lang.label': 'Chọn ngôn ngữ',
@@ -695,12 +686,8 @@ const I18N = {
     'action.undo': 'Hoàn tác',
     'action.confirmSwitch': 'Xác nhận chuyển',
     'action.confirm': 'Xác nhận',
-    'mqtt.username': 'Username (nếu có)',
-    'mqtt.password': 'Password (nếu có)',
-    'mqtt.userPlaceholder': 'Để trống nếu dùng broker công cộng',
     'mqtt.simState': 'Đang chạy chế độ Mô phỏng',
     'mqtt.disconnectedState': 'Chưa kết nối Broker',
-    'mqtt.connecting': 'Đang kết nối Broker...',
     'mqtt.waitingEsp': 'Đã nối Broker — Chờ tín hiệu ESP32...',
     'mqtt.topicSensors': 'ESP32 → Web (Cảm biến)',
     'mqtt.topicStatus': 'ESP32 → Web (Trạng thái)',
@@ -738,7 +725,6 @@ const I18N = {
     'slide.confirm': 'Trượt để xác nhận',
     'slide.done': 'Đã xác nhận',
     'chart.waterUsed': 'Thời gian tưới (Phút)',
-    'chart.rainSaved': 'Tiết kiệm nhờ dự báo mưa (Lít)',
     'weather.clear': 'Trời quang đãng',
     'weather.partlyCloudy': 'Có mây rải rác',
     'weather.fog': 'Có sương mù nhẹ',
@@ -835,7 +821,6 @@ const I18N = {
     'card.moistureZones24h': 'Zone Soil Moisture History (24h)',
     'card.systemLogs': 'System Logs',
     'card.simControl': 'ESP32 Simulation Mode',
-    'card.mqttConn': 'Real ESP32 Connection (MQTT)',
     'card.mqttTopics': 'ESP32 Packets & Topics',
     'card.weatherRules': 'Weather Auto-Adjust Rules',
     'card.v2Safety': 'Safety & 2-Stage Priming Parameters',
@@ -857,7 +842,6 @@ const I18N = {
     'weather.rainChance': 'Rain chance:',
     'weather.wind': 'Wind:',
     'weather.airHum': 'Air Humidity:',
-    'weather.light': 'Light:',
     'weather.defaultData': 'Using default data',
     'weather.updatedAt': 'Updated at',
     'weather.factor': 'Irrigation factor:',
@@ -934,16 +918,9 @@ const I18N = {
     'status.ideal': 'Optimal',
     'status.threshold': 'Target',
     'status.soilMoisture': 'Soil moisture',
-    'status.flowUnit': 'L/min',
     'status.minute': 'min',
     'status.enabled': 'Active',
-    'status.default': 'Default',
-    'status.smartWaterWhen': 'Water when <',
-    'status.dailyDefault': 'Daily default schedule',
-    'esp.sim': 'ESP32 Simulation',
     'esp.online': 'ESP32 Online',
-    'esp.waiting': 'Waiting for ESP32',
-    'esp.offline': 'Disconnected',
     'theme.toDark': 'Switch to dark mode',
     'theme.toLight': 'Switch to light mode',
     'lang.label': 'Choose language',
@@ -953,12 +930,8 @@ const I18N = {
     'action.undo': 'Undo',
     'action.confirmSwitch': 'Confirm Switch',
     'action.confirm': 'Confirm',
-    'mqtt.username': 'Username (optional)',
-    'mqtt.password': 'Password (optional)',
-    'mqtt.userPlaceholder': 'Leave blank for public broker',
     'mqtt.simState': 'Running in Simulation Mode',
     'mqtt.disconnectedState': 'Broker Disconnected',
-    'mqtt.connecting': 'Connecting to Broker...',
     'mqtt.waitingEsp': 'Broker Connected — Waiting for ESP32...',
     'mqtt.topicSensors': 'ESP32 → Web (Sensors)',
     'mqtt.topicStatus': 'ESP32 → Web (Status)',
@@ -996,7 +969,6 @@ const I18N = {
     'slide.confirm': 'Slide to confirm',
     'slide.done': 'Confirmed',
     'chart.waterUsed': 'Watering Time (Min)',
-    'chart.rainSaved': 'Saved by Rain Forecast (L)',
     'weather.clear': 'Clear sky',
     'weather.partlyCloudy': 'Partly cloudy',
     'weather.fog': 'Light fog',
@@ -1659,13 +1631,6 @@ function nowTimeStr() {
   return new Date().toLocaleTimeString('vi-VN', { hour12: false });
 }
 
-function formatUptime(sec) {
-  const h = String(Math.floor(sec / 3600)).padStart(2, '0');
-  const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-  const s = String(sec % 60).padStart(2, '0');
-  return `${h}:${m}:${s}`;
-}
-
 function formatCountdown(sec) {
   const m = String(Math.floor(sec / 60)).padStart(2, '0');
   const s = String(sec % 60).padStart(2, '0');
@@ -2219,12 +2184,8 @@ function applyPlantProfileToZone(zoneId, profile, displayName, autoCreateSchedul
 function applyTheme(theme) {
   state.theme = theme;
   document.documentElement.setAttribute('data-theme', theme);
-  const label = document.getElementById('themeLabel');
   const btn = document.getElementById('themeToggleBtn');
   const hint = theme === 'dark' ? t('theme.toLight') : t('theme.toDark');
-  if (label) {
-    label.textContent = hint;
-  }
   if (btn) {
     btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
     btn.setAttribute('aria-label', hint);
@@ -3295,7 +3256,6 @@ function connectMqtt() {
     hideAuthOverlay();
     addLog('mqtt', `Đã kết nối MQTT Broker (${cfg.brokerUrl}), đang chờ gói tin từ ESP32.`);
     showToast('Đã nối MQTT Broker — Đang chờ tín hiệu ESP32');
-    renderSidebarStatus();
   });
 
   mqttClient.on('message', (topic, message) => {
@@ -3426,7 +3386,6 @@ function connectMqtt() {
         statusEl.textContent = state.esp.online ? 'ESP32 trực tuyến' : 'Đã nối Broker — ESP32 ngoại tuyến';
         if (typeof data.rssi === 'number') state.esp.rssi = data.rssi;
         if (typeof data.uptime === 'number') state.esp.uptimeSec = data.uptime;
-        renderSidebarStatus();
       }
     } catch {
       // ignore non-JSON payloads
@@ -3461,7 +3420,6 @@ function connectMqtt() {
       disconnectMqtt();
       showAuthOverlay(msg);
     }
-    renderSidebarStatus();
   });
 }
 
@@ -3475,7 +3433,6 @@ function disconnectMqtt() {
   document.getElementById('mqttConnState').textContent = state.simMode
     ? t('mqtt.simState')
     : t('mqtt.disconnectedState');
-  renderSidebarStatus();
 }
 
 // ---------------- Simulation & v2 State Machine ----------------
@@ -4089,8 +4046,6 @@ function updateLiveTelemetryDom() {
   badge.textContent = openCount;
   badge.classList.toggle('visible', openCount > 0);
 
-  const uptimeEl = document.getElementById('sidebarUptime');
-  if (uptimeEl) uptimeEl.textContent = formatUptime(state.esp.uptimeSec);
   const locale = getLang() === 'en' ? 'en-US' : 'vi-VN';
   document.getElementById('currentDateTime').textContent = new Date().toLocaleString(locale, {
     weekday: 'long',
@@ -4150,31 +4105,6 @@ function updateLiveTelemetryDom() {
     const modalBarEl = document.getElementById(`modalValveBar-${z.id}`);
     if (modalBarEl) modalBarEl.style.width = `${barPct}%`;
   });
-}
-
-function renderSidebarStatus() {
-  const dot = document.getElementById('sidebarStatusDot');
-  const txt = document.getElementById('sidebarStatusText');
-  const rssi = document.getElementById('sidebarRssi');
-  if (!dot || !txt || !rssi) return;
-
-  if (state.simMode) {
-    dot.className = 'status-dot online';
-    txt.textContent = t('esp.sim');
-    rssi.textContent = state.esp.rssi != null ? `${state.esp.rssi} dBm` : '--';
-  } else if (mqttConnected && state.esp.online) {
-    dot.className = 'status-dot online';
-    txt.textContent = t('esp.online');
-    rssi.textContent = state.esp.rssi != null ? `${state.esp.rssi} dBm` : '--';
-  } else if (mqttConnected) {
-    dot.className = 'status-dot waiting';
-    txt.textContent = t('esp.waiting');
-    rssi.textContent = '--';
-  } else {
-    dot.className = 'status-dot offline';
-    txt.textContent = t('esp.offline');
-    rssi.textContent = '--';
-  }
 }
 
 function renderOverview() {
@@ -5431,7 +5361,6 @@ function renderMqttView() {
 }
 
 function renderAll() {
-  renderSidebarStatus();
   updateLiveTelemetryDom();
   renderOverview();
   renderValves();
