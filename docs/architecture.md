@@ -1,7 +1,7 @@
 # Kiến trúc Kỹ thuật, Bảo mật & Thi công Thực địa — EcoGrow Smart Care
 
 > **Phạm vi tài liệu:** Đi sâu vào thiết kế kết nối, cấp phát mạng không cần sửa code (Captive Portal + NVS), cơ chế đồng bộ đa thiết bị (`Retained MQTT`), phân tách bảo mật thương mại (Multi-tenant) và kỹ thuật thi công dây ngoài trời.  
-> *(Xem sơ đồ tổng quan, bảng chân GPIO và bản đồ 11 MQTT Topic rút gọn tại [README.md](../README.md).)*
+> *(Xem sơ đồ tổng quan, bảng chân GPIO và bản đồ 14 MQTT Topic rút gọn tại [README.md](../README.md).)*
 
 ---
 
@@ -35,20 +35,26 @@ Hệ thống vận hành theo mô hình **ESP32 là nguồn thực thi chuẩn (
 |---|---|---|
 | `ecogrow_wifi` | `ssid`, `pass` | Giữ thông tin Wi-Fi qua các lần mất điện |
 | `ecogrow_mqtt` | `host`, `port`, `user`, `pass` | Thông số kết nối EMQX Cloud TLS |
-| `ecogrow_cfg` | Tham số an toàn v2, tọa độ `lat`/`lon`, ngưỡng từng van, bản đồ chân động (`zX_en`, `zX_rel`, `zX_hsen`, `zX_sen`) | Khởi động lại vẫn giữ đúng cấu hình chân GPIO & thông số v2 đã cài từ Web |
+| `ecogrow_cfg` | Tham số an toàn v2 (`mid_grd`, ...), tọa độ `lat`/`lon`, ngưỡng từng van, chế độ `zX_smt`, mốc hiệu chuẩn cảm biến `zX_dry`/`zX_wet`, bản đồ chân động (`zX_en`, `zX_rel`, `zX_hsen`, `zX_sen`) | Khởi động lại vẫn giữ đúng cấu hình chân GPIO, hiệu chuẩn, chế độ từng van & thông số v2 đã cài từ Web |
 | `ecogrow_sch` | Danh sách lịch tưới (`s_schedule_count`, mảng `local_schedule_t`) | Chạy lịch tưới độc lập kể cả khi mất Internet |
 
 ---
 
-## 3. Đồng bộ đa thiết bị & Đồng bộ chân GPIO động
+## 3. Đồng bộ đa thiết bị, Hợp đồng MQTT & Chân GPIO động
 
 1. **Đồng bộ giữa các thiết bị Web (`app/config` — `retain: true`):**
-   - Khi một thiết bị (máy tính/điện thoại) thêm, sửa, xóa van hoặc đổi lịch/quy tắc thời tiết, Web xuất bản toàn bộ cấu hình kèm `senderId` (`WEB_SESSION_ID`) và `updatedAt` lên `ecogrow/esp32/app/config` với cờ `retain = true`.
-   - Khi mở Web từ một tablet khác và đăng nhập cùng tài khoản EMQX, trình duyệt lập tức nhận gói Retained mới nhất để đồng bộ y hệt danh sách van, tên, giống cây và lịch tưới (bỏ qua nếu `senderId` trùng chính phiên đang mở).
+   - Khi một thiết bị (máy tính/điện thoại) thêm, sửa, xóa van hoặc đổi lịch/ngưỡng/hiệu chuẩn/quy tắc thời tiết, Web xuất bản toàn bộ cấu hình kèm `senderId` (`WEB_SESSION_ID`) và `updatedAt` lên `ecogrow/esp32/app/config` với cờ `retain = true` (bao gồm `soilDryRaw`, `soilWetRaw` từng van).
+   - Khi mở Web từ một tablet khác và đăng nhập cùng tài khoản EMQX, trình duyệt lập tức nhận gói Retained mới nhất để đồng bộ y hệt danh sách van, tên, giống cây, hiệu chuẩn và lịch tưới (bỏ qua nếu `senderId` trùng chính phiên đang mở).
 2. **Đồng bộ chân phần cứng xuống ESP32 (`hardware/config` — `retain: true`):**
    - Mỗi lần cấu hình van thay đổi trên Web, Web gửi gói JSON rút gọn `{"zones":[{"id":1,"r":26,"s":34},...]}` lên `ecogrow/esp32/hardware/config`.
-   - ESP32 đóng toàn bộ van đang mở về trạng thái an toàn (`RELAY_INACTIVE_LEVEL`), kiểm tra chân gửi xuống có nằm trong **Allowlist hợp lệ** (10 chân Relay an toàn `26, 27, 14, 25, 13, 18, 19, 21, 22, 23`; 6 chân ADC1 `34, 35, 32, 33, 36, 39`), chạy `pinMode(..., OUTPUT)` cho các chân mới và lưu ngay xuống `ecogrow_cfg`.
-   - Với các van bị bỏ chọn cảm biến (`s = 0`), ESP32 không đọc ADC, trả giá trị `null` trong `sensors` (tránh báo lỗi `ADC_LOW`/`ADC_HIGH` giả) và trên Web khóa van đó ở chế độ **Theo lịch cố định**.
+   - ESP32 đóng toàn bộ van đang mở về trạng thái an toàn (`RELAY_INACTIVE_LEVEL`), kiểm tra chân gửi xuống có nằm trong **Allowlist hợp lệ** (10 chân Relay an toàn `26, 27, 14, 25, 13, 18, 19, 21, 22, 23`; 6 chân ADC1 `34, 35, 32, 33, 36, 39`), đồng bộ cờ `has_sensor` vào lõi `irrigation_ctrl` cho đủ 6 vùng, chạy `pinMode(..., OUTPUT)` cho các chân mới và lưu ngay xuống `ecogrow_cfg`.
+   - Với các van bị bỏ chọn cảm biến (`s = 0`), ESP32 không đọc ADC, trả giá trị `null` trong `sensors.soil` & `sensors.soilRaw` (tránh báo lỗi `ADC_LOW`/`ADC_HIGH` giả), bỏ qua kiểm tra $\Delta Moisture$ và trên Web khóa van đó ở chế độ **Theo lịch cố định**.
+3. **Các hợp đồng MQTT đồng nhất Web ↔ ESP32 (Buffer cố định `1536` bytes):**
+   - **`ecogrow/esp32/emergency/stop`** *(Web → ESP32)*: `{"active":true|false,"durationSec":900}` — khóa dừng khẩn cấp `15` phút ưu tiên cao nhất; ESP32 tự đếm ngược offline bằng `millis()` và phản hồi `emergencyStop`, `emergencyRemainingSec` qua topic `state`.
+   - **`ecogrow/esp32/zone/{1..6}/mode`** *(Web → ESP32)*: `{"smartMode":true|false}` — chuyển chế độ *Tự động thông minh / Theo lịch* từng van, lưu bền vào `ecogrow_cfg` (`zX_smt`) và phản hồi qua `state.zones[].smart`.
+   - **`ecogrow/esp32/zone/{1..6}/calibrate`** *(Web → ESP32)*: `{"action":"capture_dry"|"capture_wet"|"reset"|"set","dryRaw":3200,"wetRaw":1200}` — hiệu chuẩn 2 điểm cảm biến đất theo từng van (`dryRaw - wetRaw ≥ 300`, trong biên `100..4000`), lưu NVS (`zX_dry`/`zX_wet`), trả `dryRaw`/`wetRaw` qua `state` và `soilRaw` qua `sensors`.
+   - **`ecogrow/esp32/schedule/set`** *(Web → ESP32)*: Web gửi định dạng chuẩn hóa **`[{"zone":1,"hour":6,"minute":15,"daysMask":85,"durationMin":10,"enabled":true}]`** (tối đa `12` lịch, bỏ lịch giả lập ở chế độ thực tế; `daysMask` bit `0=CN .. bit 6=T7`). Firmware ESP32 đồng thời hỗ trợ tương thích ngược định dạng cũ (`zoneId`, `"HH:MM"`, mảng `days`).
+   - **`ecogrow/esp32/zone/{1..6}/config`** *(Web → ESP32)*: Đồng bộ `minMoisture`, `maxMoisture` (bắt buộc chênh **`≥ 10%`** ở cả Web và ESP32), `durationMin`, `hasSensor`, `smartMode`. Nếu gửi sai biên, ESP32 từ chối và đẩy cảnh báo `INVALID_THRESHOLD_GAP`.
 
 ---
 

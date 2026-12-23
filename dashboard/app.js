@@ -3,6 +3,10 @@
    ========================================================= */
 
 const STORAGE_KEY = 'ecogrow_esp32_state_v2';
+const MIN_MOISTURE_GAP_PCT = 10;
+const DEFAULT_SOIL_DRY_RAW = 3200;
+const DEFAULT_SOIL_WET_RAW = 1200;
+const MIN_SOIL_CAL_SPAN = 300;
 
 const PLANT_GROUPS = [
   { id: 'grass', label: 'Thảm cỏ sân vườn', enLabel: 'Lawn & Turf Grass' },
@@ -554,6 +558,17 @@ const I18N = {
     'action.installApp': 'Cài App điện thoại',
     'action.installAppSettings': 'Cài đặt App lên điện thoại',
     'action.emergencyStop': 'Dừng tất cả',
+    'action.emergencyStopped': 'Đang dừng',
+    'estop.confirmStopTitle': 'Dừng khẩn cấp toàn bộ van (15 phút)?',
+    'estop.confirmStopMsg': 'Tất cả van đang mở sẽ đóng ngay và khóa toàn hệ thống (kể cả bật tay, lịch và cứu hạn ≤25%) trong 15 phút. ESP32 tự đếm ngược ngay cả khi mất mạng. Các lệnh đang tưới/chờ sẽ tạm giữ và kiểm tra lại độ ẩm khi hết giờ.',
+    'estop.slideStop': 'Trượt để dừng tất cả (15p)',
+    'estop.confirmResumeTitle': 'Tắt chế độ Dừng tất cả?',
+    'estop.confirmResumeMsg': 'Hệ thống sẽ mở lại quyền tưới ngay. Các van đang bơm dở hoặc nằm trong hàng đợi sẽ được kiểm tra lại độ ẩm, mưa và khóa trưa nắng trước khi chạy tiếp.',
+    'estop.slideResume': 'Trượt để tắt dừng & mở lại',
+    'estop.blockedToast': 'Đang Dừng khẩn cấp — hãy tắt dừng tất cả trước khi mở van.',
+    'estop.activatedToast': 'ĐÃ DỪNG KHẨN CẤP toàn bộ van trong 15 phút!',
+    'estop.resumedToast': 'Đã tắt dừng khẩn cấp — đang kiểm tra điều kiện để chạy tiếp.',
+    'estop.expiredToast': 'Đã hết 15 phút dừng khẩn cấp — đang kiểm tra điều kiện để chạy tiếp.',
     'action.details': 'Chi tiết',
     'action.manage': 'Quản lý',
     'action.viewAll': 'Xem tất cả',
@@ -577,7 +592,6 @@ const I18N = {
     'card.moistureZones24h': 'Độ ẩm đất theo từng khu vực (24h)',
     'card.systemLogs': 'Nhật ký hệ thống',
     'card.simControl': 'Chế độ Giả lập ESP32',
-    'card.mqttConn': 'Kết nối ESP32 thật (MQTT)',
     'card.mqttTopics': 'Gói tin & Topic ESP32',
     'card.weatherRules': 'Quy tắc tự chỉnh theo thời tiết',
     'card.v2Safety': 'Tham số An toàn & Tưới 2 giai đoạn',
@@ -599,7 +613,6 @@ const I18N = {
     'weather.rainChance': 'Khả năng mưa:',
     'weather.wind': 'Gió:',
     'weather.airHum': 'Độ ẩm KK:',
-    'weather.light': 'Ánh sáng:',
     'weather.defaultData': 'Đang dùng dữ liệu mặc định',
     'weather.updatedAt': 'Cập nhật lúc',
     'weather.factor': 'Hệ số tưới:',
@@ -676,16 +689,9 @@ const I18N = {
     'status.ideal': 'Lý tưởng',
     'status.threshold': 'Ngưỡng',
     'status.soilMoisture': 'Độ ẩm đất',
-    'status.flowUnit': 'L/phút',
     'status.minute': 'phút',
     'status.enabled': 'Đang bật',
-    'status.default': 'Mặc định',
-    'status.smartWaterWhen': 'Tưới khi ẩm <',
-    'status.dailyDefault': 'Chạy mặc định hàng ngày',
-    'esp.sim': 'Mô phỏng ESP32',
     'esp.online': 'ESP32 trực tuyến',
-    'esp.waiting': 'Chờ thiết bị ESP32',
-    'esp.offline': 'Chưa kết nối',
     'theme.toDark': 'Chuyển sang chế độ tối',
     'theme.toLight': 'Chuyển sang chế độ sáng',
     'lang.label': 'Chọn ngôn ngữ',
@@ -695,15 +701,14 @@ const I18N = {
     'action.undo': 'Hoàn tác',
     'action.confirmSwitch': 'Xác nhận chuyển',
     'action.confirm': 'Xác nhận',
-    'mqtt.username': 'Username (nếu có)',
-    'mqtt.password': 'Password (nếu có)',
-    'mqtt.userPlaceholder': 'Để trống nếu dùng broker công cộng',
     'mqtt.simState': 'Đang chạy chế độ Mô phỏng',
     'mqtt.disconnectedState': 'Chưa kết nối Broker',
-    'mqtt.connecting': 'Đang kết nối Broker...',
     'mqtt.waitingEsp': 'Đã nối Broker — Chờ tín hiệu ESP32...',
     'mqtt.topicSensors': 'ESP32 → Web (Cảm biến)',
     'mqtt.topicStatus': 'ESP32 → Web (Trạng thái)',
+    'mqtt.topicEmergencyStop': 'Web → ESP32 (Dừng khẩn cấp 15p)',
+    'mqtt.topicZoneMode': 'Web → ESP32 (Chế độ Thông minh / Theo lịch)',
+    'mqtt.topicZoneCal': 'Web → ESP32 (Hiệu chuẩn cảm biến ẩm 2 điểm)',
     'mqtt.topicValveSet': 'Web → ESP32 (Đóng/Mở van 1..3)',
     'mqtt.topicZoneConfig': 'Web → ESP32 (Ngưỡng ẩm theo giống cây)',
     'mqtt.topicScheduleSet': 'Web → ESP32 (Đồng bộ lịch)',
@@ -738,7 +743,6 @@ const I18N = {
     'slide.confirm': 'Trượt để xác nhận',
     'slide.done': 'Đã xác nhận',
     'chart.waterUsed': 'Thời gian tưới (Phút)',
-    'chart.rainSaved': 'Tiết kiệm nhờ dự báo mưa (Lít)',
     'weather.clear': 'Trời quang đãng',
     'weather.partlyCloudy': 'Có mây rải rác',
     'weather.fog': 'Có sương mù nhẹ',
@@ -760,6 +764,23 @@ const I18N = {
     'valveModal.customPlaceholder': 'Nhập tên cây/cỏ (VD: Rau má, Hoa mai, Sen đá...)',
     'valveModal.identifyBtn': 'Nhận diện',
     'valveModal.autoSchedChk': 'Tự động tạo lịch tưới cho vùng này khi áp dụng',
+    'valveModal.thresholdTitle': 'Ngưỡng độ ẩm thực tế',
+    'valveModal.badgePreset': 'Theo gợi ý cây',
+    'valveModal.badgeCustom': 'Ngưỡng tùy chỉnh',
+    'valveModal.resetToPreset': 'Đặt lại theo cây',
+    'valveModal.gapHint': 'Khoảng cách tối thiểu giữa Tự tưới và Tự ngắt là 10% (đồng bộ ESP32, chống nhiễu cảm biến).',
+    'valveModal.gapMinToast': 'Ngưỡng Tự tưới và Tự ngắt phải chênh nhau tối thiểu 10%!',
+    'valveModal.calTitle': '📏 Hiệu chuẩn cảm biến độ ẩm (2 điểm)',
+    'valveModal.calHint': 'Bước 1: Để đầu dò khô ngoài không khí → Đo 0%. Bước 2: Nhúng vào cốc nước đến vạch trắng (tránh ướt mạch trên) → Đo 100%. Bỏ qua sẽ dùng mặc định 3200 / 1200.',
+    'valveModal.calBadgeDefault': 'Mặc định',
+    'valveModal.calBadgeCalibrated': 'Đã hiệu chuẩn',
+    'valveModal.calRawLabel': 'ADC hiện tại',
+    'valveModal.calDryLabel': 'Mốc khô (0%)',
+    'valveModal.calWetLabel': 'Mốc ướt (100%)',
+    'valveModal.calDryBtn': 'Đo không khí (0%)',
+    'valveModal.calWetBtn': 'Đo cốc nước (100%)',
+    'valveModal.calResetBtn': 'Bỏ qua / Mặc định',
+    'valveModal.calResetToast': 'Đã dùng mốc mặc định 3200 / 1200 (bỏ qua hiệu chuẩn).',
     'valveModal.applyBtn': 'Áp dụng cài đặt van',
     'valveModal.nameLabel': 'Tên van / Khu vực',
     'valveModal.relayLabel': 'Chân Relay (GPIO)',
@@ -812,6 +833,17 @@ const I18N = {
     'action.installApp': 'Install Mobile App',
     'action.installAppSettings': 'Install App on Phone',
     'action.emergencyStop': 'Stop All',
+    'action.emergencyStopped': 'Stopped',
+    'estop.confirmStopTitle': 'Emergency stop all valves (15 min)?',
+    'estop.confirmStopMsg': 'All open valves will close immediately and the system will lock out all watering (manual, schedules, and ≤25% rescue) for 15 minutes. ESP32 counts down offline. Active/queued cycles are paused and re-checked before resuming.',
+    'estop.slideStop': 'Slide to stop all (15m)',
+    'estop.confirmResumeTitle': 'Disable Emergency Stop?',
+    'estop.confirmResumeMsg': 'Watering will be re-enabled now. Paused mid-watering and queued zones will be re-checked for soil moisture, rain, and midday guard before resuming.',
+    'estop.slideResume': 'Slide to resume system',
+    'estop.blockedToast': 'Emergency Stop is active — disable it before opening any valve.',
+    'estop.activatedToast': 'EMERGENCY STOP active — all valves locked for 15 minutes!',
+    'estop.resumedToast': 'Emergency Stop cleared — re-checking conditions to resume.',
+    'estop.expiredToast': '15-minute Emergency Stop ended — re-checking conditions to resume.',
     'action.details': 'Details',
     'action.manage': 'Manage',
     'action.viewAll': 'View All',
@@ -835,7 +867,6 @@ const I18N = {
     'card.moistureZones24h': 'Zone Soil Moisture History (24h)',
     'card.systemLogs': 'System Logs',
     'card.simControl': 'ESP32 Simulation Mode',
-    'card.mqttConn': 'Real ESP32 Connection (MQTT)',
     'card.mqttTopics': 'ESP32 Packets & Topics',
     'card.weatherRules': 'Weather Auto-Adjust Rules',
     'card.v2Safety': 'Safety & 2-Stage Priming Parameters',
@@ -857,7 +888,6 @@ const I18N = {
     'weather.rainChance': 'Rain chance:',
     'weather.wind': 'Wind:',
     'weather.airHum': 'Air Humidity:',
-    'weather.light': 'Light:',
     'weather.defaultData': 'Using default data',
     'weather.updatedAt': 'Updated at',
     'weather.factor': 'Irrigation factor:',
@@ -934,16 +964,9 @@ const I18N = {
     'status.ideal': 'Optimal',
     'status.threshold': 'Target',
     'status.soilMoisture': 'Soil moisture',
-    'status.flowUnit': 'L/min',
     'status.minute': 'min',
     'status.enabled': 'Active',
-    'status.default': 'Default',
-    'status.smartWaterWhen': 'Water when <',
-    'status.dailyDefault': 'Daily default schedule',
-    'esp.sim': 'ESP32 Simulation',
     'esp.online': 'ESP32 Online',
-    'esp.waiting': 'Waiting for ESP32',
-    'esp.offline': 'Disconnected',
     'theme.toDark': 'Switch to dark mode',
     'theme.toLight': 'Switch to light mode',
     'lang.label': 'Choose language',
@@ -953,15 +976,14 @@ const I18N = {
     'action.undo': 'Undo',
     'action.confirmSwitch': 'Confirm Switch',
     'action.confirm': 'Confirm',
-    'mqtt.username': 'Username (optional)',
-    'mqtt.password': 'Password (optional)',
-    'mqtt.userPlaceholder': 'Leave blank for public broker',
     'mqtt.simState': 'Running in Simulation Mode',
     'mqtt.disconnectedState': 'Broker Disconnected',
-    'mqtt.connecting': 'Connecting to Broker...',
     'mqtt.waitingEsp': 'Broker Connected — Waiting for ESP32...',
     'mqtt.topicSensors': 'ESP32 → Web (Sensors)',
     'mqtt.topicStatus': 'ESP32 → Web (Status)',
+    'mqtt.topicEmergencyStop': 'Web → ESP32 (15m Emergency Stop)',
+    'mqtt.topicZoneMode': 'Web → ESP32 (Smart Auto / Scheduled Mode)',
+    'mqtt.topicZoneCal': 'Web → ESP32 (2-Point Soil Sensor Calibration)',
     'mqtt.topicValveSet': 'Web → ESP32 (Open/Close Valve 1..3)',
     'mqtt.topicZoneConfig': 'Web → ESP32 (Zone Soil Thresholds)',
     'mqtt.topicScheduleSet': 'Web → ESP32 (Sync Schedules)',
@@ -996,7 +1018,6 @@ const I18N = {
     'slide.confirm': 'Slide to confirm',
     'slide.done': 'Confirmed',
     'chart.waterUsed': 'Watering Time (Min)',
-    'chart.rainSaved': 'Saved by Rain Forecast (L)',
     'weather.clear': 'Clear sky',
     'weather.partlyCloudy': 'Partly cloudy',
     'weather.fog': 'Light fog',
@@ -1018,6 +1039,23 @@ const I18N = {
     'valveModal.customPlaceholder': 'Enter plant name (e.g. Tomato, Mint, Succulent...)',
     'valveModal.identifyBtn': 'Identify',
     'valveModal.autoSchedChk': 'Auto-create watering schedule for this zone on apply',
+    'valveModal.thresholdTitle': 'Active Moisture Thresholds',
+    'valveModal.badgePreset': 'Matches preset',
+    'valveModal.badgeCustom': 'Custom threshold',
+    'valveModal.resetToPreset': 'Reset to preset',
+    'valveModal.gapHint': 'Minimum gap between Auto-water and Auto-stop is 10% (synced with ESP32, filters sensor noise).',
+    'valveModal.gapMinToast': 'Auto-water and Auto-stop thresholds must be at least 10% apart!',
+    'valveModal.calTitle': '📏 Soil Sensor Calibration (2-Point)',
+    'valveModal.calHint': 'Step 1: Hold probe dry in open air → Measure 0%. Step 2: Dip probe in water up to the white line only (keep electronics dry) → Measure 100%. Skip to use defaults 3200 / 1200.',
+    'valveModal.calBadgeDefault': 'Default',
+    'valveModal.calBadgeCalibrated': 'Calibrated',
+    'valveModal.calRawLabel': 'Live ADC',
+    'valveModal.calDryLabel': 'Dry (0%)',
+    'valveModal.calWetLabel': 'Wet (100%)',
+    'valveModal.calDryBtn': 'Measure Air (0%)',
+    'valveModal.calWetBtn': 'Measure Water (100%)',
+    'valveModal.calResetBtn': 'Skip / Default',
+    'valveModal.calResetToast': 'Using default calibration 3200 / 1200 (calibration skipped).',
     'valveModal.applyBtn': 'Apply Valve Settings',
     'valveModal.nameLabel': 'Valve / Zone Name',
     'valveModal.relayLabel': 'Relay Pin (GPIO)',
@@ -1373,6 +1411,7 @@ const DEFAULT_STATE = {
   mode: 'auto', // 'auto' | 'schedule' | 'manual'
   simMode: false,
   loggedIn: false,
+  emergencyStopUntil: 0,
   city: 'hanoi',
   esp: {
     online: true,
@@ -1418,6 +1457,9 @@ const DEFAULT_STATE = {
       remainingTwoThirdsSec: 0,
       rainDetected: false,
       simNoWaterFault: false,
+      soilRaw: null,
+      soilDryRaw: DEFAULT_SOIL_DRY_RAW,
+      soilWetRaw: DEFAULT_SOIL_WET_RAW,
     },
     {
       id: 2,
@@ -1448,6 +1490,9 @@ const DEFAULT_STATE = {
       remainingTwoThirdsSec: 0,
       rainDetected: false,
       simNoWaterFault: false,
+      soilRaw: null,
+      soilDryRaw: DEFAULT_SOIL_DRY_RAW,
+      soilWetRaw: DEFAULT_SOIL_WET_RAW,
     },
     {
       id: 3,
@@ -1478,6 +1523,9 @@ const DEFAULT_STATE = {
       remainingTwoThirdsSec: 0,
       rainDetected: false,
       simNoWaterFault: false,
+      soilRaw: null,
+      soilDryRaw: DEFAULT_SOIL_DRY_RAW,
+      soilWetRaw: DEFAULT_SOIL_WET_RAW,
     },
   ],
   schedules: [],
@@ -1592,6 +1640,7 @@ function loadState() {
       sidebarCollapsed: Boolean(parsed.sidebarCollapsed),
       simMode: typeof parsed.simMode === 'boolean' ? parsed.simMode : false,
       loggedIn: Boolean(parsed.loggedIn),
+      emergencyStopUntil: Number(parsed.emergencyStopUntil) || 0,
       zones: mergedZones,
       schedules: Array.isArray(parsed.schedules) ? parsed.schedules.filter((s) => zoneIdSet.has(s.zoneId)) : [],
       esp: { ...DEFAULT_STATE.esp, ...(parsed.esp || {}) },
@@ -1623,6 +1672,7 @@ function loadState() {
       }
       loaded.zones.forEach((z) => {
         z.soilMoisture = null;
+        z.soilRaw = null;
         z.isOpen = false;
         z.remainingSec = 0;
         z.phase = 'IDLE';
@@ -1633,6 +1683,24 @@ function loadState() {
         z.simNoWaterFault = false;
       });
     }
+    loaded.zones.forEach((z) => {
+      const gapFixed = enforceMinGap(z.minMoisture, z.maxMoisture);
+      z.minMoisture = gapFixed.minMoisture;
+      z.maxMoisture = gapFixed.maxMoisture;
+      const dry = Number(z.soilDryRaw);
+      const wet = Number(z.soilWetRaw);
+      const validCal =
+        Number.isFinite(dry) &&
+        Number.isFinite(wet) &&
+        dry >= 100 &&
+        dry <= 4000 &&
+        wet >= 100 &&
+        wet <= 4000 &&
+        dry >= wet + MIN_SOIL_CAL_SPAN;
+      z.soilDryRaw = validCal ? Math.round(dry) : DEFAULT_SOIL_DRY_RAW;
+      z.soilWetRaw = validCal ? Math.round(wet) : DEFAULT_SOIL_WET_RAW;
+      if (z.soilRaw === undefined) z.soilRaw = null;
+    });
     return loaded;
   } catch {
     const fallback = structuredClone(DEFAULT_STATE);
@@ -1654,16 +1722,66 @@ function saveState() {
   }
 }
 
+function enforceMinGap(rawMin, rawMax) {
+  let minM = Math.round(Number(rawMin));
+  let maxM = Math.round(Number(rawMax));
+  if (Number.isNaN(minM)) minM = 40;
+  if (Number.isNaN(maxM)) maxM = 70;
+  minM = Math.max(15, Math.min(65, minM));
+  maxM = Math.max(45, Math.min(90, maxM));
+  if (maxM - minM < MIN_MOISTURE_GAP_PCT) {
+    maxM = Math.min(90, minM + MIN_MOISTURE_GAP_PCT);
+    if (maxM - minM < MIN_MOISTURE_GAP_PCT) {
+      minM = Math.max(15, maxM - MIN_MOISTURE_GAP_PCT);
+    }
+  }
+  return { minMoisture: minM, maxMoisture: maxM };
+}
+
+function simRawFromZone(zone) {
+  const dry = Number(zone?.soilDryRaw) || DEFAULT_SOIL_DRY_RAW;
+  const wet = Number(zone?.soilWetRaw) || DEFAULT_SOIL_WET_RAW;
+  const pct = typeof zone?.soilMoisture === 'number' ? Math.max(0, Math.min(100, zone.soilMoisture)) : 50;
+  return Math.round(dry - ((dry - wet) * pct) / 100);
+}
+
+function daysArrayToMask(days) {
+  if (!Array.isArray(days) || days.length === 0) return 0x7f;
+  const bitMap = { CN: 0, T2: 1, T3: 2, T4: 3, T5: 4, T6: 5, T7: 6 };
+  let mask = 0;
+  days.forEach((d) => {
+    const bit = bitMap[d];
+    if (bit !== undefined) mask |= 1 << bit;
+  });
+  return mask || 0x7f;
+}
+
+function publishSchedulesToEsp() {
+  const sourceList = state.simMode
+    ? state.schedules
+    : state.schedules.filter((s) => !s.fromSim);
+  const payload = sourceList.slice(0, 12).map((s) => {
+    const parts = String(s.time || '06:00').split(':');
+    const parsedH = Number.parseInt(parts[0], 10);
+    const parsedM = Number.parseInt(parts[1], 10);
+    const hour = Number.isFinite(parsedH) && parsedH >= 0 && parsedH < 24 ? parsedH : 6;
+    const minute = Number.isFinite(parsedM) && parsedM >= 0 && parsedM < 60 ? parsedM : 0;
+    const rawDur = Math.round(Number(s.duration) || 10);
+    return {
+      zone: Number(s.zoneId || 1),
+      hour,
+      minute,
+      daysMask: daysArrayToMask(s.days),
+      durationMin: Math.max(1, Math.min(120, rawDur)),
+      enabled: s.enabled !== false,
+    };
+  });
+  publishMqtt('schedule/set', payload);
+}
+
 // ---------------- Helpers ----------------
 function nowTimeStr() {
   return new Date().toLocaleTimeString('vi-VN', { hour12: false });
-}
-
-function formatUptime(sec) {
-  const h = String(Math.floor(sec / 3600)).padStart(2, '0');
-  const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-  const s = String(sec % 60).padStart(2, '0');
-  return `${h}:${m}:${s}`;
 }
 
 function formatCountdown(sec) {
@@ -2060,7 +2178,6 @@ function getZoneDraft(zone) {
       hasSensor: zone.hasSensor !== false,
       sensorGpio: zone.sensorGpio != null ? Number(zone.sensorGpio) : ESP32_SENSOR_ADC1_GPIOS[0],
       plantDirty: false,
-      settingsDirty: false,
     };
   }
   return plantUiDrafts[zone.id];
@@ -2160,18 +2277,33 @@ function renderPlantPreviewHtml(profile, loading = false) {
   `;
 }
 
-function applyPlantProfileToZone(zoneId, profile, displayName, autoCreateSchedule = true) {
+function syncDraftThresholdsFromProfile(draft, profile) {
+  if (!draft || !profile) return;
+  const fixed = enforceMinGap(profile.minMoisture, profile.maxMoisture);
+  draft.minMoisture = fixed.minMoisture;
+  draft.maxMoisture = fixed.maxMoisture;
+  const dur = Math.round(Number(profile.duration));
+  if (!Number.isNaN(dur) && dur > 0) {
+    draft.selectedDuration = dur;
+  }
+}
+
+function applyPlantProfileToZone(zoneId, profile, displayName, autoCreateSchedule = true, overrides = null) {
   const zone = state.zones.find((z) => z.id === zoneId);
   if (!zone || !profile) return;
 
   const cleanName = String(displayName || profile.displayName || profile.name || '').trim() || zone.plantType;
+  const rawMin = overrides && typeof overrides.minMoisture === 'number' ? overrides.minMoisture : profile.minMoisture;
+  const rawMax = overrides && typeof overrides.maxMoisture === 'number' ? overrides.maxMoisture : profile.maxMoisture;
+  const fixedGap = enforceMinGap(rawMin, rawMax);
+  const durM = overrides && typeof overrides.duration === 'number' ? overrides.duration : profile.duration;
   zone.plantType = cleanName;
   zone.plantPresetId = profile.id || 'custom';
   zone.plantCategory = profile.categoryLabel;
   zone.plantCareTip = profile.careTip;
-  zone.minMoisture = profile.minMoisture;
-  zone.maxMoisture = profile.maxMoisture;
-  zone.selectedDuration = profile.duration;
+  zone.minMoisture = fixedGap.minMoisture;
+  zone.maxMoisture = fixedGap.maxMoisture;
+  zone.selectedDuration = durM;
 
   publishMqtt(`zone/${zone.id}/config`, {
     name: zone.name,
@@ -2204,7 +2336,7 @@ function applyPlantProfileToZone(zoneId, profile, displayName, autoCreateSchedul
       });
       createdCount++;
     });
-    publishMqtt('schedule/set', state.schedules);
+    publishSchedulesToEsp();
   }
 
   saveState();
@@ -2219,12 +2351,8 @@ function applyPlantProfileToZone(zoneId, profile, displayName, autoCreateSchedul
 function applyTheme(theme) {
   state.theme = theme;
   document.documentElement.setAttribute('data-theme', theme);
-  const label = document.getElementById('themeLabel');
   const btn = document.getElementById('themeToggleBtn');
   const hint = theme === 'dark' ? t('theme.toLight') : t('theme.toDark');
-  if (label) {
-    label.textContent = hint;
-  }
   if (btn) {
     btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
     btn.setAttribute('aria-label', hint);
@@ -2297,12 +2425,17 @@ function applyLanguageStatic(animate = false) {
 
   if (!animate || reduced) {
     targets.forEach((el) => setI18nContent(el, el.dataset.i18n));
+    updateEmergencyStopBtnDom();
     return;
   }
 
   let animIndex = 0;
   targets.forEach((el) => {
     const key = el.dataset.i18n;
+    if (key === 'action.emergencyStop' && isEmergencyStopActive()) {
+      updateEmergencyStopBtnDom();
+      return;
+    }
     const tag = el.tagName;
     const isVisibleOptionOrHidden = tag === 'OPTION' || el.offsetParent === null;
     if (isVisibleOptionOrHidden) {
@@ -2805,7 +2938,7 @@ function initSlideConfirmController() {
   return { resetInstant, setLabels };
 }
 
-function openConfirmModal({ title, message, confirmText = '', requireSlide = false, onConfirm, onCancel }) {
+function openConfirmModal({ title, message, confirmText = '', requireSlide = false, dangerSlide = false, onConfirm, onCancel }) {
   const modal = document.getElementById('confirmModal');
   if (!modal) {
     if (onConfirm) onConfirm();
@@ -2821,10 +2954,14 @@ function openConfirmModal({ title, message, confirmText = '', requireSlide = fal
   if (requireSlide && slideRoot && slideConfirmCtrl) {
     okBtn.hidden = true;
     slideRoot.hidden = false;
+    slideRoot.classList.toggle('is-danger', Boolean(dangerSlide));
     slideConfirmCtrl.resetInstant();
     slideConfirmCtrl.setLabels(confirmText || t('slide.confirm'), t('slide.done'));
   } else {
-    if (slideRoot) slideRoot.hidden = true;
+    if (slideRoot) {
+      slideRoot.hidden = true;
+      slideRoot.classList.remove('is-danger');
+    }
     okBtn.hidden = false;
     okBtn.textContent = confirmText || t('action.confirmSwitch');
   }
@@ -3086,6 +3223,11 @@ function toggleValve(zoneId, forceOpen = null, customDuration = null, source = '
   if (!zone) return;
 
   const targetOpen = forceOpen !== null ? forceOpen : !zone.isOpen;
+  if (targetOpen && isEmergencyStopActive()) {
+    showToast(t('estop.blockedToast'));
+    renderAll();
+    return;
+  }
   zone.isOpen = targetOpen;
   if (targetOpen) {
     const baseMin = customDuration ?? zone.selectedDuration;
@@ -3105,21 +3247,112 @@ function toggleValve(zoneId, forceOpen = null, customDuration = null, source = '
   renderAll();
 }
 
-function emergencyStopAll() {
+function isEmergencyStopActive() {
+  return Boolean(state.emergencyStopUntil && state.emergencyStopUntil > Date.now());
+}
+
+function getEmergencyStopRemainingSec() {
+  if (!isEmergencyStopActive()) return 0;
+  return Math.max(0, Math.ceil((state.emergencyStopUntil - Date.now()) / 1000));
+}
+
+function publishEmergencyStopCommand(active, durationSec = 900) {
+  publishMqtt('emergency/stop', { active: Boolean(active), durationSec: active ? durationSec : 0 });
+}
+
+function updateEmergencyStopBtnDom() {
+  const btn = document.getElementById('emergencyStopBtn');
+  if (!btn) return;
+  const span = btn.querySelector('span');
+  const active = isEmergencyStopActive();
+  btn.classList.toggle('is-active', active);
+  btn.setAttribute('aria-pressed', String(active));
+  if (span) {
+    if (active) {
+      const remSec = getEmergencyStopRemainingSec();
+      span.textContent = `${t('action.emergencyStopped')} ${formatCountdown(remSec)}`;
+    } else {
+      span.textContent = t('action.emergencyStop');
+    }
+  }
+}
+
+function activateEmergencyStop(durationSec = 900) {
   let stopped = 0;
+  state.emergencyStopUntil = Date.now() + durationSec * 1000;
   state.zones.forEach((z) => {
     if (z.isOpen) {
+      const remSec = Math.max(0, Math.round(z.remainingSec || 0));
       z.isOpen = false;
       z.remainingSec = 0;
+      z.remainingTwoThirdsSec = 0;
+      if (z.phase !== 'FAULT_LOCKED') {
+        if (remSec > 0) {
+          z.phase = 'QUEUED';
+          z.phaseRemainingSec = remSec;
+        } else if (z.phase === 'WATER_FULL' || z.phase === 'WATER_PRIME' || z.phase === 'WATER_REMAIN') {
+          z.phase = 'IDLE';
+          z.phaseRemainingSec = 0;
+        }
+      }
       stopped++;
-      publishValveCommand(z.id, false, 0);
     }
   });
+  publishEmergencyStopCommand(true, durationSec);
   recalcFlow();
   saveState();
   renderAll();
-  addLog('valve', `DỪNG KHẨN CẤP toàn bộ van (${stopped} van đã đóng).`);
-  showToast(stopped > 0 ? `Đã đóng khẩn cấp ${stopped} van!` : 'Tất cả van hiện đang đóng.');
+  addLog('valve', `DỪNG KHẨN CẤP toàn bộ van (${stopped} van đã đóng, khóa tạm 15 phút).`);
+  showToast(t('estop.activatedToast'));
+}
+
+function resumeQueuedAfterEmergencyStop() {
+  if (isEmergencyStopActive() || isAnyZoneLockedV2()) return;
+  if (state.simMode || state.mode !== 'manual') {
+    dispatchQueuedZonesV2();
+  }
+}
+
+function clearEmergencyStop(autoExpired = false) {
+  const wasSet = Boolean(state.emergencyStopUntil);
+  state.emergencyStopUntil = 0;
+  if (!wasSet && autoExpired) return;
+  if (!autoExpired) {
+    publishEmergencyStopCommand(false, 0);
+  }
+  resumeQueuedAfterEmergencyStop();
+  recalcFlow();
+  saveState();
+  renderAll();
+  addLog(
+    'valve',
+    autoExpired
+      ? 'Hết 15 phút dừng khẩn cấp — đã kiểm tra lại điều kiện để chạy tiếp.'
+      : 'Tắt dừng khẩn cấp thủ công — đã kiểm tra lại điều kiện để chạy tiếp.'
+  );
+  showToast(autoExpired ? t('estop.expiredToast') : t('estop.resumedToast'));
+}
+
+function emergencyStopAll() {
+  if (isEmergencyStopActive()) {
+    openConfirmModal({
+      title: t('estop.confirmResumeTitle'),
+      message: t('estop.confirmResumeMsg'),
+      confirmText: t('estop.slideResume'),
+      requireSlide: true,
+      dangerSlide: false,
+      onConfirm: () => clearEmergencyStop(false),
+    });
+  } else {
+    openConfirmModal({
+      title: t('estop.confirmStopTitle'),
+      message: t('estop.confirmStopMsg'),
+      confirmText: t('estop.slideStop'),
+      requireSlide: true,
+      dangerSlide: true,
+      onConfirm: () => activateEmergencyStop(15 * 60),
+    });
+  }
 }
 
 function recalcFlow() {
@@ -3219,6 +3452,8 @@ function syncAppConfigToCloud() {
       sensorGpio: z.hasSensor !== false ? z.sensorGpio : null,
       minMoisture: z.minMoisture,
       maxMoisture: z.maxMoisture,
+      soilDryRaw: z.soilDryRaw,
+      soilWetRaw: z.soilWetRaw,
       smartMode: z.hasSensor !== false ? Boolean(z.smartMode) : false,
       defaultTime: z.defaultTime,
       selectedDuration: z.selectedDuration,
@@ -3295,7 +3530,6 @@ function connectMqtt() {
     hideAuthOverlay();
     addLog('mqtt', `Đã kết nối MQTT Broker (${cfg.brokerUrl}), đang chờ gói tin từ ESP32.`);
     showToast('Đã nối MQTT Broker — Đang chờ tín hiệu ESP32');
-    renderSidebarStatus();
   });
 
   mqttClient.on('message', (topic, message) => {
@@ -3345,9 +3579,35 @@ function connectMqtt() {
             if (charts.zones) charts.zones.update('none');
           }
         }
+        if (Array.isArray(data.soilRaw)) {
+          data.soilRaw.forEach((rv, idx) => {
+            const z = state.zones[idx];
+            if (!z) return;
+            z.soilRaw = z.hasSensor === false || rv === null || typeof rv !== 'number' || Number.isNaN(rv)
+              ? null
+              : Math.round(rv);
+          });
+        }
+        if (activeValveModalId !== null) {
+          const mz = state.zones.find((item) => item.id === activeValveModalId);
+          const rawEl = document.getElementById('modalCalRawVal');
+          if (mz && rawEl) {
+            rawEl.textContent = mz.soilRaw != null ? String(mz.soilRaw) : '--';
+          }
+        }
         renderAll();
       } else if (topic.endsWith('/state')) {
         state.esp.online = true;
+        if (typeof data.emergencyStop === 'boolean') {
+          if (data.emergencyStop) {
+            const remSec = typeof data.emergencyRemainingSec === 'number' && data.emergencyRemainingSec > 0
+              ? data.emergencyRemainingSec
+              : 0;
+            state.emergencyStopUntil = remSec > 0 ? Date.now() + remSec * 1000 : Date.now() + 1000;
+          } else {
+            state.emergencyStopUntil = 0;
+          }
+        }
         if (Array.isArray(data.zones)) {
           data.zones.forEach((rz) => {
             const z = state.zones.find((item) => item.id === rz.id);
@@ -3357,18 +3617,44 @@ function connectMqtt() {
             if (typeof rz.fault === 'string') z.faultCode = rz.fault;
             if (typeof rz.faultCount === 'number') z.faultCount = rz.faultCount;
             if (typeof rz.rainDetected === 'boolean') z.rainDetected = rz.rainDetected;
+            if (typeof rz.smart === 'boolean' && z.hasSensor !== false) z.smartMode = rz.smart;
+            if (typeof rz.dryRaw === 'number' && Number.isFinite(rz.dryRaw)) z.soilDryRaw = Math.round(rz.dryRaw);
+            if (typeof rz.wetRaw === 'number' && Number.isFinite(rz.wetRaw)) z.soilWetRaw = Math.round(rz.wetRaw);
           });
+        }
+        if (activeValveModalId !== null) {
+          const mz = state.zones.find((item) => item.id === activeValveModalId);
+          if (mz) {
+            const dryEl = document.getElementById('modalCalDryVal');
+            const wetEl = document.getElementById('modalCalWetVal');
+            const badgeEl = document.getElementById('modalCalBadge');
+            if (dryEl) dryEl.textContent = String(mz.soilDryRaw);
+            if (wetEl) wetEl.textContent = String(mz.soilWetRaw);
+            if (badgeEl) {
+              const isCal = mz.soilDryRaw !== DEFAULT_SOIL_DRY_RAW || mz.soilWetRaw !== DEFAULT_SOIL_WET_RAW;
+              badgeEl.textContent = isCal ? t('valveModal.calBadgeCalibrated') : t('valveModal.calBadgeDefault');
+              badgeEl.className = isCal ? 'badge badge-green' : 'badge';
+            }
+          }
         }
         recalcFlow();
         saveState();
         renderAll();
       } else if (topic.endsWith('/alert')) {
-        pushAlert(
-          data.level || 'WARN',
-          data.code || 'ESP32_ALERT',
-          Number(data.zone || 1),
-          `ESP32 [${data.code || 'ALERT'}] tại Van ${data.zone || 1}`
-        );
+        const zNum = Number(data.zone || 1);
+        const code = String(data.code || 'ESP32_ALERT');
+        const isEn = getLang() === 'en';
+        const alertTextMap = {
+          CAL_DRY_SAVED: isEn ? `Valve ${zNum}: Saved dry (0%) calibration point to ESP32 NVS.` : `Van ${zNum}: Đã lưu mốc khô (0%) vào NVS ESP32.`,
+          CAL_WET_SAVED: isEn ? `Valve ${zNum}: Saved wet (100%) calibration point to ESP32 NVS.` : `Van ${zNum}: Đã lưu mốc ướt (100%) vào NVS ESP32.`,
+          CAL_SAVED: isEn ? `Valve ${zNum}: Saved 2-point soil calibration to ESP32 NVS.` : `Van ${zNum}: Đã lưu hiệu chuẩn 2 điểm vào NVS ESP32.`,
+          CAL_RESET_DEFAULT: isEn ? `Valve ${zNum}: Reset soil calibration to default (3200 / 1200).` : `Van ${zNum}: Đã đặt lại hiệu chuẩn mặc định (3200 / 1200).`,
+          CAL_INVALID_RANGE: isEn ? `Valve ${zNum}: Invalid calibration reading (must be 100–4000 and Dry ≥ Wet + 300).` : `Van ${zNum}: Giá trị hiệu chuẩn không hợp lệ (cần trong 100–4000 và Khô ≥ Ướt + 300).`,
+          INVALID_THRESHOLD_GAP: isEn ? `Valve ${zNum}: ESP32 rejected thresholds (min/max gap must be ≥ 10%).` : `Van ${zNum}: ESP32 từ chối ngưỡng ẩm (khoảng chênh phải ≥ 10%).`,
+        };
+        const msg = alertTextMap[code] || `ESP32 [${code}] tại Van ${zNum}`;
+        pushAlert(data.level || 'WARN', code, zNum, msg);
+        if (alertTextMap[code]) showToast(msg);
         renderAll();
       } else if (topic.endsWith('/app/config')) {
         if (state.simMode || data.senderId === WEB_SESSION_ID) return;
@@ -3381,15 +3667,31 @@ function connectMqtt() {
             const sensorGpio = hasSensor
               ? Number(cz.sensorGpio || ESP32_SENSOR_ADC1_GPIOS[idx % ESP32_SENSOR_ADC1_GPIOS.length])
               : null;
+            const gapFixed = enforceMinGap(cz.minMoisture, cz.maxMoisture);
+            const dryVal = Number(cz.soilDryRaw);
+            const wetVal = Number(cz.soilWetRaw);
+            const validCal =
+              Number.isFinite(dryVal) &&
+              Number.isFinite(wetVal) &&
+              dryVal >= 100 &&
+              dryVal <= 4000 &&
+              wetVal >= 100 &&
+              wetVal <= 4000 &&
+              dryVal >= wetVal + MIN_SOIL_CAL_SPAN;
             return {
               ...structuredClone(DEFAULT_STATE.zones[0]),
               ...cz,
+              minMoisture: gapFixed.minMoisture,
+              maxMoisture: gapFixed.maxMoisture,
+              soilDryRaw: validCal ? Math.round(dryVal) : (prev ? prev.soilDryRaw : DEFAULT_SOIL_DRY_RAW),
+              soilWetRaw: validCal ? Math.round(wetVal) : (prev ? prev.soilWetRaw : DEFAULT_SOIL_WET_RAW),
               relayGpio,
               hasSensor,
               sensorGpio,
               gpioPin: `GPIO ${relayGpio}`,
               smartMode: hasSensor ? Boolean(cz.smartMode) : false,
               soilMoisture: hasSensor && prev ? prev.soilMoisture : null,
+              soilRaw: hasSensor && prev ? prev.soilRaw : null,
               isOpen: prev ? prev.isOpen : false,
               remainingSec: prev ? prev.remainingSec : 0,
               phase: prev ? prev.phase : 'IDLE',
@@ -3426,7 +3728,6 @@ function connectMqtt() {
         statusEl.textContent = state.esp.online ? 'ESP32 trực tuyến' : 'Đã nối Broker — ESP32 ngoại tuyến';
         if (typeof data.rssi === 'number') state.esp.rssi = data.rssi;
         if (typeof data.uptime === 'number') state.esp.uptimeSec = data.uptime;
-        renderSidebarStatus();
       }
     } catch {
       // ignore non-JSON payloads
@@ -3461,7 +3762,6 @@ function connectMqtt() {
       disconnectMqtt();
       showAuthOverlay(msg);
     }
-    renderSidebarStatus();
   });
 }
 
@@ -3475,7 +3775,6 @@ function disconnectMqtt() {
   document.getElementById('mqttConnState').textContent = state.simMode
     ? t('mqtt.simState')
     : t('mqtt.disconnectedState');
-  renderSidebarStatus();
 }
 
 // ---------------- Simulation & v2 State Machine ----------------
@@ -3562,7 +3861,6 @@ function syncV2ConfigToEsp() {
     emergencyDryPct: state.v2Config.emergencyDryPct,
     sequentialQueue: state.v2Config.sequentialQueue,
     middayGuard: Boolean(state.rules.middayGuard),
-    nightGuard: true,
     lat: city.lat,
     lon: city.lon,
   };
@@ -3582,7 +3880,7 @@ function isMiddayHeatBlocked() {
 }
 
 function requestZoneCycleV2(z, durationMin = null, source = 'Tự động v2', options = {}) {
-  if (!z || isAnyZoneLockedV2()) return false;
+  if (!z || isEmergencyStopActive() || isAnyZoneLockedV2()) return false;
   if (z.phase !== 'IDLE') return false;
   if (!options.bypassTimeGuard && isMiddayHeatBlocked()) {
     addLog('auto', `Hoãn tưới Van ${z.id} (${z.name}): đang khung giờ trưa nắng gắt 11h–14h (${state.weather.temp}°C > 33°C) để tránh cháy lá.`);
@@ -3769,16 +4067,35 @@ function advanceZoneV2BySeconds(z, dtSec) {
 }
 
 function dispatchQueuedZonesV2() {
-  if (isAnyZoneLockedV2()) return;
+  if (isEmergencyStopActive() || isAnyZoneLockedV2()) return;
   state.zones.forEach((z) => {
     if (z.phase !== 'QUEUED') return;
+
+    const isWetEnough =
+      z.hasSensor !== false &&
+      !z.fixedScheduleRun &&
+      typeof z.soilMoisture === 'number' &&
+      z.soilMoisture >= z.maxMoisture;
+    const isMiddayBlocked =
+      !z.fixedScheduleRun &&
+      isMiddayHeatBlocked() &&
+      (z.hasSensor === false || z.soilMoisture > state.v2Config.emergencyDryPct);
+
+    if (z.rainDetected || isWetEnough || isMiddayBlocked) {
+      z.phase = 'IDLE';
+      z.phaseRemainingSec = 0;
+      z.remainingTwoThirdsSec = 0;
+      addLog('auto', `Hủy lệnh chờ Van ${z.id} (${z.name}): điều kiện hiện tại không cần/không an toàn để tưới.`);
+      return;
+    }
+
     if (state.v2Config.sequentialQueue && hasActiveOpenValveV2()) return;
 
     if (z.phaseRemainingSec > 0 && z.remainingTwoThirdsSec === 0) {
       z.isOpen = true;
       z.remainingSec = z.phaseRemainingSec;
       z.phase = 'WATER_REMAIN';
-      addLog('valve', `Van ${z.id}: Mở van xả nốt 2/3 từ hàng đợi.`);
+      addLog('valve', `Van ${z.id}: Tiếp tục tưới phần còn lại (${Math.ceil(z.phaseRemainingSec / 60)}p) từ hàng đợi.`);
     } else {
       startZoneWateringFromQueueV2(z);
     }
@@ -3791,6 +4108,13 @@ function fastForwardSim(minutes) {
   const stepSec = 15;
   for (let s = 0; s < totalSec; s += stepSec) {
     state.esp.uptimeSec += stepSec;
+    if (state.emergencyStopUntil > 0) {
+      state.emergencyStopUntil -= stepSec * 1000;
+      if (Date.now() >= state.emergencyStopUntil) {
+        clearEmergencyStop(true);
+      }
+      continue;
+    }
     state.zones.forEach((z) => advanceZoneV2BySeconds(z, stepSec));
     dispatchQueuedZonesV2();
   }
@@ -3802,6 +4126,19 @@ function fastForwardSim(minutes) {
 
 function runTick() {
   state.esp.uptimeSec += 1;
+
+  if (state.emergencyStopUntil > 0 && Date.now() >= state.emergencyStopUntil) {
+    clearEmergencyStop(true);
+  }
+
+  if (isEmergencyStopActive()) {
+    recalcFlow();
+    if (!isThemeTransitioning) {
+      updateLiveTelemetryDom();
+      renderFaultBanner();
+    }
+    return;
+  }
 
   if (state.simMode) {
     state.zones.forEach((z) => {
@@ -4083,13 +4420,13 @@ function renderZoneSensors() {
 }
 
 function updateLiveTelemetryDom() {
+  updateEmergencyStopBtnDom();
   const openCount = state.zones.filter((z) => z.isOpen).length;
 
   const badge = document.getElementById('activeValvesBadge');
   badge.textContent = openCount;
   badge.classList.toggle('visible', openCount > 0);
 
-  document.getElementById('sidebarUptime').textContent = formatUptime(state.esp.uptimeSec);
   const locale = getLang() === 'en' ? 'en-US' : 'vi-VN';
   document.getElementById('currentDateTime').textContent = new Date().toLocaleString(locale, {
     weekday: 'long',
@@ -4149,30 +4486,6 @@ function updateLiveTelemetryDom() {
     const modalBarEl = document.getElementById(`modalValveBar-${z.id}`);
     if (modalBarEl) modalBarEl.style.width = `${barPct}%`;
   });
-}
-
-function renderSidebarStatus() {
-  const dot = document.getElementById('sidebarStatusDot');
-  const txt = document.getElementById('sidebarStatusText');
-  const rssi = document.getElementById('sidebarRssi');
-
-  if (state.simMode) {
-    dot.className = 'status-dot online';
-    txt.textContent = t('esp.sim');
-    rssi.textContent = state.esp.rssi != null ? `${state.esp.rssi} dBm` : '--';
-  } else if (mqttConnected && state.esp.online) {
-    dot.className = 'status-dot online';
-    txt.textContent = t('esp.online');
-    rssi.textContent = state.esp.rssi != null ? `${state.esp.rssi} dBm` : '--';
-  } else if (mqttConnected) {
-    dot.className = 'status-dot waiting';
-    txt.textContent = t('esp.waiting');
-    rssi.textContent = '--';
-  } else {
-    dot.className = 'status-dot offline';
-    txt.textContent = t('esp.offline');
-    rssi.textContent = '--';
-  }
 }
 
 function renderOverview() {
@@ -4352,7 +4665,7 @@ function setValveSmartMode(zone, targetSmart, onDone) {
       if (state.mode === 'manual') state.mode = 'schedule';
       const added = ensureDefaultSchedulesForZone(zone);
       if (added > 0) {
-        publishMqtt('schedule/set', state.schedules);
+        publishSchedulesToEsp();
       }
       publishMqtt(`zone/${zone.id}/mode`, { smartMode: false });
       addLog(
@@ -4558,7 +4871,7 @@ function deleteValveById(zoneId) {
       state.schedules = state.schedules.filter((s) => s.zoneId !== zoneId);
       delete plantUiDrafts[zoneId];
       delete liveMoistureHistory.byZoneId[zoneId];
-      publishMqtt('schedule/set', state.schedules);
+      publishSchedulesToEsp();
       addLog('valve', `Đã xóa Van ${z.id} (${z.name}).`, `Deleted Valve ${z.id} (${z.name}).`);
       showToast(isEn ? `Deleted "${z.name}"` : `Đã xóa "${z.name}"`);
       saveState();
@@ -4662,29 +4975,6 @@ function renderValveSettingsModalBody() {
       </div>
     </div>
 
-    <div>
-      <div class="muted" style="margin-bottom:0.4rem">${t('valveModal.quickDur')}</div>
-      <div class="duration-chips">
-        ${[5, 10, 15, 30]
-          .map(
-            (min) =>
-              `<button type="button" class="chip-btn ${draft.selectedDuration === min ? 'active' : ''}" data-modal-dur="${min}">${min} ${t('status.minute')}</button>`
-          )
-          .join('')}
-      </div>
-    </div>
-
-    <div class="threshold-box">
-      <div class="threshold-row">
-        <label><span>${t('valveModal.autoWaterBelow')}</span> <strong id="modalMinVal">${draft.minMoisture}%</strong></label>
-        <input type="range" min="15" max="65" value="${draft.minMoisture}" id="modalMinSlider" />
-      </div>
-      <div class="threshold-row">
-        <label><span>${t('valveModal.autoStopAt')}</span> <strong id="modalMaxVal">${draft.maxMoisture}%</strong></label>
-        <input type="range" min="45" max="90" value="${draft.maxMoisture}" id="modalMaxSlider" />
-      </div>
-    </div>
-
     <div class="plant-profile-box">
       <div class="plant-box-title">
         <span>${t('valveModal.plantBoxTitle')}</span>
@@ -4716,12 +5006,64 @@ function renderValveSettingsModalBody() {
         <input type="checkbox" id="modalAutoSchedChk" ${draft.autoSched ? 'checked' : ''} />
         <span>${t('valveModal.autoSchedChk')}</span>
       </label>
+    </div>
 
+    <div>
+      <div class="muted" style="margin-bottom:0.4rem">${t('valveModal.quickDur')}</div>
+      <div class="duration-chips" id="modalDurationChips"></div>
+    </div>
+
+    <div class="threshold-box">
+      <div class="threshold-head">
+        <strong>${t('valveModal.thresholdTitle')}</strong>
+        <div class="threshold-head-actions">
+          <span class="badge badge-green" id="modalThresholdBadge"></span>
+          <button type="button" class="btn btn-secondary btn-reset-mini" id="modalResetThresholdBtn" hidden>${t('valveModal.resetToPreset')}</button>
+        </div>
+      </div>
+      <p class="threshold-hint">${t('valveModal.gapHint')}</p>
+      <div class="threshold-row">
+        <label><span>${t('valveModal.autoWaterBelow')}</span> <strong id="modalMinVal">${draft.minMoisture}%</strong></label>
+        <input type="range" min="15" max="65" value="${draft.minMoisture}" id="modalMinSlider" />
+      </div>
+      <div class="threshold-row">
+        <label><span>${t('valveModal.autoStopAt')}</span> <strong id="modalMaxVal">${draft.maxMoisture}%</strong></label>
+        <input type="range" min="45" max="90" value="${draft.maxMoisture}" id="modalMaxSlider" />
+      </div>
+    </div>
+
+    <div class="calibration-box" id="modalCalibrationBox" ${draft.hasSensor ? '' : 'hidden'}>
+      <div class="cal-head">
+        <strong>${t('valveModal.calTitle')}</strong>
+        <span class="badge ${z.soilDryRaw !== DEFAULT_SOIL_DRY_RAW || z.soilWetRaw !== DEFAULT_SOIL_WET_RAW ? 'badge-green' : ''}" id="modalCalBadge">${z.soilDryRaw !== DEFAULT_SOIL_DRY_RAW || z.soilWetRaw !== DEFAULT_SOIL_WET_RAW ? t('valveModal.calBadgeCalibrated') : t('valveModal.calBadgeDefault')}</span>
+      </div>
+      <p class="cal-hint">${t('valveModal.calHint')}</p>
+      <div class="cal-stats-grid">
+        <div class="cal-stat">
+          <span>${t('valveModal.calRawLabel')}</span>
+          <strong id="modalCalRawVal">${z.soilRaw != null ? z.soilRaw : (state.simMode ? simRawFromZone(z) : '--')}</strong>
+        </div>
+        <div class="cal-stat">
+          <span>${t('valveModal.calDryLabel')}</span>
+          <strong id="modalCalDryVal">${z.soilDryRaw}</strong>
+        </div>
+        <div class="cal-stat">
+          <span>${t('valveModal.calWetLabel')}</span>
+          <strong id="modalCalWetVal">${z.soilWetRaw}</strong>
+        </div>
+      </div>
+      <div class="cal-actions">
+        <button type="button" class="btn btn-secondary" id="modalCalDryBtn">${t('valveModal.calDryBtn')}</button>
+        <button type="button" class="btn btn-secondary" id="modalCalWetBtn">${t('valveModal.calWetBtn')}</button>
+        <button type="button" class="btn btn-secondary" id="modalCalResetBtn">${t('valveModal.calResetBtn')}</button>
+      </div>
+    </div>
+
+    <div class="form-stack" style="margin-top:0.25rem;gap:0.5rem">
       <button type="button" class="btn btn-primary btn-full" id="modalApplyPlantBtn">
         ${t('valveModal.applyBtn')}
       </button>
-
-      <button type="button" class="btn btn-emergency btn-full" id="modalDeleteValveBtn" style="margin-top:0.5rem">
+      <button type="button" class="btn btn-emergency btn-full" id="modalDeleteValveBtn">
         ${t('valveModal.deleteBtn')}
       </button>
     </div>
@@ -4741,60 +5083,199 @@ function renderValveSettingsModalBody() {
 
   body.querySelector('#modalZoneName')?.addEventListener('input', (e) => {
     draft.name = e.target.value;
-    draft.settingsDirty = true;
   });
   body.querySelector('#modalRelayGpio')?.addEventListener('change', (e) => {
     draft.relayGpio = Number(e.target.value);
-    draft.settingsDirty = true;
   });
   body.querySelector('#modalHasSensor')?.addEventListener('change', (e) => {
     draft.hasSensor = e.target.checked;
-    draft.settingsDirty = true;
     const sw = body.querySelector('#modalSensorWrap');
     const sn = body.querySelector('#modalNoSensorNote');
+    const calBox = body.querySelector('#modalCalibrationBox');
     if (sw) sw.hidden = !draft.hasSensor;
     if (sn) sn.hidden = draft.hasSensor;
+    if (calBox) calBox.hidden = !draft.hasSensor;
   });
   body.querySelector('#modalSensorGpio')?.addEventListener('change', (e) => {
     draft.sensorGpio = Number(e.target.value);
-    draft.settingsDirty = true;
-  });
-
-  body.querySelectorAll('[data-modal-dur]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      draft.selectedDuration = Number(btn.dataset.modalDur);
-      draft.settingsDirty = true;
-      body.querySelectorAll('[data-modal-dur]').forEach((b) => {
-        b.classList.toggle('active', Number(b.dataset.modalDur) === draft.selectedDuration);
-      });
-    });
   });
 
   const minSlider = body.querySelector('#modalMinSlider');
   const maxSlider = body.querySelector('#modalMaxSlider');
   const minValEl = body.querySelector('#modalMinVal');
   const maxValEl = body.querySelector('#modalMaxVal');
+  const thresholdBadgeEl = body.querySelector('#modalThresholdBadge');
+  const resetThresholdBtn = body.querySelector('#modalResetThresholdBtn');
+  const durChipsWrap = body.querySelector('#modalDurationChips');
+  let lastGapToastMs = 0;
 
-  minSlider?.addEventListener('input', (e) => {
-    draft.minMoisture = Number(e.target.value);
-    if (draft.minMoisture >= draft.maxMoisture) {
-      draft.maxMoisture = Math.min(90, draft.minMoisture + 10);
-      if (maxSlider) maxSlider.value = String(draft.maxMoisture);
+  function warnMinGap() {
+    const now = Date.now();
+    if (now - lastGapToastMs >= 1800) {
+      lastGapToastMs = now;
+      showToast(t('valveModal.gapMinToast'));
     }
-    draft.settingsDirty = true;
+  }
+
+  function refreshCalibrationDom() {
+    const rawEl = body.querySelector('#modalCalRawVal');
+    const dryEl = body.querySelector('#modalCalDryVal');
+    const wetEl = body.querySelector('#modalCalWetVal');
+    const badgeEl = body.querySelector('#modalCalBadge');
+    const isCal = z.soilDryRaw !== DEFAULT_SOIL_DRY_RAW || z.soilWetRaw !== DEFAULT_SOIL_WET_RAW;
+    if (rawEl) rawEl.textContent = z.soilRaw != null ? String(z.soilRaw) : (state.simMode ? String(simRawFromZone(z)) : '--');
+    if (dryEl) dryEl.textContent = String(z.soilDryRaw);
+    if (wetEl) wetEl.textContent = String(z.soilWetRaw);
+    if (badgeEl) {
+      badgeEl.textContent = isCal ? t('valveModal.calBadgeCalibrated') : t('valveModal.calBadgeDefault');
+      badgeEl.className = isCal ? 'badge badge-green' : 'badge';
+    }
+  }
+
+  body.querySelector('#modalCalDryBtn')?.addEventListener('click', () => {
+    const isEn = getLang() === 'en';
+    publishMqtt(`zone/${z.id}/calibrate`, { action: 'capture_dry' });
+    if (state.simMode) {
+      const drySample = 3140;
+      if (drySample < 100 || drySample > 4000 || drySample < z.soilWetRaw + MIN_SOIL_CAL_SPAN) {
+        showToast(
+          isEn
+            ? 'Invalid dry reading (must be 100–4000 and Dry ≥ Wet + 300).'
+            : 'Mốc khô không hợp lệ (cần trong 100–4000 và Khô ≥ Ướt + 300).'
+        );
+        return;
+      }
+      z.soilDryRaw = drySample;
+      z.soilRaw = drySample;
+      saveState();
+      syncAppConfigToCloud();
+      refreshCalibrationDom();
+      addLog('auto', `Hiệu chuẩn Van ${z.id} (${z.name}): Mốc khô (0%) = ${drySample}.`, `Calibrated Valve ${z.id} (${z.name}): Dry (0%) = ${drySample}.`);
+      showToast(isEn ? `Simulated dry (0%) calibrated: ${drySample}` : `Đã đo giả lập mốc khô (0%): ${drySample}`);
+    } else {
+      showToast(isEn ? 'Sent dry (0%) calibration command to ESP32...' : 'Đã gửi lệnh đo mốc khô (0%) xuống ESP32...');
+    }
+  });
+
+  body.querySelector('#modalCalWetBtn')?.addEventListener('click', () => {
+    const isEn = getLang() === 'en';
+    publishMqtt(`zone/${z.id}/calibrate`, { action: 'capture_wet' });
+    if (state.simMode) {
+      const wetSample = 1180;
+      if (wetSample < 100 || wetSample > 4000 || z.soilDryRaw < wetSample + MIN_SOIL_CAL_SPAN) {
+        showToast(
+          isEn
+            ? 'Invalid wet reading (must be 100–4000 and Dry ≥ Wet + 300).'
+            : 'Mốc ướt không hợp lệ (cần trong 100–4000 và Khô ≥ Ướt + 300).'
+        );
+        return;
+      }
+      z.soilWetRaw = wetSample;
+      z.soilRaw = wetSample;
+      saveState();
+      syncAppConfigToCloud();
+      refreshCalibrationDom();
+      addLog('auto', `Hiệu chuẩn Van ${z.id} (${z.name}): Mốc ướt (100%) = ${wetSample}.`, `Calibrated Valve ${z.id} (${z.name}): Wet (100%) = ${wetSample}.`);
+      showToast(isEn ? `Simulated wet (100%) calibrated: ${wetSample}` : `Đã đo giả lập mốc ướt (100%): ${wetSample}`);
+    } else {
+      showToast(isEn ? 'Sent wet (100%) calibration command to ESP32...' : 'Đã gửi lệnh đo mốc ướt (100%) xuống ESP32...');
+    }
+  });
+
+  body.querySelector('#modalCalResetBtn')?.addEventListener('click', () => {
+    z.soilDryRaw = DEFAULT_SOIL_DRY_RAW;
+    z.soilWetRaw = DEFAULT_SOIL_WET_RAW;
+    if (state.simMode) z.soilRaw = simRawFromZone(z);
+    publishMqtt(`zone/${z.id}/calibrate`, { action: 'reset' });
+    saveState();
+    syncAppConfigToCloud();
+    refreshCalibrationDom();
+    addLog('auto', `Đặt lại hiệu chuẩn Van ${z.id} (${z.name}) về mặc định 3200 / 1200.`, `Reset Valve ${z.id} (${z.name}) calibration to default 3200 / 1200.`);
+    showToast(t('valveModal.calResetToast'));
+  });
+
+  function refreshThresholdBadge() {
+    const prof = resolveDraftProfile(draft);
+    const matchesPreset =
+      Boolean(prof) &&
+      Number(draft.minMoisture) === Number(prof.minMoisture) &&
+      Number(draft.maxMoisture) === Number(prof.maxMoisture);
+    if (thresholdBadgeEl) {
+      thresholdBadgeEl.textContent = matchesPreset
+        ? t('valveModal.badgePreset')
+        : t('valveModal.badgeCustom');
+      thresholdBadgeEl.className = matchesPreset ? 'badge badge-green' : 'badge badge-amber';
+    }
+    if (resetThresholdBtn) {
+      resetThresholdBtn.hidden = matchesPreset;
+    }
+  }
+
+  function renderDurationChipsDom() {
+    if (!durChipsWrap) return;
+    const durChoices = Array.from(new Set([5, 10, 15, 30, Number(draft.selectedDuration) || 10]))
+      .filter((n) => n > 0)
+      .sort((a, b) => a - b);
+    durChipsWrap.innerHTML = durChoices
+      .map(
+        (min) =>
+          `<button type="button" class="chip-btn ${Number(draft.selectedDuration) === min ? 'active' : ''}" data-modal-dur="${min}">${min} ${t('status.minute')}</button>`
+      )
+      .join('');
+    durChipsWrap.querySelectorAll('[data-modal-dur]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draft.selectedDuration = Number(btn.dataset.modalDur);
+        durChipsWrap.querySelectorAll('[data-modal-dur]').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.modalDur) === draft.selectedDuration);
+        });
+      });
+    });
+  }
+
+  function syncThresholdControlsDom() {
+    if (minSlider) minSlider.value = String(draft.minMoisture);
+    if (maxSlider) maxSlider.value = String(draft.maxMoisture);
     if (minValEl) minValEl.textContent = `${draft.minMoisture}%`;
     if (maxValEl) maxValEl.textContent = `${draft.maxMoisture}%`;
+    renderDurationChipsDom();
+    refreshThresholdBadge();
+  }
+
+  syncThresholdControlsDom();
+
+  minSlider?.addEventListener('input', (e) => {
+    const reqMin = Number(e.target.value);
+    const maxAllowedMin = Math.min(65, draft.maxMoisture - MIN_MOISTURE_GAP_PCT);
+    if (reqMin > maxAllowedMin) {
+      draft.minMoisture = maxAllowedMin;
+      if (minSlider) minSlider.value = String(draft.minMoisture);
+      warnMinGap();
+    } else {
+      draft.minMoisture = reqMin;
+    }
+    if (minValEl) minValEl.textContent = `${draft.minMoisture}%`;
+    if (maxValEl) maxValEl.textContent = `${draft.maxMoisture}%`;
+    refreshThresholdBadge();
   });
 
   maxSlider?.addEventListener('input', (e) => {
-    draft.maxMoisture = Number(e.target.value);
-    if (draft.maxMoisture <= draft.minMoisture) {
-      draft.minMoisture = Math.max(15, draft.maxMoisture - 10);
-      if (minSlider) minSlider.value = String(draft.minMoisture);
+    const reqMax = Number(e.target.value);
+    const minAllowedMax = Math.max(45, draft.minMoisture + MIN_MOISTURE_GAP_PCT);
+    if (reqMax < minAllowedMax) {
+      draft.maxMoisture = minAllowedMax;
+      if (maxSlider) maxSlider.value = String(draft.maxMoisture);
+      warnMinGap();
+    } else {
+      draft.maxMoisture = reqMax;
     }
-    draft.settingsDirty = true;
     if (minValEl) minValEl.textContent = `${draft.minMoisture}%`;
     if (maxValEl) maxValEl.textContent = `${draft.maxMoisture}%`;
+    refreshThresholdBadge();
+  });
+
+  resetThresholdBtn?.addEventListener('click', () => {
+    syncDraftThresholdsFromProfile(draft, resolveDraftProfile(draft));
+    syncThresholdControlsDom();
   });
 
   body.querySelector('#modalPlantSelect')?.addEventListener('change', (e) => {
@@ -4806,6 +5287,7 @@ function renderValveSettingsModalBody() {
       draft.recognition = rec;
       draft.archetypeKey = rec.archetypeKey || 'balanced_garden';
     }
+    syncDraftThresholdsFromProfile(draft, resolveDraftProfile(draft));
     renderValveSettingsModalBody();
   });
 
@@ -4820,8 +5302,11 @@ function renderValveSettingsModalBody() {
       draft.archetypeKey = rec.archetypeKey || 'balanced_garden';
       const archEl = body.querySelector('#modalArchetypeSelect');
       if (archEl) archEl.value = draft.archetypeKey;
+      const resolved = resolveDraftProfile(draft);
+      syncDraftThresholdsFromProfile(draft, resolved);
       const prevEl = body.querySelector('#modalPlantPreview');
-      if (prevEl) prevEl.innerHTML = renderPlantPreviewHtml(resolveDraftProfile(draft), false);
+      if (prevEl) prevEl.innerHTML = renderPlantPreviewHtml(resolved, false);
+      syncThresholdControlsDom();
     });
     customInp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -4835,8 +5320,11 @@ function renderValveSettingsModalBody() {
     draft.archetypeKey = e.target.value;
     draft.archetypeOverride = true;
     draft.plantDirty = true;
+    const resolved = resolveDraftProfile(draft);
+    syncDraftThresholdsFromProfile(draft, resolved);
     const prevEl = body.querySelector('#modalPlantPreview');
-    if (prevEl) prevEl.innerHTML = renderPlantPreviewHtml(resolveDraftProfile(draft), false);
+    if (prevEl) prevEl.innerHTML = renderPlantPreviewHtml(resolved, false);
+    syncThresholdControlsDom();
   });
 
   body.querySelector('#modalIdentifyBtn')?.addEventListener('click', async () => {
@@ -4856,8 +5344,11 @@ function renderValveSettingsModalBody() {
     draft.archetypeKey = rec.archetypeKey || 'balanced_garden';
     const archEl = body.querySelector('#modalArchetypeSelect');
     if (archEl) archEl.value = draft.archetypeKey;
-    if (prevEl) prevEl.innerHTML = renderPlantPreviewHtml(resolveDraftProfile(draft), false);
-    showToast(`Đã nhận diện "${rec.displayName}": ${rec.minMoisture}%–${rec.maxMoisture}%`);
+    const resolved = resolveDraftProfile(draft);
+    syncDraftThresholdsFromProfile(draft, resolved);
+    if (prevEl) prevEl.innerHTML = renderPlantPreviewHtml(resolved, false);
+    syncThresholdControlsDom();
+    showToast(`Đã nhận diện "${rec.displayName}": ${draft.minMoisture}%–${draft.maxMoisture}%`);
   });
 
   body.querySelector('#modalAutoSchedChk')?.addEventListener('change', (e) => {
@@ -4892,9 +5383,15 @@ function renderValveSettingsModalBody() {
       displayName = draft.selectedPreset === 'custom' ? draft.customName.trim() : profile.name;
     }
 
-    const finalMin = draft.plantDirty && !draft.settingsDirty ? profile.minMoisture : draft.minMoisture;
-    const finalMax = draft.plantDirty && !draft.settingsDirty ? profile.maxMoisture : draft.maxMoisture;
-    const finalDur = draft.plantDirty && !draft.settingsDirty ? profile.duration : draft.selectedDuration;
+    // Single source of truth: sliders & duration chips always determine saved values
+    const finalMin = Number(draft.minMoisture);
+    const finalMax = Number(draft.maxMoisture);
+    const finalDur = Number(draft.selectedDuration);
+
+    if (finalMax - finalMin < MIN_MOISTURE_GAP_PCT) {
+      showToast(t('valveModal.gapMinToast'));
+      return;
+    }
 
     openConfirmModal({
       title: isEn ? `Apply Settings for Valve ${z.id}` : `Áp dụng cài đặt Van ${z.id}`,
@@ -4918,36 +5415,28 @@ function renderValveSettingsModalBody() {
         }
 
         if (draft.plantDirty && profile) {
-          applyPlantProfileToZone(z.id, profile, displayName, draft.autoSched);
-          if (draft.settingsDirty) {
-            z.selectedDuration = draft.selectedDuration;
-            z.minMoisture = draft.minMoisture;
-            z.maxMoisture = draft.maxMoisture;
-          }
+          applyPlantProfileToZone(z.id, profile, displayName, draft.autoSched, {
+            minMoisture: finalMin,
+            maxMoisture: finalMax,
+            duration: finalDur,
+          });
         } else {
-          z.selectedDuration = draft.selectedDuration;
-          z.minMoisture = draft.minMoisture;
-          z.maxMoisture = draft.maxMoisture;
-        }
-
-        publishMqtt(`zone/${z.id}/config`, {
-          name: z.name,
-          plantType: z.plantType,
-          minMoisture: z.minMoisture,
-          maxMoisture: z.maxMoisture,
-          durationMin: z.selectedDuration,
-          relayGpio: z.relayGpio,
-          hasSensor: z.hasSensor,
-          sensorGpio: z.sensorGpio,
-          smartMode: Boolean(z.smartMode),
-        });
-        if (!z.hasSensor) {
-          publishMqtt('schedule/set', state.schedules);
-        }
-
-        saveState();
-        syncAppConfigToCloud();
-        if (!draft.plantDirty) {
+          z.selectedDuration = finalDur;
+          z.minMoisture = finalMin;
+          z.maxMoisture = finalMax;
+          publishMqtt(`zone/${z.id}/config`, {
+            name: z.name,
+            plantType: z.plantType,
+            minMoisture: z.minMoisture,
+            maxMoisture: z.maxMoisture,
+            durationMin: z.selectedDuration,
+            relayGpio: z.relayGpio,
+            hasSensor: z.hasSensor,
+            sensorGpio: z.sensorGpio,
+            smartMode: Boolean(z.smartMode),
+          });
+          saveState();
+          syncAppConfigToCloud();
           addLog(
             'auto',
             `Cập nhật Van ${z.id} (${z.name}): ${formatZonePinLabel(z.relayGpio, z.hasSensor, z.sensorGpio)}, ngưỡng ẩm ${z.minMoisture}%–${z.maxMoisture}%, thời lượng ${z.selectedDuration}p.`,
@@ -4955,13 +5444,16 @@ function renderValveSettingsModalBody() {
           );
           showToast(
             isEn
-              ? `Saved Valve ${z.id} (${z.name})!`
-              : `Đã lưu & đồng bộ Van ${z.id} (${z.name})!`
+              ? `Saved Valve ${z.id} (${z.name}): ${z.minMoisture}%–${z.maxMoisture}%!`
+              : `Đã lưu & đồng bộ Van ${z.id} (${z.name}): ${z.minMoisture}%–${z.maxMoisture}%!`
           );
         }
 
+        if (!z.hasSensor) {
+          publishSchedulesToEsp();
+        }
+
         draft.plantDirty = false;
-        draft.settingsDirty = false;
         closeValveSettingsModal();
         rebuildCharts();
         renderAll();
@@ -5185,7 +5677,7 @@ function renderSchedules() {
       if (item) {
         item.enabled = e.target.checked;
         saveState();
-        publishMqtt('schedule/set', state.schedules);
+        publishSchedulesToEsp();
         syncAppConfigToCloud();
         renderSchedules();
         renderOverview();
@@ -5206,7 +5698,7 @@ function renderSchedules() {
       if (!undoCtrl) {
         state.schedules.splice(idx, 1);
         saveState();
-        publishMqtt('schedule/set', state.schedules);
+        publishSchedulesToEsp();
         syncAppConfigToCloud();
         renderSchedules();
         renderOverview();
@@ -5235,7 +5727,7 @@ function renderSchedules() {
         keyboard,
         onCommit: () => {
           saveState();
-          publishMqtt('schedule/set', state.schedules);
+          publishSchedulesToEsp();
           syncAppConfigToCloud();
           renderSchedules();
           renderOverview();
@@ -5263,7 +5755,7 @@ function renderSchedules() {
           }
 
           saveState();
-          publishMqtt('schedule/set', state.schedules);
+          publishSchedulesToEsp();
           renderOverview();
         },
       });
@@ -5412,8 +5904,11 @@ function renderMqttView() {
     { role: t('mqtt.topicStatus'), topic: `${prefix}/status` },
     { role: t('mqtt.topicValveSet'), topic: `${prefix}/valve/{id}/set` },
     { role: t('mqtt.topicZoneConfig'), topic: `${prefix}/zone/{id}/config` },
+    { role: t('mqtt.topicZoneMode'), topic: `${prefix}/zone/{id}/mode` },
+    { role: t('mqtt.topicZoneCal'), topic: `${prefix}/zone/{id}/calibrate` },
     { role: t('mqtt.topicScheduleSet'), topic: `${prefix}/schedule/set` },
     { role: 'Web → ESP32 (Tham số an toàn)', topic: `${prefix}/system/config` },
+    { role: t('mqtt.topicEmergencyStop'), topic: `${prefix}/emergency/stop` },
     { role: 'Web → ESP32 (Reset khóa lỗi)', topic: `${prefix}/fault/reset` },
     { role: 'Web ↔ Web (Đồng bộ cấu hình Retained)', topic: `${prefix}/app/config` },
   ];
@@ -5429,7 +5924,7 @@ function renderMqttView() {
 }
 
 function renderAll() {
-  renderSidebarStatus();
+  updateEmergencyStopBtnDom();
   updateLiveTelemetryDom();
   renderOverview();
   renderValves();
@@ -5719,12 +6214,15 @@ function initEvents() {
       remainingTwoThirdsSec: 0,
       rainDetected: false,
       simNoWaterFault: false,
+      soilRaw: null,
+      soilDryRaw: DEFAULT_SOIL_DRY_RAW,
+      soilWetRaw: DEFAULT_SOIL_WET_RAW,
     };
 
     state.zones.push(newZone);
     if (!hasSensor) {
       ensureDefaultSchedulesForZone(newZone);
-      publishMqtt('schedule/set', state.schedules);
+      publishSchedulesToEsp();
     }
     publishMqtt(`zone/${newZone.id}/config`, {
       name: newZone.name,
@@ -5841,7 +6339,7 @@ function initEvents() {
             z.smartMode = false;
             added += ensureDefaultSchedulesForZone(z);
           });
-          publishMqtt('schedule/set', state.schedules);
+          publishSchedulesToEsp();
         }
         publishMqtt('mode/set', { mode: state.mode });
         addLog(
@@ -6072,7 +6570,7 @@ function initEvents() {
     }
 
     saveState();
-    publishMqtt('schedule/set', state.schedules);
+    publishSchedulesToEsp();
     syncAppConfigToCloud();
     renderSchedules();
     renderOverview();

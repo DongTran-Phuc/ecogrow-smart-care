@@ -20,7 +20,7 @@ Khi mở Web Dashboard ([https://ecogrow-smart-care.netlify.app](https://ecogrow
 |---|---|---|---|---|
 | **1. Tự động thông minh (`Smart Auto`)** *(Khuyến nghị)* | **Bắt buộc van có gắn cảm biến ẩm đất.** *(Van không cảm biến bị khóa khỏi chế độ này.)* | **Chạy theo Lịch hẹn** làm khung chính. Ngoài lịch **chỉ tưới chêm khẩn cấp** nếu đất tụt sâu **`<= 25%`**. | **Có:**<br>- Đất đủ ẩm (`>= maxMoisture`) hoặc phát hiện mưa $\rightarrow$ **bỏ qua**.<br>- Dự báo mưa `>= 70%` + đất `< minMoisture` $\rightarrow$ **tưới mồi `1/3`** rồi chờ mưa `60p`.<br>- Nóng `> 34°C` $\rightarrow$ **+25%** thời lượng; mát ẩm $\rightarrow$ **-30%**.<br>- **Khóa trưa nắng gắt (`11:00–14:59`, `> 33°C`)** cho lịch thường (riêng khẩn cấp `<= 25%` vẫn chạy ngay). | **Luôn bật** |
 | **2. Theo lịch cố định (`Scheduled`)** | Dùng cho mọi van, là chế độ bắt buộc của **van không gắn cảm biến**. | Chạy đúng **giờ & thứ** đã hẹn trong tab Lịch tưới *(nếu có cảm biến vẫn cứu khẩn cấp khi `<= 25%`)*. | **Không:** Mở đúng số phút cài sẵn (không nhân hệ số thời tiết, không tưới mồi `1/3`). | **Luôn bật** *(riêng van không cảm biến bỏ qua bước kiểm tra $\Delta Moisture$)* |
-| **3. Thủ công (`Manual`)** | Bật/tắt trực tiếp trên thẻ van hoặc nút **Dừng tất cả** khẩn cấp. | Ngay lúc người dùng thao tác trên Web. | **Không** | Giữ trần cứng `MAX_VALVE_ON_TIME` (`30p`) & Watchdog `8s` |
+| **3. Thủ công (`Manual`)** | Bật/tắt trực tiếp trên thẻ van hoặc nút **Dừng tất cả** khẩn cấp màu đỏ. | Ngay lúc người dùng thao tác trên Web. | **Không** | **Dừng tất cả `15p`** có ưu tiên cao nhất (khóa mọi van kể cả bật tay/cứu hạn); trần cứng `MAX_VALVE_ON_TIME` (`30p`) & Watchdog `8s` |
 
 ---
 
@@ -28,8 +28,9 @@ Khi mở Web Dashboard ([https://ecogrow-smart-care.netlify.app](https://ecogrow
 
 ```mermaid
 flowchart TD
-    A["Đến giờ Lịch hẹn<br/>hoặc Đất <= 25% (Khẩn cấp)"] --> B{"Có vùng nào đang<br/>FAULT_LOCKED?"}
-    B -- Có --> Z1["Chặn tưới, chờ người dùng<br/>kiểm tra & bấm Reset lỗi"]
+    S0["Nút Dừng tất cả (15p)<br/>Slide-to-Confirm"] --> Z0["Ưu tiên #1: Đóng hết van<br/>Khóa tay/lịch/cứu hạn (đếm ngược offline)<br/>Hết giờ kiểm tra lại độ ẩm rồi chạy tiếp"]
+    A["Đến giờ Lịch hẹn<br/>hoặc Đất <= 25% (Khẩn cấp)"] --> B{"Đang Dừng 15p hoặc<br/>FAULT_LOCKED?"}
+    B -- Có --> Z1["Chặn tưới (nếu FAULT_LOCKED chờ Reset lỗi)"]
     B -- Không --> K{"Là tưới khẩn cấp<br/>(Đất <= 25%)?"}
     K -- Có --> D
     K -- Không --> C{"Đang trưa nắng gắt?<br/>(11h–14h & > 33°C)"}
@@ -65,7 +66,25 @@ flowchart TD
 
 ---
 
-## 4. Bảy Kịch Bản Thực Tế Theo Khung Giờ Trong Ngày
+## 4. Quy trình Dừng khẩn cấp, Ngưỡng ẩm `≥ 10%` & Hiệu chuẩn cảm biến 2 điểm
+
+1. **Dừng tất cả `15` phút (`Emergency Stop`):**
+   - Bấm nút **Dừng tất cả** (màu đỏ chữ trắng) → trượt **Slide-to-Confirm** để kích hoạt khóa `15` phút. Đồng hồ đếm ngược chữ trắng hiện ngay trên nút.
+   - Trong `15` phút, **không mở được bất kỳ van nào** (kể cả bật tay, lịch hay cứu hạn `≤ 25%`). ESP32 tự đếm ngược offline kể cả khi mất Wi-Fi/EMQX.
+   - Muốn mở sớm → bấm lại nút đang đếm ngược → trượt **Slide-to-Confirm** để hủy khóa.
+   - Khi hết giờ hoặc hủy sớm: hệ thống **kiểm tra lại điều kiện độ ẩm / mưa / trưa nắng** rồi mới tiếp tục các lệnh chờ/đang tưới dở (vùng đã đủ ẩm tự hủy về `IDLE`, vùng đang `FAULT_LOCKED` vẫn giữ nguyên khóa).
+2. **Chỉnh ngưỡng ẩm đồng nhất (chênh tối thiểu `≥ 10%`):**
+   - Trong **Cài đặt van**, chọn giống cây/nhóm ẩm sẽ **tự động đồng bộ** xuống 2 thanh trượt và thời lượng mở nhanh. Nếu bạn kéo tay, nhãn chuyển sang *Ngưỡng tùy chỉnh* (có nút *Đặt lại theo cây*).
+   - Cả Web và ESP32 đều **chặn cứng không cho cài khoảng chênh `< 10%`** (có thông báo nhắc ngay trên Web) để lọc nhiễu cảm biến `±2–4%` và tránh báo lỗi giả.
+3. **Hiệu chuẩn cảm biến độ ẩm đất 2 điểm (theo từng van có cảm biến):**
+   - **Bước 1:** Giữ đầu dò khô ngoài không khí → bấm **`Đo không khí (0%)`**.
+   - **Bước 2:** Nhúng đầu dò vào cốc nước **chỉ đến vạch trắng** (giữ khô phần linh kiện/mạch phía trên) → bấm **`Đo cốc nước (100%)`**.
+   - **Bỏ qua:** Nếu không hiệu chuẩn, bấm **`Bỏ qua / Mặc định`** — hệ thống tự chạy mốc chuẩn **`3200` (khô) / `1200` (ướt)**.
+   - Ràng buộc hợp lệ: giá trị nằm trong `100..4000` và `Khô ≥ Ướt + 300`; mốc hiệu chuẩn được lưu bền vào NVS trên ESP32 (`zX_dry` / `zX_wet`).
+
+---
+
+## 5. Bảy Kịch Bản Thực Tế Theo Khung Giờ Trong Ngày
 
 Giả sử một vùng tưới cài **Tự động thông minh**, ngưỡng **`40% – 72%`**, lịch hẹn **`06:00` sáng (10 phút)**, ngưỡng khẩn cấp **`25%`**, ngưỡng mưa **`70%`**:
 
@@ -77,19 +96,21 @@ Giả sử một vùng tưới cài **Tự động thông minh**, ngưỡng **`4
 | **4** | **12:00 trưa — Nắng gắt `36°C`, đất giảm nhẹ `38%`** | **Hoãn lịch thường** vào khung `11:00–14:59` (`> 33°C`). *(Nếu tụt sâu `<= 25%`, hệ thống vẫn **tưới khẩn cấp** ngay.)* | Chống cháy lá cho lịch thường; ưu tiên cứu rễ khi khẩn cấp. |
 | **5** | **15:00 chiều — Nắng nóng kéo dài làm đất tụt sâu xuống `22%`** | Tự kích hoạt **Tưới chêm khẩn cấp** ngoài lịch (cộng `+25%` vì `> 34°C`). | Cứu cây kịp thời khi khô bất thường ngoài giờ hẹn. |
 | **6** | **22:00 đêm — Đất giảm nhẹ xuống `38%` (`> 25%`)** | **Van giữ đóng hoàn toàn**, chờ lịch `06:00` sáng hôm sau. | Tránh tưới đêm gây đọng ẩm kéo dài dễ nấm rễ. |
-| **7** | **Mất Wi-Fi / Internet, hoặc Van kẹt / Hết nước** | - **Mất Wi-Fi:** Lịch, đọc ẩm, hàng đợi, failsafe vẫn chạy độc lập trên ESP32.<br>- **Không tăng ẩm sau `12p`:** Cảnh báo vàng lần 1, chờ `30p` thử lại. Lỗi lần 2 $\rightarrow$ `FAULT_LOCKED`, ngắt hết van chờ người dùng kiểm tra & Reset. | Đảm bảo **Offline-first** và bảo vệ hệ thống ống/van/bơm. |
+| **7** | **Mất Wi-Fi / Internet, hoặc Van kẹt / Hết nước** | - **Mất Wi-Fi:** Lịch, đọc ẩm, hàng đợi, dừng khẩn cấp `15p`, failsafe vẫn chạy độc lập trên ESP32.<br>- **Không tăng ẩm sau `12p`:** Cảnh báo vàng lần 1, chờ `30p` thử lại. Lỗi lần 2 $\rightarrow$ `FAULT_LOCKED`, ngắt hết van chờ người dùng kiểm tra & Reset. | Đảm bảo **Offline-first** và bảo vệ hệ thống ống/van/bơm. |
 
 ---
 
-## 5. Hướng dẫn Kiểm thử nhanh trên Tab Chế độ Giả lập
+## 6. Hướng dẫn Kiểm thử nhanh trên Tab Chế độ Giả lập
 
-Vào tab **Chế độ Giả lập** (công tắc **ON**) để kiểm thử toàn bộ 4 nhóm kịch bản v2 ngay trên trình duyệt:
+Vào tab **Chế độ Giả lập** (công tắc **ON**) để kiểm thử toàn bộ kịch bản v2 ngay trên trình duyệt:
 
 1. **Test tưới bình thường & kiểm tra ngấm `12p`:** Bấm **`Đất khô 22% (Tưới thường)`** $\rightarrow$ bấm **`Tua nhanh +15 phút`** để xem van đóng, chuyển `Chờ nước ngấm` rồi về `Sẵn sàng` khi $\Delta Moisture \ge 4\%$.
 2. **Test tưới mồi `1/3` & 3 kết cục chờ mưa:** Bấm **`Mưa 80% + Khô (Mồi 1/3)`** $\rightarrow$ bấm **`Tua nhanh +15 phút`** để vào `Chờ mưa (Rain Headroom)`:
    - Thử **`% Mưa tụt 20% (Xả 2/3)`** để xả nốt `2/3`.
    - Hoặc thử **`Mưa thật (Ẩm tự tăng)`** để hủy `2/3`.
    - Hoặc bấm **`Tua nhanh +15 phút`** liên tiếp hết `60p` để thấy hệ thống dừng ở `1/3`.
-3. **Test phát hiện lỗi 2 nấc (tắc van / hết nước):** Bấm **`Lỗi tắc van / Hết nước`** $\rightarrow$ bấm **`Tua nhanh +15 phút`** (qua `12p` ngấm) thấy cảnh báo vàng **Lỗi 1 — Chờ thử lại (`30p`)** $\rightarrow$ tua nhanh thêm 2–3 lần để tự thử lại lần 2 rồi chuyển sang **`FAULT_LOCKED`** (hiện banner đỏ toàn trang) $\rightarrow$ bấm **`Xác nhận & Reset lỗi`**.
-4. **Test lỗi đứt dây cảm biến (Tầng 1):** Bấm **`Lỗi đứt dây ADC (= 0)`** $\rightarrow$ van khóa cứng ngay lập tức với mã `ADC_LOW`.
-5. **Test biểu đồ thời gian tưới 7 ngày:** Mở hoặc giả lập van chạy, sau đó kiểm tra tab **Biểu đồ & Nhật ký** hiển thị **Tổng thời gian tưới 7 ngày qua (Phút)**.
+3. **Test Dừng tất cả `15p`:** Bấm **`Dừng tất cả`** → trượt xác nhận → thấy nút đỏ đếm ngược chữ trắng và mọi công tắc van bị khóa → bấm **`Tua nhanh +15 phút`** hoặc trượt hủy sớm để xem lệnh chờ được kiểm tra lại điều kiện rồi chạy tiếp.
+4. **Test khóa chênh `< 10%` & Hiệu chuẩn cảm biến 2 điểm:** Mở **Cài đặt van** → kéo 2 thanh trượt sát nhau thấy bị chặn ở mức chênh `10%` kèm thông báo → bấm **`Đo không khí (0%)`** / **`Đo cốc nước (100%)`** xem nhãn *Đã hiệu chuẩn* → bấm **`Bỏ qua / Mặc định`** để quay về `3200 / 1200`.
+5. **Test phát hiện lỗi 2 nấc (tắc van / hết nước):** Bấm **`Lỗi tắc van / Hết nước`** $\rightarrow$ bấm **`Tua nhanh +15 phút`** (qua `12p` ngấm) thấy cảnh báo vàng **Lỗi 1 — Chờ thử lại (`30p`)** $\rightarrow$ tua nhanh thêm 2–3 lần để tự thử lại lần 2 rồi chuyển sang **`FAULT_LOCKED`** (hiện banner đỏ toàn trang) $\rightarrow$ bấm **`Xác nhận & Reset lỗi`**.
+6. **Test lỗi đứt dây cảm biến (Tầng 1):** Bấm **`Lỗi đứt dây ADC (= 0)`** $\rightarrow$ van khóa cứng ngay lập tức với mã `ADC_LOW`.
+7. **Test biểu đồ thời gian tưới 7 ngày:** Mở hoặc giả lập van chạy, sau đó kiểm tra tab **Biểu đồ & Nhật ký** hiển thị **Tổng thời gian tưới 7 ngày qua (Phút)**.

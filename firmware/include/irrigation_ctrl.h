@@ -71,7 +71,6 @@ typedef struct
     uint8_t  emergency_dry_pct;
     bool     sequential_queue;
     bool     midday_guard;
-    bool     night_guard;
 } irrigation_sys_config_t;
 
 /** @brief Cached weather forecast snapshot (updated online, preserved offline). */
@@ -94,6 +93,10 @@ typedef struct
     uint8_t       min_moisture_pct;
     uint8_t       max_moisture_pct;
     uint16_t      auto_duration_min;
+    bool          smart_mode;
+    bool          has_sensor;
+    uint16_t      soil_dry_raw;
+    uint16_t      soil_wet_raw;
 
     /* v2 State Machine & Fault Monitoring fields */
     zone_phase_t  phase;
@@ -122,6 +125,9 @@ typedef struct
     uint8_t                 active_queue_zone;
     uint8_t                 current_hour;
     bool                    time_synced;
+    bool                    emergency_stop_active;
+    uint32_t                emergency_stop_start_ms;
+    uint32_t                emergency_stop_duration_ms;
 } irrigation_ctrl_t;
 
 /**
@@ -139,7 +145,20 @@ irrigation_status_t irrigation_ctrl_init(irrigation_ctrl_t * const ctrl);
 uint8_t irrigation_soil_raw_to_pct(uint16_t raw_adc);
 
 /**
- * @brief  Compute integer average soil moisture from a fixed sample array.
+ * @brief  Convert raw 12-bit ADC reading using explicit dry/wet calibration points.
+ *         Falls back to SOIL_DRY_RAW / SOIL_WET_RAW if dry_raw <= wet_raw.
+ * @param  raw_adc Raw ADC reading (0..4095).
+ * @param  dry_raw Raw ADC value for 0% (dry air).
+ * @param  wet_raw Raw ADC value for 100% (immersed in water up to white line).
+ * @return Clamped soil moisture percentage (0..100).
+ */
+uint8_t irrigation_soil_raw_to_pct_cal(uint16_t raw_adc,
+                                       uint16_t dry_raw,
+                                       uint16_t wet_raw);
+
+/**
+ * @brief  Compute integer average soil moisture from a fixed sample array
+ *         using default calibration points (SOIL_DRY_RAW / SOIL_WET_RAW).
  * @param  samples Pointer to array of raw ADC readings.
  * @param  count   Number of samples in the array (must be > 0).
  * @param  out_pct Output pointer receiving percentage (0..100).
@@ -148,6 +167,61 @@ uint8_t irrigation_soil_raw_to_pct(uint16_t raw_adc);
 irrigation_status_t irrigation_soil_average_pct(const uint16_t * const samples,
                                                 uint8_t count,
                                                 uint8_t * const out_pct);
+
+/**
+ * @brief  Compute integer average soil moisture using a zone's calibration points.
+ * @param  ctrl    Pointer to controller instance.
+ * @param  zone_id Zero-based zone index (0 .. IRRIGATION_ZONE_COUNT - 1).
+ * @param  samples Pointer to array of raw ADC readings.
+ * @param  count   Number of samples in the array (must be > 0).
+ * @param  out_pct Output pointer receiving percentage (0..100).
+ * @return IRRIGATION_OK on success, or error code if arguments are invalid.
+ */
+irrigation_status_t irrigation_soil_average_pct_zone(const irrigation_ctrl_t * const ctrl,
+                                                     uint8_t zone_id,
+                                                     const uint16_t * const samples,
+                                                     uint8_t count,
+                                                     uint8_t * const out_pct);
+
+/**
+ * @brief  Set per-zone 2-point soil moisture sensor calibration bounds.
+ *         Requires both values inside [SOIL_ADC_FAULT_LOW .. SOIL_ADC_FAULT_HIGH]
+ *         and dry_raw >= wet_raw + SOIL_CAL_MIN_SPAN_RAW.
+ * @param  ctrl    Pointer to controller instance.
+ * @param  zone_id Zero-based zone index (0 .. IRRIGATION_ZONE_COUNT - 1).
+ * @param  dry_raw Raw ADC reading in dry air (0% moisture).
+ * @param  wet_raw Raw ADC reading in water (100% moisture).
+ * @return IRRIGATION_OK on success, or error code on invalid parameters.
+ */
+irrigation_status_t irrigation_set_zone_soil_calibration(irrigation_ctrl_t * const ctrl,
+                                                         uint8_t zone_id,
+                                                         uint16_t dry_raw,
+                                                         uint16_t wet_raw);
+
+/**
+ * @brief  Reset a zone's soil sensor calibration to defaults (3200 / 1200).
+ * @param  ctrl    Pointer to controller instance.
+ * @param  zone_id Zero-based zone index (0 .. IRRIGATION_ZONE_COUNT - 1).
+ * @return IRRIGATION_OK on success, or error code on invalid parameters.
+ */
+irrigation_status_t irrigation_reset_zone_soil_calibration(irrigation_ctrl_t * const ctrl,
+                                                           uint8_t zone_id);
+
+/**
+ * @brief  Configure per-zone operating mode and sensor presence.
+ *         When has_sensor is false, smart_mode is forced to false and sensor
+ *         tracking flags (rain_detected, closed_baseline_valid, adc_fault_streak)
+ *         are cleared safely.
+ * @param  ctrl       Pointer to controller instance.
+ * @param  zone_id    Zero-based zone index (0 .. IRRIGATION_ZONE_COUNT - 1).
+ * @param  smart_mode True for Smart Auto, false for Scheduled/Fixed mode.
+ * @param  has_sensor True if a capacitive soil moisture sensor is attached.
+ * @return IRRIGATION_OK on success, or error code on invalid parameters.
+ */
+irrigation_status_t irrigation_set_zone_mode(irrigation_ctrl_t * const ctrl,
+                                             uint8_t zone_id,
+                                             bool smart_mode,
+                                             bool has_sensor);
 
 /**
  * @brief  Open or close a specific solenoid valve with optional auto-shutoff.
@@ -201,21 +275,6 @@ irrigation_status_t irrigation_set_zone_thresholds(irrigation_ctrl_t * const ctr
                                                    uint8_t min_pct,
                                                    uint8_t max_pct,
                                                    uint16_t auto_duration_min);
-
-/**
- * @brief  Evaluate legacy v1 hysteresis-based auto irrigation for a single zone.
- * @param  ctrl              Pointer to controller instance.
- * @param  zone_id           Zero-based zone index (0 .. IRRIGATION_ZONE_COUNT - 1).
- * @param  current_soil_pct  Latest measured soil moisture percentage (0..100).
- * @param  now_ms            Current monotonic timestamp in milliseconds.
- * @param  state_changed_out Optional output flag set to true if valve toggled.
- * @return IRRIGATION_OK on success, or error code on invalid parameters.
- */
-irrigation_status_t irrigation_evaluate_auto_zone(irrigation_ctrl_t * const ctrl,
-                                                  uint8_t zone_id,
-                                                  uint8_t current_soil_pct,
-                                                  uint32_t now_ms,
-                                                  bool * const state_changed_out);
 
 /**
  * @brief  Apply validated v2 system safety and priming configuration.
@@ -318,6 +377,51 @@ irrigation_status_t irrigation_set_time_hour(irrigation_ctrl_t * const ctrl,
  * @return True if watering should be deferred to protect foliage.
  */
 bool irrigation_is_midday_blocked(const irrigation_ctrl_t * const ctrl);
+
+/**
+ * @brief  Activate highest-priority Emergency Stop lockout across all zones.
+ *         Closes all open valves immediately, pauses active watering timers in
+ *         PHASE_QUEUED for conditional resume, preserves queued & fault-locked
+ *         zones, and runs an offline-safe monotonic countdown.
+ * @param  ctrl                   Pointer to controller instance.
+ * @param  pause_sec              Lockout duration in seconds (0 = default 15 min).
+ * @param  now_ms                 Current monotonic timestamp in milliseconds.
+ * @param  valve_changed_mask_out Optional bitmask of zones closed immediately.
+ * @return IRRIGATION_OK on success, or IRRIGATION_ERR_NULL_PTR.
+ */
+irrigation_status_t irrigation_emergency_stop_all(irrigation_ctrl_t * const ctrl,
+                                                  uint32_t pause_sec,
+                                                  uint32_t now_ms,
+                                                  uint8_t * const valve_changed_mask_out);
+
+/**
+ * @brief  Clear Emergency Stop lockout early so queued/paused zones can be
+ *         re-evaluated and resumed on the next controller step.
+ * @param  ctrl Pointer to controller instance.
+ * @return IRRIGATION_OK on success, or IRRIGATION_ERR_NULL_PTR.
+ */
+irrigation_status_t irrigation_clear_emergency_stop(irrigation_ctrl_t * const ctrl);
+
+/**
+ * @brief  Advance offline Emergency Stop countdown and auto-expire safely
+ *         across uint32_t millisecond wraparound.
+ * @param  ctrl        Pointer to controller instance.
+ * @param  now_ms      Current monotonic timestamp in milliseconds.
+ * @param  expired_out Optional flag set true when lockout expires on this call.
+ * @return IRRIGATION_OK on success, or IRRIGATION_ERR_NULL_PTR.
+ */
+irrigation_status_t irrigation_update_emergency_stop(irrigation_ctrl_t * const ctrl,
+                                                     uint32_t now_ms,
+                                                     bool * const expired_out);
+
+/**
+ * @brief  Get remaining Emergency Stop lockout time in seconds (ceiling).
+ * @param  ctrl   Pointer to controller instance.
+ * @param  now_ms Current monotonic timestamp in milliseconds.
+ * @return Remaining seconds while active, or 0 when inactive/expired.
+ */
+uint32_t irrigation_get_emergency_remaining_sec(const irrigation_ctrl_t * const ctrl,
+                                                uint32_t now_ms);
 
 #ifdef __cplusplus
 }

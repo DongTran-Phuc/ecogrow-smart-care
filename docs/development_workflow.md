@@ -14,7 +14,7 @@ Tài liệu này quy định tiêu chuẩn quản lý mã nguồn (**SCM**), chu
   ```
 - **Quy tắc tiết kiệm lượt deploy Netlify:**
   - Nếu chỉ chỉnh sửa `firmware/`, `docs/` hoặc `README.md`, thêm **`[skip ci]`** vào cuối commit message để Netlify bỏ qua build hoàn toàn.
-  - Khi gộp nhiều thay đổi trên `dashboard/`, nên kiểm thử kỹ trên máy cục bộ (`python -m http.server 8765 --bind 0.0.0.0 --directory dashboard`) rồi mới commit & push **1 lần duy nhất**, kèm tăng phiên bản `CACHE_NAME` trong [dashboard/sw.js](../dashboard/sw.js) (hiện tại là `ecogrow-v21`).
+  - Khi gộp nhiều thay đổi trên `dashboard/`, nên kiểm thử kỹ trên máy cục bộ (`python -m http.server 8765 --bind 0.0.0.0 --directory dashboard`) rồi mới commit & push **1 lần duy nhất**, kèm tăng phiên bản `CACHE_NAME` trong [dashboard/sw.js](../dashboard/sw.js) (hiện tại là `ecogrow-v25`).
 - **Quy ước commit (Conventional Commits):** `feat(...)`, `fix(...)`, `refactor(...)`, `docs(...)`, `test(...)`, `chore(...)`.
 - **Tệp không đưa lên Git (`.gitignore`):** `.netlify/`, `.env`, file biên dịch `*.exe`, thư mục tạm `firmware/build/`, và tài liệu bàn giao cá nhân `PROJECT_HANDOFF.md` (tuyệt đối không commit mật khẩu Wi-Fi hay EMQX lên repository).
 
@@ -33,9 +33,10 @@ Toàn bộ mã nguồn C trong `firmware/include/` và `firmware/src/` bắt bu�
    - Mọi hàm không có tham số khai báo tường minh `(void)`.
 3. **An toàn bộ nhớ & Luồng điều khiển:**
    - Mọi nhánh `if`, `else`, `for`, `while` bắt buộc có dấu ngoặc nhọn `{ }`.
-   - Kiểm tra con trỏ `NULL` và biên chỉ số (`zone_id < IRRIGATION_ZONE_COUNT`) ngay đầu hàm; mỗi hàm chỉ thoát qua **1 điểm `return`** duy nhất.
+   - Kiểm tra con trỏ `NULL` và biên chỉ số (`zone_id < IRRIGATION_ZONE_COUNT`) ngay đầu hàm; mỗi hàm chỉ thoát qua **1 điểm `return`** duy nhất (kể cả `irrigation_step()`).
    - **Không cấp phát bộ nhớ động** (`malloc`, `calloc`, `Arduino String`) trong vòng lặp chính; dùng mảng ký tự cố định (`snprintf`, `memcpy`, `strncmp`).
    - Phép so sánh thời gian bắt buộc chống tràn `millis()` 32-bit: `(uint32_t)(now_ms - start_ms) >= duration_ms`.
+   - Đã loại bỏ hoàn toàn API cũ v1 (`irrigation_evaluate_auto_zone`) và trường/macro `night_guard` không dùng tới để lõi chỉ duy trì duy nhất State Machine v2 sạch, đồng nhất với Web.
 
 ---
 
@@ -56,6 +57,8 @@ gcc -std=c99 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow -Wstrict-pro
 
 Kết quả bắt buộc: `ALL MISRA-C v2 IRRIGATION TESTS PASSED (6 zones).`
 
+*(Phạm vi kiểm thử hiện bao gồm: khởi tạo/NULL guards, quy đổi & trung bình ADC mặc định và hiệu chuẩn 2 điểm từng van, chống tràn `millis()`, khóa chênh ngưỡng ẩm `≥ 10%`, kiểm tra biên tham số `system/config`, hàng đợi tuần tự, tưới mồi `1/3` 3 kết cục, lỗi 2 tầng + phát hiện mưa phần mềm, khóa trưa nắng + cứu hạn `≤ 25%`, dừng khẩn cấp `15p` offline + chạy tiếp có điều kiện, và chế độ `smartMode` / van không cảm biến.)*
+
 ### Lớp 2 — Biên dịch & Nạp lên ESP32 thật (`Arduino CLI` + Serial Verification)
 - **Môi trường chuẩn đã xác thực:** `Arduino CLI 1.6.0`, lõi `esp32:esp32` v3.3.8, 2 thư viện `PubSubClient@2.8.0` và `ArduinoJson@7.4.3`.
 - **Kiểm tra chip & cổng COM trước khi nạp:** `python firmware/test/check_esp32_connection.py --port COM3` (chip đã xác thực: `ESP32-D0WD-V3 rev v3.1`, Flash `4MB`, cầu USB-UART `CP210x`).
@@ -64,4 +67,4 @@ Kết quả bắt buộc: `ALL MISRA-C v2 IRRIGATION TESTS PASSED (6 zones).`
   arduino-cli compile --fqbn esp32:esp32:esp32 firmware/build/esp32_firmware_sample
   arduino-cli upload -p COM3 --fqbn esp32:esp32:esp32:UploadSpeed=115200 firmware/build/esp32_firmware_sample
   ```
-- **Kiểm thử phần cứng độc lập (tùy chọn khi đấu mạch mới):** Dùng sketch [esp32_hardware_test.ino](../firmware/esp32_hardware_test/esp32_hardware_test.ino) qua Serial `115200 baud` để test từng Relay (`R1 ON`, `SWEEP`, `STOP`), đọc raw ADC (`ADC`, `STREAM ON`) và kiểm tra khoảng hiệu chuẩn `SOIL_DRY_RAW` / `SOIL_WET_RAW`.
+- **Kiểm thử phần cứng độc lập (tùy chọn khi đấu mạch mới):** Dùng sketch [esp32_hardware_test.ino](../firmware/esp32_hardware_test/esp32_hardware_test.ino) (đã hỗ trợ đủ **6 kênh Relay** & **6 kênh ADC1**, không còn lỗi mảng 3 phần tử) qua Serial `115200 baud` để test từng Relay (`R1..R6 ON/OFF`, `SWEEP`, `STOP`), đọc raw ADC (`ADC`, `STREAM ON`) và kiểm tra khoảng hiệu chuẩn `SOIL_DRY_RAW` / `SOIL_WET_RAW`.

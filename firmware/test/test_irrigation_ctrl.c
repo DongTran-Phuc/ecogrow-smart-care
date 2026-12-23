@@ -84,11 +84,9 @@ static void test_valve_control_and_timer_wraparound(void)
     assert(ctrl.zones[1].duration_ms == ((uint32_t)MAX_WATERING_DURATION_MIN * MS_PER_MINUTE));
 }
 
-static void test_auto_moisture_hysteresis_and_thresholds(void)
+static void test_auto_moisture_thresholds(void)
 {
     irrigation_ctrl_t ctrl;
-    bool open = false;
-    bool changed = false;
 
     assert(irrigation_ctrl_init(&ctrl) == IRRIGATION_OK);
 
@@ -97,28 +95,22 @@ static void test_auto_moisture_hysteresis_and_thresholds(void)
         assert(ctrl.zones[i].min_moisture_pct == (uint8_t)DEFAULT_MIN_MOISTURE_PCT);
         assert(ctrl.zones[i].max_moisture_pct == (uint8_t)DEFAULT_MAX_MOISTURE_PCT);
         assert(ctrl.zones[i].auto_duration_min == (uint16_t)DEFAULT_WATERING_MIN);
+        assert(ctrl.zones[i].smart_mode == true);
+        assert(ctrl.zones[i].has_sensor == true);
+        assert(ctrl.zones[i].soil_dry_raw == (uint16_t)SOIL_DRY_RAW);
+        assert(ctrl.zones[i].soil_wet_raw == (uint16_t)SOIL_WET_RAW);
     }
 
     assert(irrigation_set_zone_thresholds(NULL, 0U, 30U, 60U, 5U) == IRRIGATION_ERR_NULL_PTR);
     assert(irrigation_set_zone_thresholds(&ctrl, IRRIGATION_ZONE_COUNT, 30U, 60U, 5U) == IRRIGATION_ERR_INVALID_ZONE);
     assert(irrigation_set_zone_thresholds(&ctrl, 0U, 60U, 60U, 5U) == IRRIGATION_ERR_INVALID_ARG);
-    assert(irrigation_set_zone_thresholds(&ctrl, 0U, 56U, 60U, 5U) == IRRIGATION_ERR_INVALID_ARG);
+    assert(irrigation_set_zone_thresholds(&ctrl, 0U, 51U, 60U, 5U) == IRRIGATION_ERR_INVALID_ARG);
     assert(irrigation_set_zone_thresholds(&ctrl, 0U, 50U, 105U, 5U) == IRRIGATION_ERR_INVALID_ARG);
     assert(irrigation_set_zone_thresholds(&ctrl, 0U, 30U, 60U, 0U) == IRRIGATION_ERR_INVALID_ARG);
 
+    assert(irrigation_set_zone_thresholds(&ctrl, 0U, 50U, 60U, 5U) == IRRIGATION_OK);
     assert(irrigation_set_zone_thresholds(&ctrl, 0U, 18U, 48U, 4U) == IRRIGATION_OK);
     assert(irrigation_set_zone_thresholds(&ctrl, 1U, 55U, 82U, 8U) == IRRIGATION_OK);
-
-    assert(irrigation_evaluate_auto_zone(&ctrl, 0U, 30U, 1000UL, &changed) == IRRIGATION_OK);
-    assert(changed == false);
-    assert(irrigation_evaluate_auto_zone(&ctrl, 0U, 15U, 2000UL, &changed) == IRRIGATION_OK);
-    assert(changed == true);
-    assert(irrigation_evaluate_auto_zone(&ctrl, 0U, 35U, 3000UL, &changed) == IRRIGATION_OK);
-    assert(changed == false);
-    assert(irrigation_evaluate_auto_zone(&ctrl, 0U, 48U, 4000UL, &changed) == IRRIGATION_OK);
-    assert(changed == true);
-    assert(irrigation_is_valve_open(&ctrl, 0U, &open) == IRRIGATION_OK);
-    assert(open == false);
 }
 
 static void test_v2_sequential_queue_and_normal_cycle(void)
@@ -354,16 +346,275 @@ static void test_v2_midday_heat_guard(void)
     assert(irrigation_is_midday_blocked(&ctrl) == false);
 }
 
+static void test_v2_emergency_stop_lockout_offline_and_conditional_resume(void)
+{
+    irrigation_ctrl_t ctrl;
+    uint8_t soils[IRRIGATION_ZONE_COUNT] = { 30U, 30U, 35U, 50U, 60U, 60U };
+    uint8_t changed = 0U;
+    uint8_t faults = 0U;
+    bool accepted = false;
+    bool expired = false;
+    uint32_t now = 0xFFFF0000UL;
+
+    /* Null guards for all 4 new APIs */
+    assert(irrigation_emergency_stop_all(NULL, 900UL, 0UL, &changed) == IRRIGATION_ERR_NULL_PTR);
+    assert(irrigation_clear_emergency_stop(NULL) == IRRIGATION_ERR_NULL_PTR);
+    assert(irrigation_update_emergency_stop(NULL, 0UL, &expired) == IRRIGATION_ERR_NULL_PTR);
+    assert(irrigation_get_emergency_remaining_sec(NULL, 0UL) == 0UL);
+
+    assert(irrigation_ctrl_init(&ctrl) == IRRIGATION_OK);
+    assert(irrigation_set_zone_thresholds(&ctrl, 0U, 40U, 70U, 10U) == IRRIGATION_OK);
+    assert(irrigation_set_zone_thresholds(&ctrl, 1U, 40U, 70U, 6U) == IRRIGATION_OK);
+    assert(irrigation_set_zone_thresholds(&ctrl, 2U, 40U, 70U, 6U) == IRRIGATION_OK);
+
+    /* Simulate Zone 3 already fault-locked before Emergency Stop */
+    ctrl.zones[3].phase = PHASE_FAULT_LOCKED;
+    ctrl.zones[3].fault_code = FAULT_SENSOR_ADC_LOW;
+    assert(irrigation_reset_fault(&ctrl, 3U, false) == IRRIGATION_OK);
+
+    /* Request Zones 0, 1, 2 into queue -> Zone 0 opens for 10m (600s) */
+    assert(irrigation_step(&ctrl, soils, now, &changed, &faults) == IRRIGATION_OK);
+    assert(irrigation_request_zone_cycle(&ctrl, 0U, now, &accepted) == IRRIGATION_OK);
+    assert(accepted == true);
+    assert(irrigation_request_zone_cycle(&ctrl, 1U, now, &accepted) == IRRIGATION_OK);
+    assert(accepted == true);
+    assert(irrigation_request_zone_cycle(&ctrl, 2U, now, &accepted) == IRRIGATION_OK);
+    assert(accepted == true);
+
+    now += 1000UL;
+    assert(irrigation_step(&ctrl, soils, now, &changed, &faults) == IRRIGATION_OK);
+    assert(ctrl.zones[0].state == VALVE_OPEN);
+    assert(ctrl.zones[0].phase == PHASE_WATER_FULL);
+    assert(ctrl.zones[1].phase == PHASE_QUEUED);
+    assert(ctrl.zones[2].phase == PHASE_QUEUED);
+
+    /* Mark Zone 3 fault-locked right before stop (must stay locked!) */
+    ctrl.zones[3].phase = PHASE_FAULT_LOCKED;
+    ctrl.zones[3].fault_code = FAULT_SENSOR_ADC_LOW;
+
+    /* Advance 5 min (300s) -> 300s remaining on Zone 0, then trigger 15m Emergency Stop */
+    now += 300UL * MS_PER_SECOND;
+    changed = 0U;
+    assert(irrigation_emergency_stop_all(&ctrl, 900UL, now, &changed) == IRRIGATION_OK);
+    assert((changed & 1U) != 0U);
+    assert(ctrl.emergency_stop_active == true);
+    assert(ctrl.zones[0].state == VALVE_CLOSED);
+    assert(ctrl.zones[0].phase == PHASE_QUEUED);
+    assert(ctrl.zones[0].pending_remain == true);
+    assert(ctrl.zones[0].remaining_sec == 300UL);
+    assert(ctrl.zones[1].phase == PHASE_QUEUED);
+    assert(ctrl.zones[2].phase == PHASE_QUEUED);
+    assert(ctrl.zones[3].phase == PHASE_FAULT_LOCKED);
+    assert(irrigation_get_emergency_remaining_sec(&ctrl, now) == 900UL);
+
+    /* Clear Zone 3 lock to confirm Emergency Stop ALONE still blocks EVERYTHING */
+    ctrl.zones[3].phase = PHASE_IDLE;
+    ctrl.zones[3].fault_code = FAULT_NONE;
+
+    /* During lockout (even with 15% emergency dry soil & manual open): NO valve may open */
+    soils[0] = 15U;
+    soils[1] = 15U;
+    soils[2] = 75U; /* Moisture rises sufficiently while paused */
+    assert(irrigation_set_valve(&ctrl, 0U, VALVE_OPEN, 5U, now + 5000UL) == IRRIGATION_ERR_INVALID_ARG);
+    assert(irrigation_request_zone_cycle(&ctrl, 4U, now + 5000UL, &accepted) == IRRIGATION_OK);
+    assert(accepted == false);
+    assert(irrigation_step(&ctrl, soils, now + 60000UL, &changed, &faults) == IRRIGATION_OK);
+    for (uint8_t i = 0U; i < IRRIGATION_ZONE_COUNT; i++)
+    {
+        assert(ctrl.zones[i].state == VALVE_CLOSED);
+    }
+    assert(irrigation_get_emergency_remaining_sec(&ctrl, now + 60000UL) == 840UL);
+
+    /* Advance past 900s across uint32_t wraparound (offline auto-expiry) */
+    soils[0] = 45U; /* Still dry (< 70%) -> resumes remaining 300s */
+    soils[1] = 30U; /* Still dry -> waits in queue until Zone 0 finishes */
+    soils[2] = 75U; /* Already wet (>= 70%) -> skipped to IDLE! */
+    now += 900UL * MS_PER_SECOND;
+    assert(irrigation_step(&ctrl, soils, now, &changed, &faults) == IRRIGATION_OK);
+    assert(ctrl.emergency_stop_active == false);
+    assert(irrigation_get_emergency_remaining_sec(&ctrl, now) == 0UL);
+    assert(ctrl.zones[0].state == VALVE_OPEN);
+    assert(ctrl.zones[0].phase == PHASE_WATER_REMAIN);
+    assert(ctrl.zones[0].duration_ms == (300UL * MS_PER_SECOND));
+    assert(ctrl.zones[1].phase == PHASE_QUEUED);
+    assert(ctrl.zones[2].phase == PHASE_IDLE);
+
+    /* Early clear test: Zone 0 now becomes wet (72% >= 70%) while stopped -> skips Zone 0, runs Zone 1 */
+    now += 60UL * MS_PER_SECOND;
+    assert(irrigation_emergency_stop_all(&ctrl, 900UL, now, &changed) == IRRIGATION_OK);
+    assert(ctrl.zones[0].state == VALVE_CLOSED);
+    assert(ctrl.zones[0].remaining_sec == 240UL);
+    soils[0] = 72U;
+    assert(irrigation_clear_emergency_stop(&ctrl) == IRRIGATION_OK);
+    assert(ctrl.emergency_stop_active == false);
+    assert(irrigation_step(&ctrl, soils, now + 1000UL, &changed, &faults) == IRRIGATION_OK);
+    assert(ctrl.zones[0].state == VALVE_CLOSED);
+    assert(ctrl.zones[0].phase == PHASE_IDLE);
+    assert(ctrl.zones[1].state == VALVE_OPEN);
+    assert(ctrl.zones[1].phase == PHASE_WATER_FULL);
+}
+
+static void test_v2_sys_config_bounds(void)
+{
+    irrigation_ctrl_t ctrl;
+    irrigation_sys_config_t cfg;
+
+    assert(irrigation_ctrl_init(&ctrl) == IRRIGATION_OK);
+    cfg = ctrl.sys_cfg;
+    assert(irrigation_set_sys_config(&ctrl, &cfg) == IRRIGATION_OK);
+
+    cfg.infiltration_delay_sec = ((uint32_t)MIN_INFILTRATION_DELAY_MIN - 1U) * SEC_PER_MINUTE;
+    assert(irrigation_set_sys_config(&ctrl, &cfg) == IRRIGATION_ERR_INVALID_ARG);
+    cfg = ctrl.sys_cfg;
+    cfg.infiltration_delay_sec = ((uint32_t)MAX_INFILTRATION_DELAY_MIN + 1U) * SEC_PER_MINUTE;
+    assert(irrigation_set_sys_config(&ctrl, &cfg) == IRRIGATION_ERR_INVALID_ARG);
+
+    cfg = ctrl.sys_cfg;
+    cfg.wait_rain_sec = ((uint32_t)MIN_WAIT_RAIN_TIME_MIN - 1U) * SEC_PER_MINUTE;
+    assert(irrigation_set_sys_config(&ctrl, &cfg) == IRRIGATION_ERR_INVALID_ARG);
+    cfg = ctrl.sys_cfg;
+    cfg.wait_rain_sec = ((uint32_t)MAX_WAIT_RAIN_TIME_MIN + 1U) * SEC_PER_MINUTE;
+    assert(irrigation_set_sys_config(&ctrl, &cfg) == IRRIGATION_ERR_INVALID_ARG);
+
+    cfg = ctrl.sys_cfg;
+    cfg.fault_retry_sec = ((uint32_t)MIN_FAULT_RETRY_DELAY_MIN - 1U) * SEC_PER_MINUTE;
+    assert(irrigation_set_sys_config(&ctrl, &cfg) == IRRIGATION_ERR_INVALID_ARG);
+    cfg = ctrl.sys_cfg;
+    cfg.fault_retry_sec = ((uint32_t)MAX_FAULT_RETRY_DELAY_MIN + 1U) * SEC_PER_MINUTE;
+    assert(irrigation_set_sys_config(&ctrl, &cfg) == IRRIGATION_ERR_INVALID_ARG);
+
+    cfg = ctrl.sys_cfg;
+    cfg.max_valve_on_sec = ((uint32_t)MIN_MAX_VALVE_ON_MIN - 1U) * SEC_PER_MINUTE;
+    assert(irrigation_set_sys_config(&ctrl, &cfg) == IRRIGATION_ERR_INVALID_ARG);
+    cfg = ctrl.sys_cfg;
+    cfg.max_valve_on_sec = ((uint32_t)MAX_MAX_VALVE_ON_MIN + 1U) * SEC_PER_MINUTE;
+    assert(irrigation_set_sys_config(&ctrl, &cfg) == IRRIGATION_ERR_INVALID_ARG);
+
+    cfg = ctrl.sys_cfg;
+    cfg.emergency_dry_pct = 5U;
+    assert(irrigation_set_sys_config(&ctrl, &cfg) == IRRIGATION_ERR_INVALID_ARG);
+    cfg.emergency_dry_pct = 45U;
+    assert(irrigation_set_sys_config(&ctrl, &cfg) == IRRIGATION_ERR_INVALID_ARG);
+    cfg.emergency_dry_pct = 0U;
+    assert(irrigation_set_sys_config(&ctrl, &cfg) == IRRIGATION_OK);
+    cfg.emergency_dry_pct = 25U;
+    assert(irrigation_set_sys_config(&ctrl, &cfg) == IRRIGATION_OK);
+}
+
+static void test_v2_soil_calibration(void)
+{
+    irrigation_ctrl_t ctrl;
+    uint16_t samples[SOIL_SAMPLE_COUNT] = { 2000U, 2000U, 2000U, 2000U, 2000U };
+    uint8_t pct = 0U;
+
+    assert(irrigation_ctrl_init(&ctrl) == IRRIGATION_OK);
+    assert(irrigation_set_zone_soil_calibration(NULL, 0U, 2900U, 1100U) == IRRIGATION_ERR_NULL_PTR);
+    assert(irrigation_set_zone_soil_calibration(&ctrl, IRRIGATION_ZONE_COUNT, 2900U, 1100U) == IRRIGATION_ERR_INVALID_ZONE);
+    assert(irrigation_reset_zone_soil_calibration(NULL, 0U) == IRRIGATION_ERR_NULL_PTR);
+    assert(irrigation_reset_zone_soil_calibration(&ctrl, IRRIGATION_ZONE_COUNT) == IRRIGATION_ERR_INVALID_ZONE);
+    assert(irrigation_soil_average_pct_zone(NULL, 0U, samples, SOIL_SAMPLE_COUNT, &pct) == IRRIGATION_ERR_NULL_PTR);
+    assert(irrigation_soil_average_pct_zone(&ctrl, IRRIGATION_ZONE_COUNT, samples, SOIL_SAMPLE_COUNT, &pct) == IRRIGATION_ERR_INVALID_ZONE);
+    assert(irrigation_soil_average_pct_zone(&ctrl, 0U, samples, 0U, &pct) == IRRIGATION_ERR_INVALID_ARG);
+
+    /* Reject inverted, narrow span (< 300), and out-of-range raw values */
+    assert(irrigation_set_zone_soil_calibration(&ctrl, 0U, 1200U, 3000U) == IRRIGATION_ERR_INVALID_ARG);
+    assert(irrigation_set_zone_soil_calibration(&ctrl, 0U, 1500U, 1300U) == IRRIGATION_ERR_INVALID_ARG);
+    assert(irrigation_set_zone_soil_calibration(&ctrl, 0U, 50U, 1200U) == IRRIGATION_ERR_INVALID_ARG);
+    assert(irrigation_set_zone_soil_calibration(&ctrl, 0U, 4050U, 1200U) == IRRIGATION_ERR_INVALID_ARG);
+
+    /* Fallback guard on raw_to_pct_cal when dry <= wet */
+    assert(irrigation_soil_raw_to_pct_cal(2200U, 1200U, 3200U) == 50U);
+
+    /* Valid per-zone calibration: 2900 (0%) .. 1100 (100%) -> 2000 == 50% */
+    assert(irrigation_set_zone_soil_calibration(&ctrl, 0U, 2900U, 1100U) == IRRIGATION_OK);
+    assert(irrigation_soil_average_pct_zone(&ctrl, 0U, samples, SOIL_SAMPLE_COUNT, &pct) == IRRIGATION_OK);
+    assert(pct == 50U);
+
+    /* Zone 1 remains on default 3200..1200 -> 2000 == 60% */
+    assert(irrigation_soil_average_pct_zone(&ctrl, 1U, samples, SOIL_SAMPLE_COUNT, &pct) == IRRIGATION_OK);
+    assert(pct == 60U);
+
+    /* Reset Zone 0 restores defaults (3200 / 1200) */
+    assert(irrigation_reset_zone_soil_calibration(&ctrl, 0U) == IRRIGATION_OK);
+    assert(ctrl.zones[0].soil_dry_raw == (uint16_t)SOIL_DRY_RAW);
+    assert(ctrl.zones[0].soil_wet_raw == (uint16_t)SOIL_WET_RAW);
+    assert(irrigation_soil_average_pct_zone(&ctrl, 0U, samples, SOIL_SAMPLE_COUNT, &pct) == IRRIGATION_OK);
+    assert(pct == 60U);
+}
+
+static void test_v2_smart_mode_and_sensorless_zone(void)
+{
+    irrigation_ctrl_t ctrl;
+    uint8_t soils[IRRIGATION_ZONE_COUNT] = { 10U, 85U, 60U, 60U, 60U, 60U };
+    uint8_t changed = 0U;
+    uint8_t faults = 0U;
+    bool accepted = false;
+    uint32_t now = 1000UL;
+
+    assert(irrigation_ctrl_init(&ctrl) == IRRIGATION_OK);
+    assert(irrigation_set_zone_mode(NULL, 0U, true, true) == IRRIGATION_ERR_NULL_PTR);
+    assert(irrigation_set_zone_mode(&ctrl, IRRIGATION_ZONE_COUNT, true, true) == IRRIGATION_ERR_INVALID_ZONE);
+
+    /* Zone 0: sensorless -> forces smart_mode=false, clears rain flag */
+    ctrl.zones[0].rain_detected = true;
+    ctrl.zones[0].adc_fault_streak = 2U;
+    assert(irrigation_set_zone_mode(&ctrl, 0U, true, false) == IRRIGATION_OK);
+    assert(ctrl.zones[0].has_sensor == false);
+    assert(ctrl.zones[0].smart_mode == false);
+    assert(ctrl.zones[0].rain_detected == false);
+    assert(ctrl.zones[0].adc_fault_streak == 0U);
+    assert(irrigation_set_zone_thresholds(&ctrl, 0U, 40U, 70U, 5U) == IRRIGATION_OK);
+
+    /* Zone 1: has sensor, Scheduled mode (smart_mode=false), hot day + midday + high rain prob */
+    assert(irrigation_set_zone_mode(&ctrl, 1U, false, true) == IRRIGATION_OK);
+    assert(irrigation_set_zone_thresholds(&ctrl, 1U, 40U, 70U, 6U) == IRRIGATION_OK);
+    assert(irrigation_update_weather(&ctrl, true, 90U, 36, 50U, now) == IRRIGATION_OK);
+    assert(irrigation_set_time_hour(&ctrl, 12U, true) == IRRIGATION_OK);
+
+    /* Sensorless Zone 0 does NOT auto-trigger emergency dry rescue at 10% */
+    assert(irrigation_step(&ctrl, soils, now, &changed, &faults) == IRRIGATION_OK);
+    assert(ctrl.zones[0].state == VALVE_CLOSED);
+    assert(ctrl.zones[0].phase == PHASE_IDLE);
+
+    /* Sensorless Zone 0 runs exact fixed 5m schedule and skips infiltration check */
+    assert(irrigation_request_zone_cycle(&ctrl, 0U, now, &accepted) == IRRIGATION_OK);
+    assert(accepted == true);
+    now += 1000UL;
+    assert(irrigation_step(&ctrl, soils, now, &changed, &faults) == IRRIGATION_OK);
+    assert(ctrl.zones[0].state == VALVE_OPEN);
+    assert(ctrl.zones[0].phase == PHASE_WATER_FULL);
+    assert(ctrl.zones[0].duration_ms == (5UL * MS_PER_MINUTE));
+
+    now += 5UL * MS_PER_MINUTE;
+    assert(irrigation_step(&ctrl, soils, now, &changed, &faults) == IRRIGATION_OK);
+    assert(ctrl.zones[0].state == VALVE_CLOSED);
+    assert(ctrl.zones[0].phase == PHASE_IDLE);
+    assert(faults == 0U);
+
+    /* Scheduled Zone 1 (smart_mode=false, soil=85% >= max) ignores midday block, wet skip, hot boost, and priming */
+    assert(irrigation_request_zone_cycle(&ctrl, 1U, now, &accepted) == IRRIGATION_OK);
+    assert(accepted == true);
+    now += 1000UL;
+    assert(irrigation_step(&ctrl, soils, now, &changed, &faults) == IRRIGATION_OK);
+    assert(ctrl.zones[1].state == VALVE_OPEN);
+    assert(ctrl.zones[1].phase == PHASE_WATER_FULL);
+    assert(ctrl.zones[1].duration_ms == (6UL * MS_PER_MINUTE));
+}
+
 int main(void)
 {
     test_init_and_null_guards();
     test_soil_conversion_and_average();
     test_valve_control_and_timer_wraparound();
-    test_auto_moisture_hysteresis_and_thresholds();
+    test_auto_moisture_thresholds();
     test_v2_sequential_queue_and_normal_cycle();
     test_v2_priming_three_outcomes();
     test_v2_two_tier_fault_and_rain_detect();
     test_v2_midday_heat_guard();
+    test_v2_emergency_stop_lockout_offline_and_conditional_resume();
+    test_v2_sys_config_bounds();
+    test_v2_soil_calibration();
+    test_v2_smart_mode_and_sensorless_zone();
 
     (void)printf("ALL MISRA-C v2 IRRIGATION TESTS PASSED (%u zones).\n",
                  (unsigned int)IRRIGATION_ZONE_COUNT);

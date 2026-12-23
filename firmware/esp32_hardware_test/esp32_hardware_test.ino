@@ -39,7 +39,7 @@
 
 /* Fallback pin/calibration definitions if sketch is copied outside repo */
 #ifndef IRRIGATION_ZONE_COUNT
-#define IRRIGATION_ZONE_COUNT (3U)
+#define IRRIGATION_ZONE_COUNT (6U)
 #endif
 #ifndef GPIO_RELAY_VALVE_1
 #define GPIO_RELAY_VALVE_1    (26U)
@@ -50,6 +50,15 @@
 #ifndef GPIO_RELAY_VALVE_3
 #define GPIO_RELAY_VALVE_3    (14U)
 #endif
+#ifndef GPIO_RELAY_VALVE_4
+#define GPIO_RELAY_VALVE_4    (25U)
+#endif
+#ifndef GPIO_RELAY_VALVE_5
+#define GPIO_RELAY_VALVE_5    (13U)
+#endif
+#ifndef GPIO_RELAY_VALVE_6
+#define GPIO_RELAY_VALVE_6    (18U)
+#endif
 #ifndef GPIO_SOIL_SENSOR_1
 #define GPIO_SOIL_SENSOR_1    (34U)
 #endif
@@ -58,6 +67,15 @@
 #endif
 #ifndef GPIO_SOIL_SENSOR_3
 #define GPIO_SOIL_SENSOR_3    (32U)
+#endif
+#ifndef GPIO_SOIL_SENSOR_4
+#define GPIO_SOIL_SENSOR_4    (33U)
+#endif
+#ifndef GPIO_SOIL_SENSOR_5
+#define GPIO_SOIL_SENSOR_5    (36U)
+#endif
+#ifndef GPIO_SOIL_SENSOR_6
+#define GPIO_SOIL_SENSOR_6    (39U)
 #endif
 #ifndef RELAY_ACTIVE_LEVEL
 #define RELAY_ACTIVE_LEVEL    (0U)
@@ -97,21 +115,27 @@ static const uint8_t RELAY_PINS[IRRIGATION_ZONE_COUNT] =
 {
     GPIO_RELAY_VALVE_1,
     GPIO_RELAY_VALVE_2,
-    GPIO_RELAY_VALVE_3
+    GPIO_RELAY_VALVE_3,
+    GPIO_RELAY_VALVE_4,
+    GPIO_RELAY_VALVE_5,
+    GPIO_RELAY_VALVE_6
 };
 
 static const uint8_t SOIL_PINS[IRRIGATION_ZONE_COUNT] =
 {
     GPIO_SOIL_SENSOR_1,
     GPIO_SOIL_SENSOR_2,
-    GPIO_SOIL_SENSOR_3
+    GPIO_SOIL_SENSOR_3,
+    GPIO_SOIL_SENSOR_4,
+    GPIO_SOIL_SENSOR_5,
+    GPIO_SOIL_SENSOR_6
 };
 
 /* -------------------------------------------------------------------------- */
 /* Module Static State                                                        */
 /* -------------------------------------------------------------------------- */
 
-static bool s_relay_open[IRRIGATION_ZONE_COUNT] = { false, false, false };
+static bool s_relay_open[IRRIGATION_ZONE_COUNT] = { false, false, false, false, false, false };
 static bool s_stream_enabled = false;
 static uint32_t s_last_stream_ms = 0UL;
 static char s_cmd_buf[SERIAL_CMD_BUF_SIZE];
@@ -166,25 +190,24 @@ static void stop_all_relays(void)
 
 static void print_help(void)
 {
-    Serial.println("\n--- DANH SACH LENH TEST ESP32 (115200 baud) ---");
-    Serial.println("  HELP | ?      : Hien thi huong dan lenh");
-    Serial.println("  INFO          : Thong tin chip ESP32, Flash, MAC, Free Heap");
-    Serial.println("  ADC           : Doc 3 cam bien do am dat (GPIO 34, 35, 32)");
-    Serial.println("  STREAM ON/OFF : Bat/Tat tu dong in ADC moi 2 giay");
-    Serial.println("  R1 ON / R1 OFF: Bat/Tat Relay 1 (GPIO 26 - Bai co)");
-    Serial.println("  R2 ON / R2 OFF: Bat/Tat Relay 2 (GPIO 27 - Vuon rau)");
-    Serial.println("  R3 ON / R3 OFF: Bat/Tat Relay 3 (GPIO 14 - Cay canh)");
-    Serial.println("  SWEEP         : Test lan luot tung Relay (1.5s/kenh, an toan)");
-    Serial.println("  STOP          : Tat khan cap TAT CA Relay");
-    Serial.println("  WIFI          : Quet mang Wi-Fi kiem tra anten ESP32");
-    Serial.println("  MQTT          : Thu ket noi Wi-Fi & gui goi tin MQTT mau");
-    Serial.println("----------------------------------------------\n");
+    Serial.println("\n--- DANH SACH LENH TEST ESP32 (115200 baud, 6 kenh) ---");
+    Serial.println("  HELP | ?        : Hien thi huong dan lenh");
+    Serial.println("  INFO            : Thong tin chip ESP32, Flash, MAC, Free Heap");
+    Serial.println("  ADC             : Doc 6 cam bien do am dat (GPIO 34,35,32,33,36,39)");
+    Serial.println("  STREAM ON/OFF   : Bat/Tat tu dong in ADC moi 2 giay");
+    Serial.println("  R1..R6 ON / OFF : Bat/Tat tung Relay (mac dinh: 26,27,14,25,13,18)");
+    Serial.println("  SWEEP           : Test lan luot tung Relay (1.5s/kenh, an toan)");
+    Serial.println("  STOP            : Tat khan cap TAT CA Relay");
+    Serial.println("  WIFI            : Quet mang Wi-Fi kiem tra anten ESP32");
+    Serial.println("  MQTT            : Thu ket noi Wi-Fi & gui goi tin MQTT mau");
+    Serial.println("------------------------------------------------------\n");
 }
 
 static void print_chip_info(void)
 {
     uint64_t mac = ESP.getEfuseMac();
     uint32_t now_s = (uint32_t)(millis() / 1000UL);
+    uint8_t idx = 0U;
 
     Serial.println("\n=== ECOGROW ESP32 HARDWARE INFO ===");
     Serial.printf("Chip Model   : %s (Rev %u)\n",
@@ -204,10 +227,14 @@ static void print_chip_info(void)
                   (unsigned int)((mac >> 32U) & 0xFFU),
                   (unsigned int)((mac >> 40U) & 0xFFU));
     Serial.printf("Uptime       : %lu s\n", (unsigned long)now_s);
-    Serial.printf("Relays State : R1=%s  R2=%s  R3=%s\n",
-                  s_relay_open[0] ? "ON" : "OFF",
-                  s_relay_open[1] ? "ON" : "OFF",
-                  s_relay_open[2] ? "ON" : "OFF");
+    Serial.print("Relays State : ");
+    for (idx = 0U; idx < IRRIGATION_ZONE_COUNT; idx++)
+    {
+        Serial.printf("R%u=%s%s",
+                      (unsigned int)(idx + 1U),
+                      s_relay_open[idx] ? "ON" : "OFF",
+                      (idx + 1U < IRRIGATION_ZONE_COUNT) ? "  " : "\n");
+    }
     Serial.println("===================================\n");
 }
 
@@ -222,7 +249,9 @@ static void print_adc_readings(void)
     uint8_t pct = 0U;
     const char *note = "OK";
 
-    Serial.println("\n[ADC] Doc 3 cam bien do am dat (trung binh 5 mau):");
+    Serial.printf("\n[ADC] Doc %u cam bien do am dat (trung binh %u mau):\n",
+                  (unsigned int)IRRIGATION_ZONE_COUNT,
+                  (unsigned int)SOIL_SAMPLE_COUNT);
     for (idx = 0U; idx < IRRIGATION_ZONE_COUNT; idx++)
     {
         raw_sum = 0UL;
@@ -262,7 +291,8 @@ static void run_relay_sweep(void)
 {
     uint8_t idx = 0U;
 
-    Serial.println("\n[SWEEP] Bat dau kiem tra lan luot 3 kenh Relay (1.5s/kenh)...");
+    Serial.printf("\n[SWEEP] Bat dau kiem tra lan luot %u kenh Relay (1.5s/kenh)...\n",
+                  (unsigned int)IRRIGATION_ZONE_COUNT);
     stop_all_relays();
     delay(200U);
 
@@ -410,35 +440,18 @@ static void handle_command(const char *raw_cmd)
         s_stream_enabled = false;
         Serial.println("[STREAM] Da TAT doc ADC tu dong.");
     }
-    else if (strcmp(cmd, "R1 ON") == 0)
+    else if ((cmd[0] == 'R') &&
+             (cmd[1] >= '1') &&
+             (cmd[1] <= (char)('0' + IRRIGATION_ZONE_COUNT)) &&
+             ((strcmp(&cmd[2], " ON") == 0) || (strcmp(&cmd[2], " OFF") == 0)))
     {
-        set_relay(0U, true);
-        Serial.println("[RELAY] Relay 1 (GPIO 26) -> ON");
-    }
-    else if (strcmp(cmd, "R1 OFF") == 0)
-    {
-        set_relay(0U, false);
-        Serial.println("[RELAY] Relay 1 (GPIO 26) -> OFF");
-    }
-    else if (strcmp(cmd, "R2 ON") == 0)
-    {
-        set_relay(1U, true);
-        Serial.println("[RELAY] Relay 2 (GPIO 27) -> ON");
-    }
-    else if (strcmp(cmd, "R2 OFF") == 0)
-    {
-        set_relay(1U, false);
-        Serial.println("[RELAY] Relay 2 (GPIO 27) -> OFF");
-    }
-    else if (strcmp(cmd, "R3 ON") == 0)
-    {
-        set_relay(2U, true);
-        Serial.println("[RELAY] Relay 3 (GPIO 14) -> ON");
-    }
-    else if (strcmp(cmd, "R3 OFF") == 0)
-    {
-        set_relay(2U, false);
-        Serial.println("[RELAY] Relay 3 (GPIO 14) -> OFF");
+        uint8_t z_idx = (uint8_t)(cmd[1] - '1');
+        bool turn_on = (strcmp(&cmd[2], " ON") == 0);
+        set_relay(z_idx, turn_on);
+        Serial.printf("[RELAY] Relay %u (GPIO %u) -> %s\n",
+                      (unsigned int)(z_idx + 1U),
+                      (unsigned int)RELAY_PINS[z_idx],
+                      turn_on ? "ON" : "OFF");
     }
     else if (strcmp(cmd, "SWEEP") == 0)
     {
