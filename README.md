@@ -76,20 +76,23 @@ ecogrow-smart-care/
 - **Đồng bộ đa thiết bị & đồng bộ xuống mạch thật:**
   - Cấu hình van, giống cây, lịch tưới và quy tắc thời tiết đồng bộ tự động giữa nhiều trình duyệt/điện thoại qua MQTT Retained (`app/config`).
   - Bản đồ chân Relay và Cảm biến trên Web tự động đẩy xuống ESP32 qua `hardware/config` (`retain: true`).
-- **Nhận diện giống cây 3 lớp:** Hỗ trợ chọn nhanh **16 giống cây/cỏ phổ biến** hoặc tự gõ tên cây bất kỳ (tra cứu bộ từ khóa thực vật + suy luận tiền tố + Wikipedia) để đề xuất ngưỡng ẩm `minMoisture` – `maxMoisture` phù hợp.
+- **Nhận diện giống cây 3 lớp:** Gồm **16 giống cây/cỏ phổ biến** (`5` nhóm), bộ quy tắc **18 nhóm (`206` từ khóa** Việt/Anh/Khoa học), suy luận tiền tố và tra cứu **Wikipedia Việt/Anh** (`srlimit=1`, timeout `2.5s`, `7` nhóm từ khóa sinh học quy về `5` hồ sơ ẩm mẫu) để tự đề xuất ngưỡng ẩm `minMoisture` – `maxMoisture` đồng bộ trực tiếp lên thanh trượt.
+- **Đồng nhất ngưỡng ẩm `≥ 10%` & Hiệu chuẩn cảm biến 2 điểm:** Cả Web và ESP32 chặn cứng khoảng chênh `< 10%` giữa *Tự tưới / Tự ngắt* (kèm thông báo nhắc), đồng thời hỗ trợ hiệu chuẩn 2 điểm theo từng van (**Đo không khí `0%`** + **Đo cốc nước đến vạch trắng `100%`**, hoặc **Bỏ qua** dùng mặc định `3200 / 1200`).
+- **Dừng khẩn cấp `15` phút (ưu tiên cao nhất):** Nút đỏ chữ trắng đếm ngược trên giao diện, yêu cầu **Slide-to-Confirm** khi bật và khi hủy sớm, khóa toàn bộ van (kể cả bật tay/cứu hạn `≤ 25%`), ESP32 tự đếm ngược offline và kiểm tra lại độ ẩm/mưa trước khi tiếp tục hàng đợi.
 - **Tự chỉnh theo thời tiết thực (Open-Meteo API):**
   - Ngưỡng xác suất mưa mặc định **`70%`** (hoãn hoặc chuyển sang tưới mồi `1/3`), tăng `+25%` khi nắng nóng (`> 34°C`), giảm `-30%` khi trời mát ẩm, tránh tưới giữa trưa nắng gắt (`11h–14h > 33°C`).
-- **Biểu đồ trung thực & Giao diện tối ưu cho di động:**
+- **Biểu đồ trung thực & Giao diện tối giản trên di động:**
   - Biểu đồ độ ẩm đất 24h trực tiếp và **Tổng thời gian tưới 7 ngày qua (Phút)** dựa trên thời gian đóng/mở van thực tế (không dùng giá trị lưu lượng giả định).
-  - Giao diện **Liquid Glass** (hỗ trợ Sáng/Tối, song ngữ Việt–Anh), thanh tiêu đề trên điện thoại tự trượt ẩn mượt khi cuộn xuống, hỗ trợ cài **PWA** lên màn hình chính (và tự ẩn nút cài đặt khi đã chạy ở chế độ App độc lập).
+  - Giao diện **Liquid Glass** giữ nguyên hiệu ứng và màu thương hiệu xanh EcoGrow trên nền tối giản **trắng tinh (`#ffffff`, Sáng) / đen tinh (`#000000`, Tối)**, thanh bên thu gọn căn giữa, song ngữ Việt–Anh, cài **PWA** (`ecogrow-v25`) lên màn hình chính.
 
 ### B. Firmware nhúng ESP32 (`firmware/`)
-- **Lõi điều khiển chuẩn MISRA-C:2012 (`irrigation_ctrl.c`):**
-  - Cấp phát tĩnh hoàn toàn (zero heap allocation), kiểm tra `NULL` & biên tham số chặt chẽ, chống tràn bộ đếm `uint32_t millis()`.
-  - **Hàng đợi tuần tự 1 van/lúc (`sequentialQueue`):** Giữ ổn định áp lực nước và dòng nguồn 12V khi nhiều vùng cùng đến lịch.
+- **Lõi điều khiển thuần v2 chuẩn MISRA-C:2012 (`irrigation_ctrl.c`):**
+  - Cấp phát tĩnh hoàn toàn (zero heap allocation), 1 điểm `return` duy nhất mỗi hàm, kiểm tra `NULL` & biên tham số chặt chẽ (`MIN_HYSTERESIS_GAP_PCT = 10U`, `SOIL_CAL_MIN_SPAN_RAW = 300U`), chống tràn bộ đếm `uint32_t millis()`.
+  - **Dừng khẩn cấp `15p` offline + Hàng đợi tuần tự 1 van/lúc (`sequentialQueue`):** Khóa mức ưu tiên cao nhất, giữ nguyên lệnh đang tưới dở/hàng đợi và tự kiểm tra lại điều kiện khi chạy tiếp.
   - **Tưới mồi 1/3 & *Rain Headroom*:** Khi dự báo mưa cao nhưng đất đang khô, hệ thống chỉ tưới `1/3` thời lượng để giữ rễ không héo, chờ `12` phút ngấm rồi theo dõi mưa tối đa `60` phút để quyết định hủy `2/3` còn lại hay tưới bù.
   - **Giám sát lỗi 2 tầng (không cần cảm biến lưu lượng):** Phát hiện đứt/chập dây cảm biến ở hai biên ADC (`< 100` hoặc `> 4000`, báo `null` lên Web khi chưa cắm dây), và kiểm tra độ tăng ẩm $\Delta Moisture$ sau thời gian chờ ngấm (cảnh báo → tự thử lại sau `30` phút → khóa lỗi `FAULT_LOCKED` nếu lặp lại lần 2).
   - **Phát hiện mưa phần mềm & Cứu hạn khẩn cấp:** Tự nhận biết trời mưa khi độ ẩm tăng $\ge 4\%$ lúc van đang đóng; tự mở van ngắn cứu rễ nếu độ ẩm tụt sâu $\le 25\%$ (vượt khóa trưa nắng).
+  - **Chế độ riêng từng van & Van không cảm biến:** Hỗ trợ `smartMode` / `Scheduled` và `hasSensor = false` (bỏ qua kiểm tra $\Delta Moisture$, không báo lỗi giả), kèm hiệu chuẩn 2 điểm lưu NVS (`zX_dry` / `zX_wet`).
 - **Cấu hình Wi-Fi & MQTT một lần qua Captive Portal:**
   - Khi chưa có Wi-Fi hoặc khi người dùng **nhấn giữ nút `BOOT` (`GPIO 0`) 3 giây**, ESP32 mở điểm phát **`EcoGrow-Setup`** (`http://192.168.4.1`) cho phép chọn Wi-Fi `2.4GHz` và nhập thông tin EMQX Cloud một lần, lưu bền vững vào bộ nhớ **NVS (`Preferences`)** — không hardcode mật khẩu Wi-Fi/EMQX trong mã nguồn.
 - **Vận hành bền bỉ (Offline-first):** Đồng bộ giờ **NTP**, tự lưu lịch tưới và ngưỡng từng vùng vào NVS, duy trì **Hardware Watchdog 8 giây** và hàng đợi cảnh báo ngoại tuyến khi mất kết nối tạm thời.
@@ -118,21 +121,24 @@ Hệ thống hỗ trợ **tối đa 6 van độc lập** vì khi bật Wi-Fi tr�
 
 ---
 
-## 5. Bản đồ MQTT Topic (`TOPIC_PREFIX = ecogrow/esp32`)
+## 5. Bản đồ MQTT Topic (`TOPIC_PREFIX = ecogrow/esp32`, 14 kênh đồng bộ)
 
 | Topic | Chiều truyền | Nội dung / Chức năng |
 |---|---|---|
-| `ecogrow/esp32/sensors` | ESP32 → Web | Gửi mảng độ ẩm đất 6 kênh `{"soil":[...]}` (`null` nếu chưa gắn/chưa cắm cảm biến) |
-| `ecogrow/esp32/state` | ESP32 → Web | Trạng thái mở/đóng van, pha State Machine v2, mã lỗi, `rainProb`, `activeQueueZone` |
+| `ecogrow/esp32/sensors` | ESP32 → Web | Mảng độ ẩm `soil` (%) và giá trị ADC thô `soilRaw` (`null` nếu chưa gắn cảm biến) |
+| `ecogrow/esp32/state` | ESP32 → Web | Trạng thái van, pha v2, lỗi, `rainProb`, `activeQueueZone`, `emergencyStop`, `emergencyRemainingSec`, `smart`, `dryRaw`, `wetRaw` |
 | `ecogrow/esp32/status` | ESP32 → Web | Tín hiệu trực tuyến `online`, cường độ Wi-Fi `rssi`, thời gian chạy `uptime` |
-| `ecogrow/esp32/alert` | ESP32 → Web | Cảnh báo lỗi phần cứng/nước (`WARN`, `LOCKED`, `INFO`) kèm cơ chế lưu bù khi rớt mạng |
+| `ecogrow/esp32/alert` | ESP32 → Web | Cảnh báo lỗi/hiệu chuẩn/biên (`WARN`, `LOCKED`, `INFO`) kèm hàng đợi lưu bù khi rớt mạng |
 | `ecogrow/esp32/valve/{1..6}/set` | Web → ESP32 | Lệnh bật/tắt van thủ công `{"state":"ON"\|"OFF","durationMin":10}` |
-| `ecogrow/esp32/zone/{1..6}/config` | Web → ESP32 | Ngưỡng độ ẩm `minMoisture`, `maxMoisture`, thời lượng tưới mặc định của từng vùng |
+| `ecogrow/esp32/zone/{1..6}/config` | Web → ESP32 | Ngưỡng ẩm `minMoisture`/`maxMoisture` (bắt buộc chênh `≥ 10%`), thời lượng, `hasSensor`, `smartMode` |
+| `ecogrow/esp32/zone/{1..6}/mode` | Web → ESP32 | Chuyển chế độ từng van `{"smartMode":true\|false}`, lưu NVS (`zX_smt`) |
+| `ecogrow/esp32/zone/{1..6}/calibrate` | Web → ESP32 | Hiệu chuẩn 2 điểm `{"action":"capture_dry"\|"capture_wet"\|"reset"\|"set","dryRaw":3200,"wetRaw":1200}` |
 | `ecogrow/esp32/hardware/config` | Web → ESP32 | *(Retained)* Đồng bộ chân Relay (`r`) và Cảm biến (`s`) của từng van về NVS trên ESP32 |
-| `ecogrow/esp32/app/config` | Web ↔ Web | *(Retained)* Đồng bộ tên van, giống cây, lịch tưới và cài đặt giữa nhiều trình duyệt |
-| `ecogrow/esp32/system/config` | Web → ESP32 | Tham số an toàn v2 (chờ ngấm, Δ độ ẩm, chờ mưa, thử lại lỗi, giới hạn cứng, tọa độ) |
-| `ecogrow/esp32/schedule/set` | Web → ESP32 | Danh sách lịch tưới theo giờ & thứ trong tuần lưu xuống NVS |
-| `ecogrow/esp32/mode/set` & `fault/reset` | Web → ESP32 | Chuyển chế độ Auto/Schedule và xóa khóa lỗi từ xa |
+| `ecogrow/esp32/app/config` | Web ↔ Web | *(Retained)* Đồng bộ tên van, giống cây, hiệu chuẩn, lịch tưới và cài đặt giữa nhiều trình duyệt |
+| `ecogrow/esp32/system/config` | Web → ESP32 | Tham số an toàn v2 (chờ ngấm, Δ độ ẩm, chờ mưa, thử lại lỗi, giới hạn cứng, `middayGuard`, tọa độ) |
+| `ecogrow/esp32/schedule/set` | Web → ESP32 | Danh sách tối đa `12` lịch chuẩn hóa `{zone, hour, minute, daysMask, durationMin, enabled}` (tương thích ngược định dạng cũ) |
+| `ecogrow/esp32/emergency/stop` | Web → ESP32 | Dừng khẩn cấp `15p` ưu tiên cao nhất `{"active":true\|false,"durationSec":900}` |
+| `ecogrow/esp32/mode/set` & `fault/reset` | Web → ESP32 | Chuyển chế độ hệ thống Auto/Schedule và xóa khóa lỗi từ xa |
 
 ---
 

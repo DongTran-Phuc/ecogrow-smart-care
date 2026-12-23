@@ -153,6 +153,7 @@ static bool s_wifi_begin_called = false;
 static bool s_ntp_configured = false;
 static bool s_was_offline = false;
 static bool s_soil_sensor_valid[IRRIGATION_ZONE_COUNT] = { false, false, false, false, false, false };
+static uint16_t s_soil_raw_last[IRRIGATION_ZONE_COUNT] = { 0U, 0U, 0U, 0U, 0U, 0U };
 
 /* -------------------------------------------------------------------------- */
 /* Private Helper Prototypes                                                  */
@@ -163,6 +164,7 @@ static bool is_valid_relay_gpio(uint8_t pin);
 static bool is_valid_sensor_gpio(uint8_t pin);
 static void apply_valve_gpio(uint8_t zone_id, bool is_open);
 static void sync_all_valve_gpios(void);
+static bool sample_zone_raw_adc(uint8_t zone_id, uint16_t * const samples_out, uint16_t * const avg_raw_out);
 static uint8_t sample_soil_moisture_and_health(uint8_t zone_id, bool * const fault_out);
 static void queue_alert(const char *level, const char *code, uint8_t zone_id, uint32_t now_ms);
 static void flush_alert_queue(void);
@@ -269,22 +271,48 @@ static void sync_all_valve_gpios(void)
     }
 }
 
+static bool sample_zone_raw_adc(uint8_t zone_id, uint16_t * const samples_out, uint16_t * const avg_raw_out)
+{
+    uint32_t raw_sum = 0UL;
+    uint8_t idx = 0U;
+
+    if ((zone_id >= IRRIGATION_ZONE_COUNT) ||
+        (avg_raw_out == NULL) ||
+        (!s_zone_enabled[zone_id]) ||
+        (!s_zone_has_sensor[zone_id]) ||
+        (!is_valid_sensor_gpio(s_sensor_pins[zone_id])))
+    {
+        return false;
+    }
+
+    for (idx = 0U; idx < SOIL_SAMPLE_COUNT; idx++)
+    {
+        uint16_t reading = (uint16_t)analogRead(s_sensor_pins[zone_id]);
+        if (samples_out != NULL)
+        {
+            samples_out[idx] = reading;
+        }
+        raw_sum += (uint32_t)reading;
+        delay(4U);
+    }
+
+    *avg_raw_out = (uint16_t)(raw_sum / (uint32_t)SOIL_SAMPLE_COUNT);
+    return true;
+}
+
 static uint8_t sample_soil_moisture_and_health(uint8_t zone_id, bool * const fault_out)
 {
     uint16_t samples[SOIL_SAMPLE_COUNT];
-    uint32_t raw_sum = 0UL;
     uint16_t avg_raw = 0U;
     uint8_t pct = 0U;
-    uint8_t idx = 0U;
     bool adc_fault = false;
 
     if (zone_id < IRRIGATION_ZONE_COUNT)
     {
-        if (!s_zone_enabled[zone_id] ||
-            !s_zone_has_sensor[zone_id] ||
-            !is_valid_sensor_gpio(s_sensor_pins[zone_id]))
+        if (!sample_zone_raw_adc(zone_id, samples, &avg_raw))
         {
             s_soil_sensor_valid[zone_id] = false;
+            s_soil_raw_last[zone_id] = 0U;
             if (fault_out != NULL)
             {
                 *fault_out = false;
@@ -292,17 +320,11 @@ static uint8_t sample_soil_moisture_and_health(uint8_t zone_id, bool * const fau
             return 50U;
         }
 
-        for (idx = 0U; idx < SOIL_SAMPLE_COUNT; idx++)
-        {
-            samples[idx] = (uint16_t)analogRead(s_sensor_pins[zone_id]);
-            raw_sum += (uint32_t)samples[idx];
-            delay(4U);
-        }
-        avg_raw = (uint16_t)(raw_sum / (uint32_t)SOIL_SAMPLE_COUNT);
+        s_soil_raw_last[zone_id] = avg_raw;
         s_soil_sensor_valid[zone_id] = (avg_raw >= (uint16_t)SOIL_ADC_FAULT_LOW) &&
                                        (avg_raw <= (uint16_t)SOIL_ADC_FAULT_HIGH);
         (void)irrigation_check_adc_health(&s_ctrl, zone_id, avg_raw, &adc_fault);
-        (void)irrigation_soil_average_pct(samples, (uint8_t)SOIL_SAMPLE_COUNT, &pct);
+        (void)irrigation_soil_average_pct_zone(&s_ctrl, zone_id, samples, (uint8_t)SOIL_SAMPLE_COUNT, &pct);
     }
 
     if (fault_out != NULL)
@@ -335,7 +357,7 @@ static void queue_alert(const char *level, const char *code, uint8_t zone_id, ui
 static void flush_alert_queue(void)
 {
     char alert_topic[MQTT_TOPIC_BUF_SIZE];
-    char payload[MQTT_PAYLOAD_BUF_SIZE];
+    char payload[256];
 
     if (!s_mqtt.connected())
     {
@@ -377,6 +399,7 @@ static void save_config_to_nvs(void)
         s_prefs.putUChar("rain_th", s_ctrl.sys_cfg.rain_prob_threshold_pct);
         s_prefs.putUChar("emg_dry", s_ctrl.sys_cfg.emergency_dry_pct);
         s_prefs.putBool("seq_q", s_ctrl.sys_cfg.sequential_queue);
+        s_prefs.putBool("mid_grd", s_ctrl.sys_cfg.midday_guard);
         s_prefs.putFloat("lat", s_weather_lat);
         s_prefs.putFloat("lon", s_weather_lon);
 
@@ -388,6 +411,12 @@ static void save_config_to_nvs(void)
             s_prefs.putUChar(key, s_ctrl.zones[idx].max_moisture_pct);
             (void)snprintf(key, sizeof(key), "z%u_dur", (unsigned int)idx);
             s_prefs.putUShort(key, s_ctrl.zones[idx].auto_duration_min);
+            (void)snprintf(key, sizeof(key), "z%u_smt", (unsigned int)idx);
+            s_prefs.putBool(key, s_ctrl.zones[idx].smart_mode);
+            (void)snprintf(key, sizeof(key), "z%u_dry", (unsigned int)idx);
+            s_prefs.putUShort(key, s_ctrl.zones[idx].soil_dry_raw);
+            (void)snprintf(key, sizeof(key), "z%u_wet", (unsigned int)idx);
+            s_prefs.putUShort(key, s_ctrl.zones[idx].soil_wet_raw);
             (void)snprintf(key, sizeof(key), "z%u_en", (unsigned int)idx);
             s_prefs.putBool(key, s_zone_enabled[idx]);
             (void)snprintf(key, sizeof(key), "z%u_rel", (unsigned int)idx);
@@ -417,6 +446,7 @@ static void load_config_from_nvs(void)
         cfg.rain_prob_threshold_pct = s_prefs.getUChar("rain_th", cfg.rain_prob_threshold_pct);
         cfg.emergency_dry_pct = s_prefs.getUChar("emg_dry", cfg.emergency_dry_pct);
         cfg.sequential_queue = s_prefs.getBool("seq_q", cfg.sequential_queue);
+        cfg.midday_guard = s_prefs.getBool("mid_grd", cfg.midday_guard);
         s_weather_lat = s_prefs.getFloat("lat", s_weather_lat);
         s_weather_lon = s_prefs.getFloat("lon", s_weather_lon);
         (void)irrigation_set_sys_config(&s_ctrl, &cfg);
@@ -426,6 +456,9 @@ static void load_config_from_nvs(void)
             uint8_t min_p;
             uint8_t max_p;
             uint16_t dur_m;
+            bool smart_m;
+            uint16_t dry_r;
+            uint16_t wet_r;
             (void)snprintf(key, sizeof(key), "z%u_min", (unsigned int)idx);
             min_p = s_prefs.getUChar(key, (uint8_t)DEFAULT_MIN_MOISTURE_PCT);
             (void)snprintf(key, sizeof(key), "z%u_max", (unsigned int)idx);
@@ -433,6 +466,14 @@ static void load_config_from_nvs(void)
             (void)snprintf(key, sizeof(key), "z%u_dur", (unsigned int)idx);
             dur_m = s_prefs.getUShort(key, (uint16_t)DEFAULT_WATERING_MIN);
             (void)irrigation_set_zone_thresholds(&s_ctrl, idx, min_p, max_p, dur_m);
+
+            (void)snprintf(key, sizeof(key), "z%u_smt", (unsigned int)idx);
+            smart_m = s_prefs.getBool(key, true);
+            (void)snprintf(key, sizeof(key), "z%u_dry", (unsigned int)idx);
+            dry_r = s_prefs.getUShort(key, (uint16_t)SOIL_DRY_RAW);
+            (void)snprintf(key, sizeof(key), "z%u_wet", (unsigned int)idx);
+            wet_r = s_prefs.getUShort(key, (uint16_t)SOIL_WET_RAW);
+            (void)irrigation_set_zone_soil_calibration(&s_ctrl, idx, dry_r, wet_r);
 
             (void)snprintf(key, sizeof(key), "z%u_en", (unsigned int)idx);
             s_zone_enabled[idx] = s_prefs.getBool(key, true);
@@ -455,6 +496,7 @@ static void load_config_from_nvs(void)
                     s_zone_has_sensor[idx] = false;
                 }
             }
+            (void)irrigation_set_zone_mode(&s_ctrl, idx, smart_m, s_zone_has_sensor[idx]);
         }
         s_prefs.end();
     }
@@ -1133,7 +1175,7 @@ static const char *fault_to_str(fault_code_t fault)
 
 static void mqtt_message_callback(char *topic, byte *payload, unsigned int length)
 {
-    char msg_buf[MQTT_PAYLOAD_BUF_SIZE];
+    static char msg_buf[MQTT_PAYLOAD_BUF_SIZE];
     char expected_topic[MQTT_TOPIC_BUF_SIZE];
     uint16_t copy_len = 0U;
     uint8_t zone_idx = 0U;
@@ -1147,7 +1189,7 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
         (void)memcpy(msg_buf, payload, copy_len);
         msg_buf[copy_len] = '\0';
 
-        StaticJsonDocument<1024> doc;
+        StaticJsonDocument<1536> doc;
         DeserializationError err = deserializeJson(doc, msg_buf);
         if (err == DeserializationError::Ok)
         {
@@ -1184,10 +1226,132 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                     uint8_t min_pct = (uint8_t)(doc["minMoisture"] | DEFAULT_MIN_MOISTURE_PCT);
                     uint8_t max_pct = (uint8_t)(doc["maxMoisture"] | DEFAULT_MAX_MOISTURE_PCT);
                     uint16_t dur_min = (uint16_t)(doc["durationMin"] | DEFAULT_WATERING_MIN);
+                    bool changed_mode = false;
+
+                    if (doc.containsKey("hasSensor"))
+                    {
+                        s_zone_has_sensor[zone_idx] = doc["hasSensor"].as<bool>();
+                        if (!s_zone_has_sensor[zone_idx])
+                        {
+                            s_sensor_pins[zone_idx] = 0U;
+                            s_soil_sensor_valid[zone_idx] = false;
+                            s_soil_raw_last[zone_idx] = 0U;
+                        }
+                        changed_mode = true;
+                    }
+                    if (doc.containsKey("smartMode") || changed_mode)
+                    {
+                        bool smart_m = doc.containsKey("smartMode")
+                                           ? doc["smartMode"].as<bool>()
+                                           : s_ctrl.zones[zone_idx].smart_mode;
+                        (void)irrigation_set_zone_mode(&s_ctrl, zone_idx, smart_m, s_zone_has_sensor[zone_idx]);
+                    }
 
                     if (irrigation_set_zone_thresholds(&s_ctrl, zone_idx, min_pct, max_pct, dur_min) == IRRIGATION_OK)
                     {
                         save_config_to_nvs();
+                        s_force_state_publish = true;
+                    }
+                    else
+                    {
+                        queue_alert("WARN", "INVALID_THRESHOLD_GAP", zone_idx, now_ms);
+                    }
+                }
+
+                (void)snprintf(expected_topic,
+                               sizeof(expected_topic),
+                               "%s/zone/%u/mode",
+                               TOPIC_PREFIX,
+                               (unsigned int)(zone_idx + 1U));
+
+                if (strncmp(topic, expected_topic, sizeof(expected_topic)) == 0)
+                {
+                    bool smart_m = doc["smartMode"] | true;
+                    (void)irrigation_set_zone_mode(&s_ctrl, zone_idx, smart_m, s_zone_has_sensor[zone_idx]);
+                    save_config_to_nvs();
+                    s_force_state_publish = true;
+                }
+
+                (void)snprintf(expected_topic,
+                               sizeof(expected_topic),
+                               "%s/zone/%u/calibrate",
+                               TOPIC_PREFIX,
+                               (unsigned int)(zone_idx + 1U));
+
+                if (strncmp(topic, expected_topic, sizeof(expected_topic)) == 0)
+                {
+                    const char *action = doc["action"] | "";
+                    if (strncmp(action, "reset", 6U) == 0)
+                    {
+                        (void)irrigation_reset_zone_soil_calibration(&s_ctrl, zone_idx);
+                        save_config_to_nvs();
+                        queue_alert("INFO", "CAL_RESET_DEFAULT", zone_idx, now_ms);
+                        s_force_state_publish = true;
+                    }
+                    else if (strncmp(action, "set", 4U) == 0)
+                    {
+                        uint16_t dry_r = (uint16_t)(doc["dryRaw"] | SOIL_DRY_RAW);
+                        uint16_t wet_r = (uint16_t)(doc["wetRaw"] | SOIL_WET_RAW);
+                        if (irrigation_set_zone_soil_calibration(&s_ctrl, zone_idx, dry_r, wet_r) == IRRIGATION_OK)
+                        {
+                            save_config_to_nvs();
+                            queue_alert("INFO", "CAL_SAVED", zone_idx, now_ms);
+                            s_force_state_publish = true;
+                        }
+                        else
+                        {
+                            queue_alert("WARN", "CAL_INVALID_RANGE", zone_idx, now_ms);
+                        }
+                    }
+                    else if (strncmp(action, "capture_dry", 12U) == 0)
+                    {
+                        uint16_t raw_now = 0U;
+                        if (sample_zone_raw_adc(zone_idx, NULL, &raw_now))
+                        {
+                            s_soil_raw_last[zone_idx] = raw_now;
+                            if (irrigation_set_zone_soil_calibration(&s_ctrl,
+                                                                     zone_idx,
+                                                                     raw_now,
+                                                                     s_ctrl.zones[zone_idx].soil_wet_raw) == IRRIGATION_OK)
+                            {
+                                save_config_to_nvs();
+                                queue_alert("INFO", "CAL_DRY_SAVED", zone_idx, now_ms);
+                                s_force_state_publish = true;
+                            }
+                            else
+                            {
+                                queue_alert("WARN", "CAL_INVALID_RANGE", zone_idx, now_ms);
+                            }
+                        }
+                        else
+                        {
+                            queue_alert("WARN", "CAL_INVALID_RANGE", zone_idx, now_ms);
+                        }
+                    }
+                    else if (strncmp(action, "capture_wet", 12U) == 0)
+                    {
+                        uint16_t raw_now = 0U;
+                        if (sample_zone_raw_adc(zone_idx, NULL, &raw_now))
+                        {
+                            s_soil_raw_last[zone_idx] = raw_now;
+                            if (irrigation_set_zone_soil_calibration(&s_ctrl,
+                                                                     zone_idx,
+                                                                     s_ctrl.zones[zone_idx].soil_dry_raw,
+                                                                     raw_now) == IRRIGATION_OK)
+                            {
+                                save_config_to_nvs();
+                                queue_alert("INFO", "CAL_WET_SAVED", zone_idx, now_ms);
+                                s_force_state_publish = true;
+                            }
+                            else
+                            {
+                                queue_alert("WARN", "CAL_INVALID_RANGE", zone_idx, now_ms);
+                            }
+                        }
+                        else
+                        {
+                            queue_alert("WARN", "CAL_INVALID_RANGE", zone_idx, now_ms);
+                        }
                     }
                 }
             }
@@ -1212,7 +1376,6 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                 cfg.emergency_dry_pct = (uint8_t)(doc["emergencyDryPct"] | DEFAULT_EMERGENCY_DRY_PCT);
                 cfg.sequential_queue = doc["sequentialQueue"] | true;
                 cfg.midday_guard = doc["middayGuard"] | true;
-                cfg.night_guard = doc["nightGuard"] | true;
 
                 if (doc.containsKey("lat"))
                 {
@@ -1226,6 +1389,10 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                 if (irrigation_set_sys_config(&s_ctrl, &cfg) == IRRIGATION_OK)
                 {
                     save_config_to_nvs();
+                }
+                else
+                {
+                    queue_alert("WARN", "INVALID_SYS_CONFIG", 0U, now_ms);
                 }
             }
 
@@ -1277,6 +1444,7 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                     s_zone_has_sensor[z_i] = false;
                     s_sensor_pins[z_i] = 0U;
                     s_soil_sensor_valid[z_i] = false;
+                    s_soil_raw_last[z_i] = 0U;
                 }
 
                 JsonArray zarr = doc["zones"].as<JsonArray>();
@@ -1302,7 +1470,15 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                         }
                     }
                 }
+                for (z_i = 0U; z_i < IRRIGATION_ZONE_COUNT; z_i++)
+                {
+                    (void)irrigation_set_zone_mode(&s_ctrl,
+                                                   z_i,
+                                                   s_ctrl.zones[z_i].smart_mode,
+                                                   s_zone_has_sensor[z_i]);
+                }
                 save_config_to_nvs();
+                s_force_state_publish = true;
                 Serial.println("[HW] Da cap nhat cau hinh chan GPIO tu Web va luu vao NVS.");
             }
 
@@ -1317,15 +1493,75 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                     {
                         break;
                     }
-                    uint8_t z_num = (uint8_t)(item["zone"] | 1U);
+                    uint8_t z_num = item.containsKey("zone")
+                                        ? (uint8_t)(item["zone"] | 1U)
+                                        : (uint8_t)(item["zoneId"] | 1U);
+                    uint8_t sch_hour = 6U;
+                    uint8_t sch_min = 0U;
+                    uint8_t sch_mask = 0x7FU;
+                    uint16_t sch_dur = (uint16_t)DEFAULT_WATERING_MIN;
+
+                    if (item.containsKey("hour"))
+                    {
+                        unsigned int h_val = (unsigned int)(item["hour"] | 6U);
+                        unsigned int m_val = (unsigned int)(item["minute"] | 0U);
+                        sch_hour = (h_val < 24U) ? (uint8_t)h_val : 6U;
+                        sch_min = (m_val < 60U) ? (uint8_t)m_val : 0U;
+                    }
+                    else if (item["time"].is<const char *>())
+                    {
+                        const char *time_str = item["time"].as<const char *>();
+                        unsigned int h_val = 6U;
+                        unsigned int m_val = 0U;
+                        if ((time_str != NULL) && (sscanf(time_str, "%u:%u", &h_val, &m_val) == 2))
+                        {
+                            sch_hour = (h_val < 24U) ? (uint8_t)h_val : 6U;
+                            sch_min = (m_val < 60U) ? (uint8_t)m_val : 0U;
+                        }
+                    }
+
+                    if (item.containsKey("daysMask"))
+                    {
+                        sch_mask = (uint8_t)(item["daysMask"] | 0x7FU);
+                    }
+                    else if (item["days"].is<JsonArray>())
+                    {
+                        uint8_t parsed_mask = 0U;
+                        JsonArray darr = item["days"].as<JsonArray>();
+                        for (JsonVariant dv : darr)
+                        {
+                            const char *d = dv.as<const char *>();
+                            if (d != NULL)
+                            {
+                                if (strncmp(d, "CN", 3U) == 0) { parsed_mask |= (uint8_t)(1U << 0U); }
+                                else if (strncmp(d, "T2", 3U) == 0) { parsed_mask |= (uint8_t)(1U << 1U); }
+                                else if (strncmp(d, "T3", 3U) == 0) { parsed_mask |= (uint8_t)(1U << 2U); }
+                                else if (strncmp(d, "T4", 3U) == 0) { parsed_mask |= (uint8_t)(1U << 3U); }
+                                else if (strncmp(d, "T5", 3U) == 0) { parsed_mask |= (uint8_t)(1U << 4U); }
+                                else if (strncmp(d, "T6", 3U) == 0) { parsed_mask |= (uint8_t)(1U << 5U); }
+                                else if (strncmp(d, "T7", 3U) == 0) { parsed_mask |= (uint8_t)(1U << 6U); }
+                            }
+                        }
+                        sch_mask = (parsed_mask != 0U) ? parsed_mask : 0x7FU;
+                    }
+
+                    if (item.containsKey("durationMin"))
+                    {
+                        sch_dur = (uint16_t)(item["durationMin"] | DEFAULT_WATERING_MIN);
+                    }
+                    else if (item.containsKey("duration"))
+                    {
+                        sch_dur = (uint16_t)(item["duration"] | DEFAULT_WATERING_MIN);
+                    }
+
                     s_schedules[count].enabled = item["enabled"] | true;
-                    s_schedules[count].zone_id = (z_num > 0U && z_num <= IRRIGATION_ZONE_COUNT)
+                    s_schedules[count].zone_id = ((z_num > 0U) && (z_num <= IRRIGATION_ZONE_COUNT))
                                                      ? (uint8_t)(z_num - 1U)
                                                      : 0U;
-                    s_schedules[count].hour = (uint8_t)(item["hour"] | 6U);
-                    s_schedules[count].minute = (uint8_t)(item["minute"] | 0U);
-                    s_schedules[count].days_mask = (uint8_t)(item["daysMask"] | 0x7FU);
-                    s_schedules[count].duration_min = (uint16_t)(item["durationMin"] | DEFAULT_WATERING_MIN);
+                    s_schedules[count].hour = sch_hour;
+                    s_schedules[count].minute = sch_min;
+                    s_schedules[count].days_mask = sch_mask;
+                    s_schedules[count].duration_min = sch_dur;
                     s_schedules[count].last_triggered_yday = -1;
                     count++;
                 }
@@ -1431,6 +1667,12 @@ static void ensure_network_nonblocking(uint32_t now_ms)
                 (void)s_mqtt.subscribe(sub_topic);
 
                 (void)snprintf(sub_topic, sizeof(sub_topic), "%s/zone/%u/config", TOPIC_PREFIX, (unsigned int)(zone_idx + 1U));
+                (void)s_mqtt.subscribe(sub_topic);
+
+                (void)snprintf(sub_topic, sizeof(sub_topic), "%s/zone/%u/mode", TOPIC_PREFIX, (unsigned int)(zone_idx + 1U));
+                (void)s_mqtt.subscribe(sub_topic);
+
+                (void)snprintf(sub_topic, sizeof(sub_topic), "%s/zone/%u/calibrate", TOPIC_PREFIX, (unsigned int)(zone_idx + 1U));
                 (void)s_mqtt.subscribe(sub_topic);
             }
 
@@ -1558,7 +1800,7 @@ static void evaluate_local_schedules(uint32_t now_ms)
 static void publish_telemetry_and_state(uint32_t now_ms, const uint8_t * const soils)
 {
     char topic[MQTT_TOPIC_BUF_SIZE];
-    char payload[MQTT_PAYLOAD_BUF_SIZE];
+    static char payload[MQTT_PAYLOAD_BUF_SIZE];
     uint8_t idx = 0U;
 
     if (!s_mqtt.connected())
@@ -1566,8 +1808,9 @@ static void publish_telemetry_and_state(uint32_t now_ms, const uint8_t * const s
         return;
     }
 
-    StaticJsonDocument<256> sensor_doc;
+    StaticJsonDocument<512> sensor_doc;
     JsonArray soil_arr = sensor_doc.createNestedArray("soil");
+    JsonArray raw_arr = sensor_doc.createNestedArray("soilRaw");
     for (idx = 0U; idx < IRRIGATION_ZONE_COUNT; idx++)
     {
         if (s_zone_enabled[idx] && s_zone_has_sensor[idx] && s_soil_sensor_valid[idx])
@@ -1578,12 +1821,21 @@ static void publish_telemetry_and_state(uint32_t now_ms, const uint8_t * const s
         {
             (void)soil_arr.add((const char *)NULL);
         }
+
+        if (s_zone_enabled[idx] && s_zone_has_sensor[idx])
+        {
+            (void)raw_arr.add(s_soil_raw_last[idx]);
+        }
+        else
+        {
+            (void)raw_arr.add((const char *)NULL);
+        }
     }
     (void)serializeJson(sensor_doc, payload, sizeof(payload));
     (void)snprintf(topic, sizeof(topic), "%s/sensors", TOPIC_PREFIX);
     (void)s_mqtt.publish(topic, payload);
 
-    StaticJsonDocument<1280> state_doc;
+    StaticJsonDocument<1536> state_doc;
     state_doc["uptime"] = now_ms / MS_PER_SECOND;
     state_doc["weatherValid"] = s_ctrl.weather.valid;
     state_doc["rainProb"] = s_ctrl.weather.rain_prob_pct;
@@ -1602,6 +1854,9 @@ static void publish_telemetry_and_state(uint32_t now_ms, const uint8_t * const s
         zo["fault"] = fault_to_str(s_ctrl.zones[idx].fault_code);
         zo["faultCount"] = s_ctrl.zones[idx].fault_count;
         zo["rainDetected"] = s_ctrl.zones[idx].rain_detected;
+        zo["smart"] = s_ctrl.zones[idx].smart_mode;
+        zo["dryRaw"] = s_ctrl.zones[idx].soil_dry_raw;
+        zo["wetRaw"] = s_ctrl.zones[idx].soil_wet_raw;
     }
     (void)serializeJson(state_doc, payload, sizeof(payload));
     (void)snprintf(topic, sizeof(topic), "%s/state", TOPIC_PREFIX);

@@ -107,6 +107,12 @@
 /** @brief Default emergency dry moisture trigger outside schedules (%). */
 #define DEFAULT_EMERGENCY_DRY_PCT       (25U)
 
+/** @brief Minimum configurable emergency dry moisture threshold (%). */
+#define MIN_EMERGENCY_DRY_PCT           (10U)
+
+/** @brief Maximum configurable emergency dry moisture threshold (%). */
+#define MAX_EMERGENCY_DRY_PCT           (40U)
+
 /** @brief Default duration for highest-priority emergency stop lockout (minutes). */
 #define DEFAULT_EMERGENCY_STOP_MIN      (15U)
 
@@ -127,12 +133,6 @@
 
 /** @brief Midday temperature threshold above which watering is blocked (C). */
 #define MIDDAY_GUARD_TEMP_C             (33)
-
-/** @brief Night guard start hour (24h local time, prevents overnight fungus). */
-#define NIGHT_GUARD_START_HOUR          (19U)
-
-/** @brief Night guard end hour (24h local time). */
-#define NIGHT_GUARD_END_HOUR            (5U)
 
 /** @brief Software rain detection moisture rise while valve is closed (%). */
 #define RAIN_DETECT_DELTA_PCT           (4U)
@@ -208,6 +208,9 @@
 /** @brief Raw ADC upper bound indicating open/floating sensor wire. */
 #define SOIL_ADC_FAULT_HIGH             (4000U)
 
+/** @brief Minimum required separation between calibrated dry and wet ADC values. */
+#define SOIL_CAL_MIN_SPAN_RAW           (300U)
+
 /** @brief Consecutive out-of-range ADC reads required to declare ADC fault. */
 #define ADC_FAULT_CONSECUTIVE_LIMIT     (3U)
 
@@ -224,7 +227,7 @@
 #define DEFAULT_MAX_MOISTURE_PCT        (72U)
 
 /** @brief Minimum required hysteresis gap between min and max thresholds (%). */
-#define MIN_HYSTERESIS_GAP_PCT          (5U)
+#define MIN_HYSTERESIS_GAP_PCT          (10U)
 
 /* -------------------------------------------------------------------------- */
 /* Fixed-Size Communication Buffer Lengths                                    */
@@ -234,7 +237,7 @@
 #define MQTT_TOPIC_BUF_SIZE             (64U)
 
 /** @brief Maximum MQTT JSON payload buffer size (bytes). */
-#define MQTT_PAYLOAD_BUF_SIZE           (1024U)
+#define MQTT_PAYLOAD_BUF_SIZE           (1536U)
 
 /** @brief Maximum MQTT client ID buffer size (bytes). */
 #define MQTT_CLIENT_ID_BUF_SIZE         (40U)
