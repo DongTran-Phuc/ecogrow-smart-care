@@ -4089,7 +4089,8 @@ function updateLiveTelemetryDom() {
   badge.textContent = openCount;
   badge.classList.toggle('visible', openCount > 0);
 
-  document.getElementById('sidebarUptime').textContent = formatUptime(state.esp.uptimeSec);
+  const uptimeEl = document.getElementById('sidebarUptime');
+  if (uptimeEl) uptimeEl.textContent = formatUptime(state.esp.uptimeSec);
   const locale = getLang() === 'en' ? 'en-US' : 'vi-VN';
   document.getElementById('currentDateTime').textContent = new Date().toLocaleString(locale, {
     weekday: 'long',
@@ -4155,6 +4156,7 @@ function renderSidebarStatus() {
   const dot = document.getElementById('sidebarStatusDot');
   const txt = document.getElementById('sidebarStatusText');
   const rssi = document.getElementById('sidebarRssi');
+  if (!dot || !txt || !rssi) return;
 
   if (state.simMode) {
     dot.className = 'status-dot online';
