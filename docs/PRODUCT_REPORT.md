@@ -63,7 +63,7 @@ Với phạm vi **bồn hoa và sân cỏ gần nhà**, đặt hộp trung tâm 
 ```mermaid
 flowchart LR
     S["Cảm biến độ ẩm đất điện dung<br/>(ADC1: GPIO 34, 35, 32, 33, 36, 39)"] -->|Tín hiệu Analog có dây| ESP["ESP32 DevKit V1<br/>(Trung tâm Offline-first<br/>MISRA-C:2012 + Watchdog)"]
-    ESP -->|Điều khiển Active-LOW<br/>Relay GPIO động (tối đa 6 van)| RELAY["Module Relay 5V (Opto cách ly)<br/>+ Diode 1N4007"]
+    ESP -->|"Điều khiển Active-LOW<br/>Relay GPIO động (tối đa 6 van)"| RELAY["Module Relay 5V (Opto cách ly)<br/>+ Diode 1N4007"]
     RELAY -->|Nguồn 12V DC| VALVES["Van điện từ 12V NC<br/>(Linh hoạt 0–6 khu vực)"]
 
     ESP <-->|"MQTT TLS (8883)"| BROKER["MQTT Broker<br/>(EMQX Cloud Serverless)"]

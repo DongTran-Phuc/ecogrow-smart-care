@@ -49,8 +49,8 @@ flowchart TD
     H2 --> I
 
     I --> J{"Độ ẩm tăng tối thiểu<br/>MIN_MOISTURE_DELTA (4%)?"}
-    J -- Không (Lần 1) --> K1["Cảnh báo Warning<br/>Chờ 30 phút → Tự thử lại lần 2"]
-    J -- Không (Lần 2) --> K2["FAULT_LOCKED: Ngắt hết van<br/>Báo đỏ yêu cầu kiểm tra"]
+    J -->|"Không (Lần 1)"| K1["Cảnh báo Warning<br/>Chờ 30 phút → Tự thử lại lần 2"]
+    J -->|"Không (Lần 2)"| K2["FAULT_LOCKED: Ngắt hết van<br/>Báo đỏ yêu cầu kiểm tra"]
     J -- Có --> L{"Chu kỳ vừa rồi là<br/>Tưới mồi 1/3?"}
 
     L -- Không --> DONE1["Hoàn tất chu kỳ → IDLE"]
