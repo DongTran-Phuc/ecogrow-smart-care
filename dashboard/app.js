@@ -554,6 +554,17 @@ const I18N = {
     'action.installApp': 'Cài App điện thoại',
     'action.installAppSettings': 'Cài đặt App lên điện thoại',
     'action.emergencyStop': 'Dừng tất cả',
+    'action.emergencyStopped': 'Đang dừng',
+    'estop.confirmStopTitle': 'Dừng khẩn cấp toàn bộ van (15 phút)?',
+    'estop.confirmStopMsg': 'Tất cả van đang mở sẽ đóng ngay và khóa toàn hệ thống (kể cả bật tay, lịch và cứu hạn ≤25%) trong 15 phút. ESP32 tự đếm ngược ngay cả khi mất mạng. Các lệnh đang tưới/chờ sẽ tạm giữ và kiểm tra lại độ ẩm khi hết giờ.',
+    'estop.slideStop': 'Trượt để dừng tất cả (15p)',
+    'estop.confirmResumeTitle': 'Tắt chế độ Dừng tất cả?',
+    'estop.confirmResumeMsg': 'Hệ thống sẽ mở lại quyền tưới ngay. Các van đang bơm dở hoặc nằm trong hàng đợi sẽ được kiểm tra lại độ ẩm, mưa và khóa trưa nắng trước khi chạy tiếp.',
+    'estop.slideResume': 'Trượt để tắt dừng & mở lại',
+    'estop.blockedToast': 'Đang Dừng khẩn cấp — hãy tắt dừng tất cả trước khi mở van.',
+    'estop.activatedToast': 'ĐÃ DỪNG KHẨN CẤP toàn bộ van trong 15 phút!',
+    'estop.resumedToast': 'Đã tắt dừng khẩn cấp — đang kiểm tra điều kiện để chạy tiếp.',
+    'estop.expiredToast': 'Đã hết 15 phút dừng khẩn cấp — đang kiểm tra điều kiện để chạy tiếp.',
     'action.details': 'Chi tiết',
     'action.manage': 'Quản lý',
     'action.viewAll': 'Xem tất cả',
@@ -691,6 +702,7 @@ const I18N = {
     'mqtt.waitingEsp': 'Đã nối Broker — Chờ tín hiệu ESP32...',
     'mqtt.topicSensors': 'ESP32 → Web (Cảm biến)',
     'mqtt.topicStatus': 'ESP32 → Web (Trạng thái)',
+    'mqtt.topicEmergencyStop': 'Web → ESP32 (Dừng khẩn cấp 15p)',
     'mqtt.topicValveSet': 'Web → ESP32 (Đóng/Mở van 1..3)',
     'mqtt.topicZoneConfig': 'Web → ESP32 (Ngưỡng ẩm theo giống cây)',
     'mqtt.topicScheduleSet': 'Web → ESP32 (Đồng bộ lịch)',
@@ -798,6 +810,17 @@ const I18N = {
     'action.installApp': 'Install Mobile App',
     'action.installAppSettings': 'Install App on Phone',
     'action.emergencyStop': 'Stop All',
+    'action.emergencyStopped': 'Stopped',
+    'estop.confirmStopTitle': 'Emergency stop all valves (15 min)?',
+    'estop.confirmStopMsg': 'All open valves will close immediately and the system will lock out all watering (manual, schedules, and ≤25% rescue) for 15 minutes. ESP32 counts down offline. Active/queued cycles are paused and re-checked before resuming.',
+    'estop.slideStop': 'Slide to stop all (15m)',
+    'estop.confirmResumeTitle': 'Disable Emergency Stop?',
+    'estop.confirmResumeMsg': 'Watering will be re-enabled now. Paused mid-watering and queued zones will be re-checked for soil moisture, rain, and midday guard before resuming.',
+    'estop.slideResume': 'Slide to resume system',
+    'estop.blockedToast': 'Emergency Stop is active — disable it before opening any valve.',
+    'estop.activatedToast': 'EMERGENCY STOP active — all valves locked for 15 minutes!',
+    'estop.resumedToast': 'Emergency Stop cleared — re-checking conditions to resume.',
+    'estop.expiredToast': '15-minute Emergency Stop ended — re-checking conditions to resume.',
     'action.details': 'Details',
     'action.manage': 'Manage',
     'action.viewAll': 'View All',
@@ -935,6 +958,7 @@ const I18N = {
     'mqtt.waitingEsp': 'Broker Connected — Waiting for ESP32...',
     'mqtt.topicSensors': 'ESP32 → Web (Sensors)',
     'mqtt.topicStatus': 'ESP32 → Web (Status)',
+    'mqtt.topicEmergencyStop': 'Web → ESP32 (15m Emergency Stop)',
     'mqtt.topicValveSet': 'Web → ESP32 (Open/Close Valve 1..3)',
     'mqtt.topicZoneConfig': 'Web → ESP32 (Zone Soil Thresholds)',
     'mqtt.topicScheduleSet': 'Web → ESP32 (Sync Schedules)',
@@ -1345,6 +1369,7 @@ const DEFAULT_STATE = {
   mode: 'auto', // 'auto' | 'schedule' | 'manual'
   simMode: false,
   loggedIn: false,
+  emergencyStopUntil: 0,
   city: 'hanoi',
   esp: {
     online: true,
@@ -1564,6 +1589,7 @@ function loadState() {
       sidebarCollapsed: Boolean(parsed.sidebarCollapsed),
       simMode: typeof parsed.simMode === 'boolean' ? parsed.simMode : false,
       loggedIn: Boolean(parsed.loggedIn),
+      emergencyStopUntil: Number(parsed.emergencyStopUntil) || 0,
       zones: mergedZones,
       schedules: Array.isArray(parsed.schedules) ? parsed.schedules.filter((s) => zoneIdSet.has(s.zoneId)) : [],
       esp: { ...DEFAULT_STATE.esp, ...(parsed.esp || {}) },
@@ -2258,12 +2284,17 @@ function applyLanguageStatic(animate = false) {
 
   if (!animate || reduced) {
     targets.forEach((el) => setI18nContent(el, el.dataset.i18n));
+    updateEmergencyStopBtnDom();
     return;
   }
 
   let animIndex = 0;
   targets.forEach((el) => {
     const key = el.dataset.i18n;
+    if (key === 'action.emergencyStop' && isEmergencyStopActive()) {
+      updateEmergencyStopBtnDom();
+      return;
+    }
     const tag = el.tagName;
     const isVisibleOptionOrHidden = tag === 'OPTION' || el.offsetParent === null;
     if (isVisibleOptionOrHidden) {
@@ -2766,7 +2797,7 @@ function initSlideConfirmController() {
   return { resetInstant, setLabels };
 }
 
-function openConfirmModal({ title, message, confirmText = '', requireSlide = false, onConfirm, onCancel }) {
+function openConfirmModal({ title, message, confirmText = '', requireSlide = false, dangerSlide = false, onConfirm, onCancel }) {
   const modal = document.getElementById('confirmModal');
   if (!modal) {
     if (onConfirm) onConfirm();
@@ -2782,10 +2813,14 @@ function openConfirmModal({ title, message, confirmText = '', requireSlide = fal
   if (requireSlide && slideRoot && slideConfirmCtrl) {
     okBtn.hidden = true;
     slideRoot.hidden = false;
+    slideRoot.classList.toggle('is-danger', Boolean(dangerSlide));
     slideConfirmCtrl.resetInstant();
     slideConfirmCtrl.setLabels(confirmText || t('slide.confirm'), t('slide.done'));
   } else {
-    if (slideRoot) slideRoot.hidden = true;
+    if (slideRoot) {
+      slideRoot.hidden = true;
+      slideRoot.classList.remove('is-danger');
+    }
     okBtn.hidden = false;
     okBtn.textContent = confirmText || t('action.confirmSwitch');
   }
@@ -3047,6 +3082,11 @@ function toggleValve(zoneId, forceOpen = null, customDuration = null, source = '
   if (!zone) return;
 
   const targetOpen = forceOpen !== null ? forceOpen : !zone.isOpen;
+  if (targetOpen && isEmergencyStopActive()) {
+    showToast(t('estop.blockedToast'));
+    renderAll();
+    return;
+  }
   zone.isOpen = targetOpen;
   if (targetOpen) {
     const baseMin = customDuration ?? zone.selectedDuration;
@@ -3066,21 +3106,112 @@ function toggleValve(zoneId, forceOpen = null, customDuration = null, source = '
   renderAll();
 }
 
-function emergencyStopAll() {
+function isEmergencyStopActive() {
+  return Boolean(state.emergencyStopUntil && state.emergencyStopUntil > Date.now());
+}
+
+function getEmergencyStopRemainingSec() {
+  if (!isEmergencyStopActive()) return 0;
+  return Math.max(0, Math.ceil((state.emergencyStopUntil - Date.now()) / 1000));
+}
+
+function publishEmergencyStopCommand(active, durationSec = 900) {
+  publishMqtt('emergency/stop', { active: Boolean(active), durationSec: active ? durationSec : 0 });
+}
+
+function updateEmergencyStopBtnDom() {
+  const btn = document.getElementById('emergencyStopBtn');
+  if (!btn) return;
+  const span = btn.querySelector('span');
+  const active = isEmergencyStopActive();
+  btn.classList.toggle('is-active', active);
+  btn.setAttribute('aria-pressed', String(active));
+  if (span) {
+    if (active) {
+      const remSec = getEmergencyStopRemainingSec();
+      span.textContent = `${t('action.emergencyStopped')} ${formatCountdown(remSec)}`;
+    } else {
+      span.textContent = t('action.emergencyStop');
+    }
+  }
+}
+
+function activateEmergencyStop(durationSec = 900) {
   let stopped = 0;
+  state.emergencyStopUntil = Date.now() + durationSec * 1000;
   state.zones.forEach((z) => {
     if (z.isOpen) {
+      const remSec = Math.max(0, Math.round(z.remainingSec || 0));
       z.isOpen = false;
       z.remainingSec = 0;
+      z.remainingTwoThirdsSec = 0;
+      if (z.phase !== 'FAULT_LOCKED') {
+        if (remSec > 0) {
+          z.phase = 'QUEUED';
+          z.phaseRemainingSec = remSec;
+        } else if (z.phase === 'WATER_FULL' || z.phase === 'WATER_PRIME' || z.phase === 'WATER_REMAIN') {
+          z.phase = 'IDLE';
+          z.phaseRemainingSec = 0;
+        }
+      }
       stopped++;
-      publishValveCommand(z.id, false, 0);
     }
   });
+  publishEmergencyStopCommand(true, durationSec);
   recalcFlow();
   saveState();
   renderAll();
-  addLog('valve', `DỪNG KHẨN CẤP toàn bộ van (${stopped} van đã đóng).`);
-  showToast(stopped > 0 ? `Đã đóng khẩn cấp ${stopped} van!` : 'Tất cả van hiện đang đóng.');
+  addLog('valve', `DỪNG KHẨN CẤP toàn bộ van (${stopped} van đã đóng, khóa tạm 15 phút).`);
+  showToast(t('estop.activatedToast'));
+}
+
+function resumeQueuedAfterEmergencyStop() {
+  if (isEmergencyStopActive() || isAnyZoneLockedV2()) return;
+  if (state.simMode || state.mode !== 'manual') {
+    dispatchQueuedZonesV2();
+  }
+}
+
+function clearEmergencyStop(autoExpired = false) {
+  const wasSet = Boolean(state.emergencyStopUntil);
+  state.emergencyStopUntil = 0;
+  if (!wasSet && autoExpired) return;
+  if (!autoExpired) {
+    publishEmergencyStopCommand(false, 0);
+  }
+  resumeQueuedAfterEmergencyStop();
+  recalcFlow();
+  saveState();
+  renderAll();
+  addLog(
+    'valve',
+    autoExpired
+      ? 'Hết 15 phút dừng khẩn cấp — đã kiểm tra lại điều kiện để chạy tiếp.'
+      : 'Tắt dừng khẩn cấp thủ công — đã kiểm tra lại điều kiện để chạy tiếp.'
+  );
+  showToast(autoExpired ? t('estop.expiredToast') : t('estop.resumedToast'));
+}
+
+function emergencyStopAll() {
+  if (isEmergencyStopActive()) {
+    openConfirmModal({
+      title: t('estop.confirmResumeTitle'),
+      message: t('estop.confirmResumeMsg'),
+      confirmText: t('estop.slideResume'),
+      requireSlide: true,
+      dangerSlide: false,
+      onConfirm: () => clearEmergencyStop(false),
+    });
+  } else {
+    openConfirmModal({
+      title: t('estop.confirmStopTitle'),
+      message: t('estop.confirmStopMsg'),
+      confirmText: t('estop.slideStop'),
+      requireSlide: true,
+      dangerSlide: true,
+      onConfirm: () => activateEmergencyStop(15 * 60),
+    });
+  }
 }
 
 function recalcFlow() {
@@ -3308,6 +3439,16 @@ function connectMqtt() {
         renderAll();
       } else if (topic.endsWith('/state')) {
         state.esp.online = true;
+        if (typeof data.emergencyStop === 'boolean') {
+          if (data.emergencyStop) {
+            const remSec = typeof data.emergencyRemainingSec === 'number' && data.emergencyRemainingSec > 0
+              ? data.emergencyRemainingSec
+              : 0;
+            state.emergencyStopUntil = remSec > 0 ? Date.now() + remSec * 1000 : Date.now() + 1000;
+          } else {
+            state.emergencyStopUntil = 0;
+          }
+        }
         if (Array.isArray(data.zones)) {
           data.zones.forEach((rz) => {
             const z = state.zones.find((item) => item.id === rz.id);
@@ -3539,7 +3680,7 @@ function isMiddayHeatBlocked() {
 }
 
 function requestZoneCycleV2(z, durationMin = null, source = 'Tự động v2', options = {}) {
-  if (!z || isAnyZoneLockedV2()) return false;
+  if (!z || isEmergencyStopActive() || isAnyZoneLockedV2()) return false;
   if (z.phase !== 'IDLE') return false;
   if (!options.bypassTimeGuard && isMiddayHeatBlocked()) {
     addLog('auto', `Hoãn tưới Van ${z.id} (${z.name}): đang khung giờ trưa nắng gắt 11h–14h (${state.weather.temp}°C > 33°C) để tránh cháy lá.`);
@@ -3726,16 +3867,35 @@ function advanceZoneV2BySeconds(z, dtSec) {
 }
 
 function dispatchQueuedZonesV2() {
-  if (isAnyZoneLockedV2()) return;
+  if (isEmergencyStopActive() || isAnyZoneLockedV2()) return;
   state.zones.forEach((z) => {
     if (z.phase !== 'QUEUED') return;
+
+    const isWetEnough =
+      z.hasSensor !== false &&
+      !z.fixedScheduleRun &&
+      typeof z.soilMoisture === 'number' &&
+      z.soilMoisture >= z.maxMoisture;
+    const isMiddayBlocked =
+      !z.fixedScheduleRun &&
+      isMiddayHeatBlocked() &&
+      (z.hasSensor === false || z.soilMoisture > state.v2Config.emergencyDryPct);
+
+    if (z.rainDetected || isWetEnough || isMiddayBlocked) {
+      z.phase = 'IDLE';
+      z.phaseRemainingSec = 0;
+      z.remainingTwoThirdsSec = 0;
+      addLog('auto', `Hủy lệnh chờ Van ${z.id} (${z.name}): điều kiện hiện tại không cần/không an toàn để tưới.`);
+      return;
+    }
+
     if (state.v2Config.sequentialQueue && hasActiveOpenValveV2()) return;
 
     if (z.phaseRemainingSec > 0 && z.remainingTwoThirdsSec === 0) {
       z.isOpen = true;
       z.remainingSec = z.phaseRemainingSec;
       z.phase = 'WATER_REMAIN';
-      addLog('valve', `Van ${z.id}: Mở van xả nốt 2/3 từ hàng đợi.`);
+      addLog('valve', `Van ${z.id}: Tiếp tục tưới phần còn lại (${Math.ceil(z.phaseRemainingSec / 60)}p) từ hàng đợi.`);
     } else {
       startZoneWateringFromQueueV2(z);
     }
@@ -3748,6 +3908,13 @@ function fastForwardSim(minutes) {
   const stepSec = 15;
   for (let s = 0; s < totalSec; s += stepSec) {
     state.esp.uptimeSec += stepSec;
+    if (state.emergencyStopUntil > 0) {
+      state.emergencyStopUntil -= stepSec * 1000;
+      if (Date.now() >= state.emergencyStopUntil) {
+        clearEmergencyStop(true);
+      }
+      continue;
+    }
     state.zones.forEach((z) => advanceZoneV2BySeconds(z, stepSec));
     dispatchQueuedZonesV2();
   }
@@ -3759,6 +3926,19 @@ function fastForwardSim(minutes) {
 
 function runTick() {
   state.esp.uptimeSec += 1;
+
+  if (state.emergencyStopUntil > 0 && Date.now() >= state.emergencyStopUntil) {
+    clearEmergencyStop(true);
+  }
+
+  if (isEmergencyStopActive()) {
+    recalcFlow();
+    if (!isThemeTransitioning) {
+      updateLiveTelemetryDom();
+      renderFaultBanner();
+    }
+    return;
+  }
 
   if (state.simMode) {
     state.zones.forEach((z) => {
@@ -4040,6 +4220,7 @@ function renderZoneSensors() {
 }
 
 function updateLiveTelemetryDom() {
+  updateEmergencyStopBtnDom();
   const openCount = state.zones.filter((z) => z.isOpen).length;
 
   const badge = document.getElementById('activeValvesBadge');
@@ -5346,6 +5527,7 @@ function renderMqttView() {
     { role: t('mqtt.topicZoneConfig'), topic: `${prefix}/zone/{id}/config` },
     { role: t('mqtt.topicScheduleSet'), topic: `${prefix}/schedule/set` },
     { role: 'Web → ESP32 (Tham số an toàn)', topic: `${prefix}/system/config` },
+    { role: t('mqtt.topicEmergencyStop'), topic: `${prefix}/emergency/stop` },
     { role: 'Web → ESP32 (Reset khóa lỗi)', topic: `${prefix}/fault/reset` },
     { role: 'Web ↔ Web (Đồng bộ cấu hình Retained)', topic: `${prefix}/app/config` },
   ];
@@ -5361,6 +5543,7 @@ function renderMqttView() {
 }
 
 function renderAll() {
+  updateEmergencyStopBtnDom();
   updateLiveTelemetryDom();
   renderOverview();
   renderValves();

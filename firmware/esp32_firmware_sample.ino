@@ -142,6 +142,7 @@ static float s_weather_lat = 21.0285f;
 static float s_weather_lon = 105.8542f;
 
 static uint32_t s_last_telemetry_ms = 0UL;
+static bool s_force_state_publish = false;
 static uint32_t s_last_wifi_retry_ms = 0UL;
 static uint32_t s_last_mqtt_retry_ms = 0UL;
 static uint32_t s_last_weather_ms = 0UL;
@@ -1228,6 +1229,28 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                 }
             }
 
+            (void)snprintf(expected_topic, sizeof(expected_topic), "%s/emergency/stop", TOPIC_PREFIX);
+            if (strncmp(topic, expected_topic, sizeof(expected_topic)) == 0)
+            {
+                bool active = doc["active"] | true;
+                if (active)
+                {
+                    uint32_t dur_sec = (uint32_t)(doc["durationSec"] |
+                                                  ((uint32_t)DEFAULT_EMERGENCY_STOP_MIN * SEC_PER_MINUTE));
+                    uint8_t changed_mask = 0U;
+                    (void)irrigation_emergency_stop_all(&s_ctrl, dur_sec, now_ms, &changed_mask);
+                    sync_all_valve_gpios();
+                    queue_alert("WARN", "EMERGENCY_STOP", 0U, now_ms);
+                    s_force_state_publish = true;
+                }
+                else
+                {
+                    (void)irrigation_clear_emergency_stop(&s_ctrl);
+                    queue_alert("INFO", "EMERGENCY_STOP_CLEARED", 0U, now_ms);
+                    s_force_state_publish = true;
+                }
+            }
+
             (void)snprintf(expected_topic, sizeof(expected_topic), "%s/fault/reset", TOPIC_PREFIX);
             if (strncmp(topic, expected_topic, sizeof(expected_topic)) == 0)
             {
@@ -1417,6 +1440,8 @@ static void ensure_network_nonblocking(uint32_t now_ms)
             (void)s_mqtt.subscribe(sub_topic);
             (void)snprintf(sub_topic, sizeof(sub_topic), "%s/schedule/set", TOPIC_PREFIX);
             (void)s_mqtt.subscribe(sub_topic);
+            (void)snprintf(sub_topic, sizeof(sub_topic), "%s/emergency/stop", TOPIC_PREFIX);
+            (void)s_mqtt.subscribe(sub_topic);
             (void)snprintf(sub_topic, sizeof(sub_topic), "%s/fault/reset", TOPIC_PREFIX);
             (void)s_mqtt.subscribe(sub_topic);
             (void)snprintf(sub_topic, sizeof(sub_topic), "%s/hardware/config", TOPIC_PREFIX);
@@ -1493,7 +1518,9 @@ static void evaluate_local_schedules(uint32_t now_ms)
     struct tm timeinfo;
     uint8_t idx = 0U;
 
-    if ((!s_auto_mode) || ((uint32_t)(now_ms - s_last_sched_check_ms) < SCHEDULE_CHECK_INTERVAL_MS))
+    if ((!s_auto_mode) ||
+        s_ctrl.emergency_stop_active ||
+        ((uint32_t)(now_ms - s_last_sched_check_ms) < SCHEDULE_CHECK_INTERVAL_MS))
     {
         return;
     }
@@ -1556,10 +1583,12 @@ static void publish_telemetry_and_state(uint32_t now_ms, const uint8_t * const s
     (void)snprintf(topic, sizeof(topic), "%s/sensors", TOPIC_PREFIX);
     (void)s_mqtt.publish(topic, payload);
 
-    StaticJsonDocument<1024> state_doc;
+    StaticJsonDocument<1280> state_doc;
     state_doc["uptime"] = now_ms / MS_PER_SECOND;
     state_doc["weatherValid"] = s_ctrl.weather.valid;
     state_doc["rainProb"] = s_ctrl.weather.rain_prob_pct;
+    state_doc["emergencyStop"] = s_ctrl.emergency_stop_active;
+    state_doc["emergencyRemainingSec"] = irrigation_get_emergency_remaining_sec(&s_ctrl, now_ms);
     state_doc["activeQueueZone"] = (s_ctrl.active_queue_zone == IRRIGATION_NO_ACTIVE_ZONE)
                                        ? 0U
                                        : (unsigned int)(s_ctrl.active_queue_zone + 1U);
@@ -1654,6 +1683,14 @@ void loop(void)
     maybe_fetch_weather(now_ms);
     evaluate_local_schedules(now_ms);
 
+    bool estop_expired = false;
+    if ((irrigation_update_emergency_stop(&s_ctrl, now_ms, &estop_expired) == IRRIGATION_OK) &&
+        estop_expired)
+    {
+        queue_alert("INFO", "EMERGENCY_STOP_EXPIRED", 0U, now_ms);
+        s_force_state_publish = true;
+    }
+
     if (irrigation_update_timers(&s_ctrl, now_ms, &expired_mask) == IRRIGATION_OK)
     {
         if (expired_mask != 0U)
@@ -1662,8 +1699,10 @@ void loop(void)
         }
     }
 
-    if ((uint32_t)(now_ms - s_last_telemetry_ms) >= TELEMETRY_INTERVAL_MS)
+    if (s_force_state_publish ||
+        ((uint32_t)(now_ms - s_last_telemetry_ms) >= TELEMETRY_INTERVAL_MS))
     {
+        s_force_state_publish = false;
         s_last_telemetry_ms = now_ms;
 
         for (idx = 0U; idx < IRRIGATION_ZONE_COUNT; idx++)

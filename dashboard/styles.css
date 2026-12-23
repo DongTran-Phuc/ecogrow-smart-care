@@ -549,6 +549,33 @@ code {
   height: 16px;
 }
 
+#emergencyStopBtn {
+  background: #dc2626;
+  border-color: #b91c1c;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#emergencyStopBtn:hover {
+  background: #b91c1c;
+  border-color: #991b1b;
+  color: #ffffff;
+}
+
+#emergencyStopBtn.is-active {
+  background: #b91c1c;
+  border-color: #991b1b;
+  color: #ffffff;
+  box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
+  animation: estopPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes estopPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); }
+  50% { box-shadow: 0 0 0 7px rgba(220, 38, 38, 0); }
+}
+
 .theme-toggle {
   display: inline-grid;
   place-items: center;
@@ -2510,6 +2537,29 @@ input[type="range"] {
   animation: sc-ring 0.8s var(--sc-ease) 0.3s;
 }
 
+.slide-confirm.is-danger .sc-fill {
+  background: rgba(220, 38, 38, 0.14);
+}
+
+.slide-confirm.is-danger .sc-th {
+  background: #dc2626;
+  color: #ffffff;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 8px 16px -8px #dc2626, 0 2px 4px -1px rgba(0, 0, 0, 0.22);
+}
+
+.slide-confirm.is-danger .sc-th:focus-visible {
+  outline-color: #dc2626;
+}
+
+.slide-confirm.is-danger.is-done .sc-tr {
+  background: #dc2626;
+  box-shadow: inset 0 0 0 1px transparent, 0 12px 26px -14px #dc2626;
+}
+
+.slide-confirm.is-danger .sc-ring {
+  box-shadow: 0 0 0 2px #dc2626;
+}
+
 @keyframes sc-ring {
   0% { opacity: 0.6; transform: scale(1); }
   100% { opacity: 0; transform: scale(1.35, 1.9); }
@@ -2910,11 +2960,17 @@ input[type="range"] {
   .btn-emergency span {
     display: none;
   }
+  #emergencyStopBtn.is-active span {
+    display: inline;
+  }
 }
 
 @media (max-width: 480px) {
   .btn-emergency span {
     display: none;
+  }
+  #emergencyStopBtn.is-active span {
+    display: inline;
   }
   .smart-banner {
     padding: 1rem;

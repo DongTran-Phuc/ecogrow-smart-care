@@ -47,6 +47,11 @@ static void step_wait_rain(irrigation_ctrl_t * const ctrl,
                            uint8_t zone_id,
                            uint8_t soil_pct,
                            uint32_t now_ms);
+static void update_rain_detect_baseline(irrigation_zone_t * const zone,
+                                        uint8_t soil_pct,
+                                        uint32_t now_ms);
+static void freeze_shift_wait_timers(irrigation_ctrl_t * const ctrl,
+                                     uint32_t paused_ms);
 static void step_idle_zone(irrigation_ctrl_t * const ctrl,
                            uint8_t zone_id,
                            uint8_t soil_pct,
@@ -408,7 +413,8 @@ static bool enqueue_zone_internal(irrigation_ctrl_t * const ctrl,
     bool accepted = false;
     irrigation_zone_t * const zone = &ctrl->zones[zone_id];
 
-    if ((!is_any_zone_locked(ctrl)) &&
+    if ((!ctrl->emergency_stop_active) &&
+        (!is_any_zone_locked(ctrl)) &&
         (!zone->rain_detected) &&
         (zone->phase == PHASE_IDLE) &&
         (zone->soil_pct < zone->max_moisture_pct))
@@ -425,6 +431,64 @@ static bool enqueue_zone_internal(irrigation_ctrl_t * const ctrl,
     return accepted;
 }
 
+static void update_rain_detect_baseline(irrigation_zone_t * const zone,
+                                        uint8_t soil_pct,
+                                        uint32_t now_ms)
+{
+    if (zone != NULL)
+    {
+        if (!zone->closed_baseline_valid)
+        {
+            zone->baseline_closed_moisture = soil_pct;
+            zone->closed_baseline_valid = true;
+            zone->last_closed_ms = now_ms;
+        }
+        else
+        {
+            uint32_t closed_elapsed_ms = (uint32_t)(now_ms - zone->last_closed_ms);
+
+            if (soil_pct < zone->baseline_closed_moisture)
+            {
+                zone->baseline_closed_moisture = soil_pct;
+            }
+
+            if (closed_elapsed_ms >= ((uint32_t)RAIN_DETECT_SETTLE_SEC * MS_PER_SECOND))
+            {
+                if ((soil_pct > zone->baseline_closed_moisture) &&
+                    ((uint8_t)(soil_pct - zone->baseline_closed_moisture) >= (uint8_t)RAIN_DETECT_DELTA_PCT))
+                {
+                    zone->rain_detected = true;
+                }
+            }
+        }
+
+        if (soil_pct < zone->min_moisture_pct)
+        {
+            zone->rain_detected = false;
+        }
+    }
+}
+
+static void freeze_shift_wait_timers(irrigation_ctrl_t * const ctrl,
+                                     uint32_t paused_ms)
+{
+    uint8_t idx = 0U;
+
+    if ((ctrl != NULL) && (paused_ms > 0UL))
+    {
+        for (idx = 0U; idx < IRRIGATION_ZONE_COUNT; idx++)
+        {
+            zone_phase_t ph = ctrl->zones[idx].phase;
+            if ((ph == PHASE_CHECK_INFILTRATION) ||
+                (ph == PHASE_WAIT_RAIN) ||
+                (ph == PHASE_FAULT_RETRY_WAIT))
+            {
+                ctrl->zones[idx].phase_start_ms += paused_ms;
+            }
+        }
+    }
+}
+
 static void step_idle_zone(irrigation_ctrl_t * const ctrl,
                            uint8_t zone_id,
                            uint8_t soil_pct,
@@ -432,38 +496,11 @@ static void step_idle_zone(irrigation_ctrl_t * const ctrl,
 {
     irrigation_zone_t * const zone = &ctrl->zones[zone_id];
 
-    if (!zone->closed_baseline_valid)
-    {
-        zone->baseline_closed_moisture = soil_pct;
-        zone->closed_baseline_valid = true;
-        zone->last_closed_ms = now_ms;
-    }
-    else
-    {
-        uint32_t closed_elapsed_ms = (uint32_t)(now_ms - zone->last_closed_ms);
+    update_rain_detect_baseline(zone, soil_pct, now_ms);
 
-        if (soil_pct < zone->baseline_closed_moisture)
-        {
-            zone->baseline_closed_moisture = soil_pct;
-        }
-
-        if (closed_elapsed_ms >= ((uint32_t)RAIN_DETECT_SETTLE_SEC * MS_PER_SECOND))
-        {
-            if ((soil_pct > zone->baseline_closed_moisture) &&
-                ((uint8_t)(soil_pct - zone->baseline_closed_moisture) >= (uint8_t)RAIN_DETECT_DELTA_PCT))
-            {
-                zone->rain_detected = true;
-            }
-        }
-    }
-
-    if (soil_pct < zone->min_moisture_pct)
-    {
-        zone->rain_detected = false;
-    }
-
-    /* Emergency dry rescue (<= 25%) bypasses midday guard to save roots immediately */
-    if ((!zone->rain_detected) &&
+    /* Emergency dry rescue (<= 25%) bypasses midday guard unless Emergency Stop is active */
+    if ((!ctrl->emergency_stop_active) &&
+        (!zone->rain_detected) &&
         (!is_any_zone_locked(ctrl)) &&
         (ctrl->sys_cfg.emergency_dry_pct > 0U) &&
         (soil_pct <= ctrl->sys_cfg.emergency_dry_pct))
@@ -483,17 +520,19 @@ static void step_queued_zone(irrigation_ctrl_t * const ctrl,
                      (ctrl->active_queue_zone == (uint8_t)IRRIGATION_NO_ACTIVE_ZONE) ||
                      (ctrl->active_queue_zone == zone_id);
 
-    if (slot_free)
+    if ((soil_pct >= zone->max_moisture_pct) ||
+        (zone->rain_detected) ||
+        (irrigation_is_midday_blocked(ctrl) && (soil_pct > ctrl->sys_cfg.emergency_dry_pct)))
     {
-        if (soil_pct >= zone->max_moisture_pct)
-        {
-            zone->phase = PHASE_IDLE;
-            zone->pending_remain = false;
-            zone->remaining_sec = 0UL;
-            zone->phase_start_ms = now_ms;
-            zone->phase_duration_ms = 0UL;
-        }
-        else if (zone->pending_remain)
+        zone->phase = PHASE_IDLE;
+        zone->pending_remain = false;
+        zone->remaining_sec = 0UL;
+        zone->phase_start_ms = now_ms;
+        zone->phase_duration_ms = 0UL;
+    }
+    else if (slot_free)
+    {
+        if (zone->pending_remain)
         {
             uint32_t rem_sec = zone->remaining_sec;
             zone->pending_remain = false;
@@ -568,6 +607,9 @@ irrigation_status_t irrigation_ctrl_init(irrigation_ctrl_t * const ctrl)
         ctrl->active_queue_zone = (uint8_t)IRRIGATION_NO_ACTIVE_ZONE;
         ctrl->current_hour = 0U;
         ctrl->time_synced = false;
+        ctrl->emergency_stop_active = false;
+        ctrl->emergency_stop_start_ms = 0UL;
+        ctrl->emergency_stop_duration_ms = 0UL;
 
         ctrl->sys_cfg.infiltration_delay_sec =
             (uint32_t)DEFAULT_INFILTRATION_DELAY_MIN * SEC_PER_MINUTE;
@@ -677,6 +719,10 @@ irrigation_status_t irrigation_set_valve(irrigation_ctrl_t * const ctrl,
         status = IRRIGATION_ERR_INVALID_ZONE;
     }
     else if ((target_state != VALVE_CLOSED) && (target_state != VALVE_OPEN))
+    {
+        status = IRRIGATION_ERR_INVALID_ARG;
+    }
+    else if ((target_state == VALVE_OPEN) && ctrl->emergency_stop_active)
     {
         status = IRRIGATION_ERR_INVALID_ARG;
     }
@@ -838,8 +884,20 @@ irrigation_status_t irrigation_evaluate_auto_zone(irrigation_ctrl_t * const ctrl
         }
         ctrl->zones[zone_id].soil_pct = clamped_soil;
 
-        if ((ctrl->zones[zone_id].state == VALVE_CLOSED) &&
-            (clamped_soil < ctrl->zones[zone_id].min_moisture_pct))
+        if (ctrl->emergency_stop_active)
+        {
+            if (ctrl->zones[zone_id].state == VALVE_OPEN)
+            {
+                status = irrigation_set_valve(ctrl, zone_id, VALVE_CLOSED, 0U, now_ms);
+                changed = (status == IRRIGATION_OK);
+            }
+            else
+            {
+                changed = false;
+            }
+        }
+        else if ((ctrl->zones[zone_id].state == VALVE_CLOSED) &&
+                 (clamped_soil < ctrl->zones[zone_id].min_moisture_pct))
         {
             status = irrigation_set_valve(ctrl,
                                           zone_id,
@@ -1019,7 +1077,7 @@ irrigation_status_t irrigation_request_zone_cycle(irrigation_ctrl_t * const ctrl
     }
     else
     {
-        if (!irrigation_is_midday_blocked(ctrl))
+        if ((!ctrl->emergency_stop_active) && (!irrigation_is_midday_blocked(ctrl)))
         {
             accepted = enqueue_zone_internal(ctrl, zone_id, now_ms);
         }
@@ -1050,6 +1108,34 @@ irrigation_status_t irrigation_step(irrigation_ctrl_t * const ctrl,
     }
     else
     {
+        (void)irrigation_update_emergency_stop(ctrl, now_ms, NULL);
+
+        if (ctrl->emergency_stop_active)
+        {
+            for (idx = 0U; idx < IRRIGATION_ZONE_COUNT; idx++)
+            {
+                uint8_t soil = (soil_pcts[idx] > (uint8_t)SOIL_PCT_MAX)
+                                   ? (uint8_t)SOIL_PCT_MAX
+                                   : soil_pcts[idx];
+                ctrl->zones[idx].soil_pct = soil;
+                close_zone_internal(ctrl, idx, soil, now_ms, &valve_changed);
+                if (ctrl->zones[idx].phase != PHASE_FAULT_LOCKED)
+                {
+                    update_rain_detect_baseline(&ctrl->zones[idx], soil, now_ms);
+                }
+            }
+
+            if (valve_changed_mask_out != NULL)
+            {
+                *valve_changed_mask_out = valve_changed;
+            }
+            if (fault_event_mask_out != NULL)
+            {
+                *fault_event_mask_out = 0U;
+            }
+            return status;
+        }
+
         /* Pass 1: Update readings and step active / waiting phases */
         for (idx = 0U; idx < IRRIGATION_ZONE_COUNT; idx++)
         {
@@ -1201,4 +1287,159 @@ bool irrigation_is_midday_blocked(const irrigation_ctrl_t * const ctrl)
     }
 
     return blocked;
+}
+
+irrigation_status_t irrigation_emergency_stop_all(irrigation_ctrl_t * const ctrl,
+                                                  uint32_t pause_sec,
+                                                  uint32_t now_ms,
+                                                  uint8_t * const valve_changed_mask_out)
+{
+    irrigation_status_t status = IRRIGATION_OK;
+    uint32_t clamped_sec = pause_sec;
+    uint32_t max_sec = (uint32_t)MAX_EMERGENCY_STOP_MIN * SEC_PER_MINUTE;
+    uint8_t valve_changed = 0U;
+    uint8_t idx = 0U;
+
+    if (ctrl == NULL)
+    {
+        status = IRRIGATION_ERR_NULL_PTR;
+    }
+    else
+    {
+        if (clamped_sec == 0UL)
+        {
+            clamped_sec = (uint32_t)DEFAULT_EMERGENCY_STOP_MIN * SEC_PER_MINUTE;
+        }
+        if (clamped_sec > max_sec)
+        {
+            clamped_sec = max_sec;
+        }
+
+        ctrl->emergency_stop_active = true;
+        ctrl->emergency_stop_start_ms = now_ms;
+        ctrl->emergency_stop_duration_ms = clamped_sec * MS_PER_SECOND;
+        ctrl->active_queue_zone = (uint8_t)IRRIGATION_NO_ACTIVE_ZONE;
+
+        for (idx = 0U; idx < IRRIGATION_ZONE_COUNT; idx++)
+        {
+            irrigation_zone_t * const zone = &ctrl->zones[idx];
+            if (zone->state == VALVE_OPEN)
+            {
+                uint32_t rem_sec = 0UL;
+                if (zone->duration_ms > 0UL)
+                {
+                    uint32_t elapsed_ms = (uint32_t)(now_ms - zone->start_ms);
+                    if (elapsed_ms < zone->duration_ms)
+                    {
+                        uint32_t rem_ms = zone->duration_ms - elapsed_ms;
+                        rem_sec = (rem_ms + (MS_PER_SECOND - 1UL)) / MS_PER_SECOND;
+                    }
+                }
+
+                close_zone_internal(ctrl, idx, zone->soil_pct, now_ms, &valve_changed);
+
+                if (zone->phase != PHASE_FAULT_LOCKED)
+                {
+                    if (rem_sec > 0UL)
+                    {
+                        zone->remaining_sec = rem_sec;
+                        zone->pending_remain = true;
+                        zone->phase = PHASE_QUEUED;
+                        zone->phase_start_ms = now_ms;
+                        zone->phase_duration_ms = 0UL;
+                    }
+                    else if ((zone->phase == PHASE_WATER_FULL) ||
+                             (zone->phase == PHASE_WATER_PRIME) ||
+                             (zone->phase == PHASE_WATER_REMAIN))
+                    {
+                        zone->remaining_sec = 0UL;
+                        zone->pending_remain = false;
+                        zone->phase = PHASE_IDLE;
+                        zone->phase_start_ms = now_ms;
+                        zone->phase_duration_ms = 0UL;
+                    }
+                    else
+                    {
+                        /* Leave waiting phases paused */
+                    }
+                }
+            }
+        }
+
+        if (valve_changed_mask_out != NULL)
+        {
+            *valve_changed_mask_out = valve_changed;
+        }
+    }
+
+    return status;
+}
+
+irrigation_status_t irrigation_clear_emergency_stop(irrigation_ctrl_t * const ctrl)
+{
+    irrigation_status_t status = IRRIGATION_OK;
+
+    if (ctrl == NULL)
+    {
+        status = IRRIGATION_ERR_NULL_PTR;
+    }
+    else
+    {
+        ctrl->emergency_stop_active = false;
+        ctrl->emergency_stop_duration_ms = 0UL;
+    }
+
+    return status;
+}
+
+irrigation_status_t irrigation_update_emergency_stop(irrigation_ctrl_t * const ctrl,
+                                                     uint32_t now_ms,
+                                                     bool * const expired_out)
+{
+    irrigation_status_t status = IRRIGATION_OK;
+    bool expired = false;
+
+    if (ctrl == NULL)
+    {
+        status = IRRIGATION_ERR_NULL_PTR;
+    }
+    else
+    {
+        if (ctrl->emergency_stop_active)
+        {
+            uint32_t elapsed_ms = (uint32_t)(now_ms - ctrl->emergency_stop_start_ms);
+            if (elapsed_ms >= ctrl->emergency_stop_duration_ms)
+            {
+                freeze_shift_wait_timers(ctrl, ctrl->emergency_stop_duration_ms);
+                ctrl->emergency_stop_active = false;
+                ctrl->emergency_stop_duration_ms = 0UL;
+                expired = true;
+            }
+        }
+
+        if (expired_out != NULL)
+        {
+            *expired_out = expired;
+        }
+    }
+
+    return status;
+}
+
+uint32_t irrigation_get_emergency_remaining_sec(const irrigation_ctrl_t * const ctrl,
+                                                uint32_t now_ms)
+{
+    uint32_t rem_sec = 0UL;
+
+    if ((ctrl != NULL) && ctrl->emergency_stop_active)
+    {
+        uint32_t elapsed_ms = (uint32_t)(now_ms - ctrl->emergency_stop_start_ms);
+        if (elapsed_ms < ctrl->emergency_stop_duration_ms)
+        {
+            uint32_t rem_ms = ctrl->emergency_stop_duration_ms - elapsed_ms;
+            rem_sec = (rem_ms + (MS_PER_SECOND - 1UL)) / MS_PER_SECOND;
+        }
+    }
+
+    return rem_sec;
 }

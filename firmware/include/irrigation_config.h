@@ -107,6 +107,12 @@
 /** @brief Default emergency dry moisture trigger outside schedules (%). */
 #define DEFAULT_EMERGENCY_DRY_PCT       (25U)
 
+/** @brief Default duration for highest-priority emergency stop lockout (minutes). */
+#define DEFAULT_EMERGENCY_STOP_MIN      (15U)
+
+/** @brief Maximum configurable emergency stop lockout duration (minutes). */
+#define MAX_EMERGENCY_STOP_MIN          (120U)
+
 /** @brief Hot ambient temperature threshold for weather duration boost (C). */
 #define WEATHER_HOT_TEMP_C              (34)
 

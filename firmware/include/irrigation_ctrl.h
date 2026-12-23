@@ -122,6 +122,9 @@ typedef struct
     uint8_t                 active_queue_zone;
     uint8_t                 current_hour;
     bool                    time_synced;
+    bool                    emergency_stop_active;
+    uint32_t                emergency_stop_start_ms;
+    uint32_t                emergency_stop_duration_ms;
 } irrigation_ctrl_t;
 
 /**
@@ -318,6 +321,51 @@ irrigation_status_t irrigation_set_time_hour(irrigation_ctrl_t * const ctrl,
  * @return True if watering should be deferred to protect foliage.
  */
 bool irrigation_is_midday_blocked(const irrigation_ctrl_t * const ctrl);
+
+/**
+ * @brief  Activate highest-priority Emergency Stop lockout across all zones.
+ *         Closes all open valves immediately, pauses active watering timers in
+ *         PHASE_QUEUED for conditional resume, preserves queued & fault-locked
+ *         zones, and runs an offline-safe monotonic countdown.
+ * @param  ctrl                   Pointer to controller instance.
+ * @param  pause_sec              Lockout duration in seconds (0 = default 15 min).
+ * @param  now_ms                 Current monotonic timestamp in milliseconds.
+ * @param  valve_changed_mask_out Optional bitmask of zones closed immediately.
+ * @return IRRIGATION_OK on success, or IRRIGATION_ERR_NULL_PTR.
+ */
+irrigation_status_t irrigation_emergency_stop_all(irrigation_ctrl_t * const ctrl,
+                                                  uint32_t pause_sec,
+                                                  uint32_t now_ms,
+                                                  uint8_t * const valve_changed_mask_out);
+
+/**
+ * @brief  Clear Emergency Stop lockout early so queued/paused zones can be
+ *         re-evaluated and resumed on the next controller step.
+ * @param  ctrl Pointer to controller instance.
+ * @return IRRIGATION_OK on success, or IRRIGATION_ERR_NULL_PTR.
+ */
+irrigation_status_t irrigation_clear_emergency_stop(irrigation_ctrl_t * const ctrl);
+
+/**
+ * @brief  Advance offline Emergency Stop countdown and auto-expire safely
+ *         across uint32_t millisecond wraparound.
+ * @param  ctrl        Pointer to controller instance.
+ * @param  now_ms      Current monotonic timestamp in milliseconds.
+ * @param  expired_out Optional flag set true when lockout expires on this call.
+ * @return IRRIGATION_OK on success, or IRRIGATION_ERR_NULL_PTR.
+ */
+irrigation_status_t irrigation_update_emergency_stop(irrigation_ctrl_t * const ctrl,
+                                                     uint32_t now_ms,
+                                                     bool * const expired_out);
+
+/**
+ * @brief  Get remaining Emergency Stop lockout time in seconds (ceiling).
+ * @param  ctrl   Pointer to controller instance.
+ * @param  now_ms Current monotonic timestamp in milliseconds.
+ * @return Remaining seconds while active, or 0 when inactive/expired.
+ */
+uint32_t irrigation_get_emergency_remaining_sec(const irrigation_ctrl_t * const ctrl,
+                                                uint32_t now_ms);
 
 #ifdef __cplusplus
 }
