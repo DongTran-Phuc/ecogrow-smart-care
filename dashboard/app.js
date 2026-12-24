@@ -654,7 +654,8 @@ const I18N = {
     'weather.now': 'Bây giờ',
     'weather.today': 'Hôm nay',
     'weather.tomorrow': 'Ngày mai',
-    'weather.multiDay': 'Dự báo thời tiết nhiều ngày',
+    'weather.multiDay': 'Dự báo 7 ngày',
+    'weather.rainShort': 'Tỉ lệ mưa',
     'weather.viewChart': 'Biểu đồ',
     'weather.viewList': 'Danh sách',
     'weather.shortClear': 'Quang',
@@ -962,7 +963,8 @@ const I18N = {
     'weather.now': 'Now',
     'weather.today': 'Today',
     'weather.tomorrow': 'Tomorrow',
-    'weather.multiDay': 'Multi-day forecast',
+    'weather.multiDay': '7-day forecast',
+    'weather.rainShort': 'Rain',
     'weather.viewChart': 'Chart',
     'weather.viewList': 'List',
     'weather.shortClear': 'Clear',
@@ -2952,6 +2954,26 @@ function getCurrentViewId() {
   return active ? active.id.replace('view-', '') : 'overview';
 }
 
+/* Topbar title: full `views.*` on desktop, short `nav.*` on phones (see dashboard/AGENTS.md rule 6). */
+function updatePageTitle(viewId = getCurrentViewId()) {
+  const pageTitle = document.getElementById('pageTitle');
+  if (!pageTitle) return;
+  const fullText = t(`views.${viewId}`);
+  let shown = fullText;
+  if (window.matchMedia('(max-width: 600px)').matches) {
+    shown = t(`nav.${viewId}`);
+    if (viewId === 'guide' && window.matchMedia('(max-width: 420px)').matches) shown = t('mnav.guide');
+  }
+  pageTitle.textContent = shown;
+  pageTitle.title = fullText;
+}
+
+let pageTitleResizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(pageTitleResizeTimer);
+  pageTitleResizeTimer = setTimeout(() => updatePageTitle(), 150);
+});
+
 function setI18nContent(el, key) {
   const val = t(key);
   if (HTML_I18N_KEYS.has(key)) {
@@ -2995,12 +3017,7 @@ function applyLanguageStatic(animate = false) {
 
   renderGuide();
 
-  const pageTitle = document.getElementById('pageTitle');
-  if (pageTitle) {
-    const titleText = t(`views.${getCurrentViewId()}`);
-    pageTitle.textContent = titleText;
-    pageTitle.title = titleText;
-  }
+  updatePageTitle();
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const targets = Array.from(document.querySelectorAll('[data-i18n]'));
@@ -3237,12 +3254,7 @@ function switchView(viewId) {
 
   positionNavActivePill(false);
 
-  const pageTitle = document.getElementById('pageTitle');
-  if (pageTitle) {
-    const titleText = t(`views.${viewId}`);
-    pageTitle.textContent = titleText;
-    pageTitle.title = titleText;
-  }
+  updatePageTitle(viewId);
   document.querySelector('.topbar')?.classList.remove('topbar-hidden');
   closeMobileSidebar();
 
@@ -6722,6 +6734,8 @@ function renderWeather() {
   const hourly = getEffectiveHourlyWeather();
   const hourlyEl = document.getElementById('weatherHourlyStrip');
   if (hourlyEl) {
+    // Only reserve a rain row when at least one hour has a meaningful rain chance (AGENTS.md rule 1).
+    const hasAnyHourlyRain = hourly.some((h) => (Number(h.rainProb) || 0) >= 20);
     hourlyEl.innerHTML = hourly
       .map(
         (h, idx) => `
@@ -6729,7 +6743,7 @@ function renderWeather() {
         <span class="oppo-hour-time">${idx === 0 ? t('weather.now') : escapeHtml(h.hourLabel)}</span>
         <span class="oppo-hour-glyph">${renderWeatherGlyphSvg(h.code, h.isDay === false, 26)}</span>
         <strong class="oppo-hour-temp">${h.temp}°</strong>
-        <span class="oppo-hour-rain${h.rainProb >= 20 ? '' : ' is-empty'}">${h.rainProb >= 20 ? `${h.rainProb}%` : ''}</span>
+        ${hasAnyHourlyRain ? `<span class="oppo-hour-rain${h.rainProb >= 20 ? '' : ' is-empty'}">${h.rainProb >= 20 ? `${h.rainProb}%` : ''}</span>` : ''}
       </div>`
       )
       .join('');
@@ -6844,7 +6858,7 @@ function renderWeather() {
     }
   }
 
-  const rainLbl = t('weather.rainChance').replace(/:\s*$/, '');
+  const rainLbl = t('weather.rainShort');
   const windLbl = t('weather.wind').replace(/:\s*$/, '');
   const humLbl = t('weather.airHum').replace(/:\s*$/, '');
   const nowBox = document.getElementById('weatherNowBox');
