@@ -1,6 +1,6 @@
 # Báo Cáo Tổng Quan Sản Phẩm — EcoGrow Smart Care
 
-> **Mục đích tài liệu:** Tài liệu tổng hợp đầy đủ về bối cảnh thị trường, kiến trúc phần cứng – phần mềm, các tính năng đã hoàn thiện, kết quả kiểm thử định lượng, điểm khác biệt (USP) và dàn ý 10 slide thuyết trình cho dự án **EcoGrow Smart Care**.
+> **Mục đích tài liệu:** Tài liệu tổng hợp đầy đủ về bối cảnh thị trường, kiến trúc phần cứng – phần mềm, các tính năng đã hoàn thiện, kết quả kiểm thử định lượng và điểm khác biệt (USP) cho dự án **EcoGrow Smart Care**.
 
 ---
 
@@ -203,20 +203,3 @@ flowchart LR
 1. **Định danh thiết bị duy nhất (`Device ID` theo eFuse MAC):** Tách toàn bộ topic theo `ecogrow/<DeviceID>/#` thay cho một prefix cố định.
 2. **Ghép nối qua mã QR & Quản lý đa thiết bị:** Quét mã QR trên hộp mạch để gắn `Device ID` vào tài khoản người dùng — 1 tài khoản điều khiển nhiều bộ tưới và đăng nhập trên mọi thiết bị đều tự nạp đúng vườn của mình.
 3. **Đăng ký tự động & Phân quyền EMQX ACL:** Backend tự tạo tài khoản MQTT khi người dùng đăng ký và gán luật **ACL** cách ly hoàn toàn dữ liệu/quyền điều khiển van giữa các hộ gia đình.
-
----
-
-## 8. Dàn ý 10 Slide Thuyết trình Sản phẩm
-
-| Slide | Tiêu đề Slide | Nội dung cốt lõi trình bày | Gợi ý hình ảnh / Sơ đồ |
-|---|---|---|---|
-| **1** | **Trang bìa** | **EcoGrow Smart Care** — Hệ thống Chăm Cây & Tưới Tiêu Thông Minh Offline-first (ESP32 + Web PWA) | Logo EcoGrow + ảnh mockup Web & App điện thoại |
-| **2** | **Bài toán thực tế** | 3 nỗi đau: tưới lãng phí/úng khi sắp mưa, khó nhớ ngưỡng ẩm từng cây, hệ thống thương mại quá đắt & phụ thuộc pin | 3 icon minh họa (mưa ngập, cây héo, bảng giá đắt) |
-| **3** | **Khảo sát thị trường & Định vị** | Tóm tắt 3 nhóm sản phẩm (Tuya, RainPoint, LinkTap, Gardena) & bảng so sánh cho thấy mức tiết kiệm **5–10x** | Bảng so sánh rút gọn từ Mục 2 |
-| **4** | **Kiến trúc tổng thể & Phần cứng** | 1 trung tâm ESP32 cắm điện gần nhà + cảm biến điện dung có dây (ADC1, tối đa 6 van) + Relay 5V + Van 12V NC + EMQX TLS + Open-Meteo | Sơ đồ Mermaid kiến trúc (Mục 3.1) + ảnh bộ mạch thật |
-| **5** | **Độ bền ngoài trời & Hiệu chuẩn 2 điểm** | 4 kỹ thuật thi công (RC, epoxy, IP65 drip-loop, HDPE) + Hiệu chuẩn từng cảm biến (Không khí `0%` / Cốc nước `100%` / Bỏ qua mặc định `3200/1200`) | Sơ đồ hộp IP65 + minh họa nhúng nước đến vạch trắng |
-| **6** | **Web PWA, Nhận diện cây 3 lớp & Lịch sử 31 ngày** | Liquid Glass trắng/đen, 0–6 van động, nhận diện cây (`16` preset + `206` từ khóa + Wikipedia), **31 slot Retained EMQX (1 giờ/lần + giây thực) + lịch chọn tối đa 7 ngày (rõ/mờ)** | Ảnh chụp màn hình Web & popover lịch chọn 7 ngày |
-| **7** | **Thứ tự ưu tiên & Tưới mồi 1/3 (*Rain Headroom*)** | 6 cấp ưu tiên (Dừng khẩn cấp `15p` offline #1 → Lỗi → Cứu hạn `≤ 25%` → Trưa nắng/Mưa → Mồi `1/3` → Hàng đợi) + 3 kết cục chờ mưa `60p` | Sơ đồ 6 cấp ưu tiên + nhánh chờ mưa 60 phút |
-| **8** | **Cảm biến "ảo" thay phần cứng đắt tiền** | Phát hiện mưa (ẩm tăng $\ge 4\%$ khi van đóng) + Phát hiện tắc van/hết nước/vỡ ống (ADC biên + $\Delta Moisture$ 2 nấc Retry 30p → `FAULT_LOCKED`) | Biểu đồ minh họa $\Delta Moisture$ đạt vs lỗi |
-| **9** | **Chất lượng kỹ thuật & Tối ưu bộ nhớ ESP32** | Lõi C99 thuần v2 **MISRA-C:2012**, Captive Portal + NVS (`ecogrow_hist` `1.288 B`), **JSON tĩnh `781 B`**, **gom `30 → 8` subscriptions**, giảm ròng ~`1.9 KB` static RAM; pass GCC **`0` warnings (6 zones)** | Ảnh terminal GCC pass + sơ đồ 3 tầng NVS → EMQX → Web |
-| **10** | **Demo thực tế & Hướng phát triển** | Demo trực tiếp Web PWA (`ecogrow-smart-care.netlify.app`) + mạch ESP32; lộ trình hiệu chuẩn thực địa (`min_spiffs`) & Multi-tenant (`Device ID` + QR + EMQX ACL) | Mã QR truy cập `https://ecogrow-smart-care.netlify.app` |
