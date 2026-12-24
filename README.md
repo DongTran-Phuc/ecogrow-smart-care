@@ -2,7 +2,7 @@
 
 **EcoGrow Smart Care** là hệ thống IoT chăm sóc sân vườn hoạt động theo kiến trúc **Offline-first**, kết hợp **đo độ ẩm đất trực tiếp tại gốc cây (ESP32 + cảm biến điện dung + van điện từ 12V)** với **dự báo thời tiết trực tuyến (Open-Meteo API)** và **điều khiển bảo mật qua EMQX Cloud MQTT (TLS)**.
 
-- **Web Dashboard PWA trực tuyến:** https://ecogrow-smart-care.netlify.app
+- **Web Dashboard PWA trực tuyến:** https://egrow32.pages.dev *(Cloudflare Pages)* · https://egrow32.netlify.app *(Netlify)*
 - **Báo cáo tổng quan sản phẩm:** [docs/PRODUCT_REPORT.md](docs/PRODUCT_REPORT.md)
 - **Tài liệu luồng vận hành & thuật toán:** [docs/WORKFLOW_GUIDE.md](docs/WORKFLOW_GUIDE.md)
 - **Đặc tả thuật toán an toàn v2:** [docs/smart_irrigation_v2_spec.md](docs/smart_irrigation_v2_spec.md)
@@ -21,7 +21,7 @@ flowchart LR
     RELAY -->|Nguồn 12V DC| VALVES["Van điện từ nước 12V NC<br/>(Linh hoạt 0–6 khu vực)"]
 
     ESP <-->|"MQTT over TLS (Port 8883)"| BROKER["EMQX Cloud Serverless<br/>(Xác thực Username / Password)"]
-    BROKER <-->|"MQTT over WSS (Port 8084)"| WEB["Web Dashboard PWA<br/>(Netlify HTTPS / Mobile App)"]
+    BROKER <-->|"MQTT over WSS (Port 8084)"| WEB["Web Dashboard PWA<br/>(Cloudflare Pages / Netlify HTTPS)"]
 
     METEO["Open-Meteo Weather API<br/>(Nhiệt độ, Độ ẩm KK, Xác suất mưa)"] -->|HTTPS JSON| WEB
     METEO -->|Đồng bộ chu kỳ 30p| ESP
@@ -179,11 +179,12 @@ arduino-cli upload -p COM3 --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs,U
 ```powershell
 python -m http.server 8765 --bind 0.0.0.0 --directory dashboard
 ```
-Mở `http://localhost:8765` trên máy tính hoặc `http://<IP-máy-tính>:8765` trên điện thoại/tablet cùng mạng Wi-Fi. *(Lưu ý: tính năng cài đặt PWA lên màn hình chính yêu cầu chạy qua `HTTPS` trên Netlify hoặc `localhost`.)*
+Mở `http://localhost:8765` trên máy tính hoặc `http://<IP-máy-tính>:8765` trên điện thoại/tablet cùng mạng Wi-Fi. *(Lưu ý: tính năng cài đặt PWA lên màn hình chính yêu cầu chạy qua `HTTPS` trên Cloudflare Pages / Netlify hoặc `localhost`.)*
 
 ---
 
-## 7. Triển khai lên Netlify & Tiết kiệm hạn mức build
+## 7. Triển khai lên Cloudflare Pages & Netlify
 
-- File [netlify.toml](netlify.toml) đã cấu hình `publish = "dashboard"` và điều kiện `ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- dashboard/"` để chỉ build lại trang web khi thư mục `dashboard/` thay đổi.
+- **Cloudflare Pages (`https://egrow32.pages.dev`):** Kết nối trực tiếp nhánh `main` GitHub, publish thư mục `dashboard/` (không cần build command).
+- **Netlify (`https://egrow32.netlify.app`):** File [netlify.toml](netlify.toml) đã cấu hình `publish = "dashboard"` và điều kiện `ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- dashboard/"` để chỉ build lại trang web khi thư mục `dashboard/` thay đổi.
 - Khi chỉ cập nhật firmware hoặc tài liệu (`firmware/`, `docs/`, `README.md`), thêm `[skip ci]` vào cuối commit message để tránh kích hoạt deploy không cần thiết.

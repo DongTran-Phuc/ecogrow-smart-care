@@ -1,19 +1,21 @@
 # Quy trình Phát triển, Chuẩn Code Nhúng & Triển khai (SCM + MISRA-C)
 
-Tài liệu này quy định tiêu chuẩn quản lý mã nguồn (**SCM**), chuẩn lập trình nhúng **MISRA-C:2012 & Ganssle Standard**, quy trình kiểm thử 2 lớp và quy ước tiết kiệm hạn mức build Netlify cho **EcoGrow Smart Care**.
+Tài liệu này quy định tiêu chuẩn quản lý mã nguồn (**SCM**), chuẩn lập trình nhúng **MISRA-C:2012 & Ganssle Standard**, quy trình kiểm thử 2 lớp và quy ước triển khai / tiết kiệm hạn mức build trên **Cloudflare Pages & Netlify** cho **EcoGrow Smart Care**.
 
 ---
 
-## 1. Quy trình Git & Tối ưu hạn mức Netlify
+## 1. Quy trình Git & Triển khai Cloudflare Pages / Netlify
 
-- **`main`:** Nhánh ổn định. Khi đẩy code lên `main`, Netlify tự kiểm tra thay đổi thông qua [netlify.toml](../netlify.toml):
-  ```toml
-  [build]
-    publish = "dashboard"
-    ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- dashboard/"
-  ```
-- **Quy tắc tiết kiệm lượt deploy Netlify:**
-  - Nếu chỉ chỉnh sửa `firmware/`, `docs/` hoặc `README.md`, thêm **`[skip ci]`** vào cuối commit message để Netlify bỏ qua build hoàn toàn.
+- **`main`:** Nhánh ổn định. Khi đẩy code lên `main`, hệ thống tự động triển khai đồng thời lên 2 nền tảng:
+  - **Cloudflare Pages (`https://egrow32.pages.dev`):** Kết nối trực tiếp nhánh `main` GitHub, `destination_dir: dashboard` (không cần build command).
+  - **Netlify (`https://egrow32.netlify.app`):** Tự kiểm tra thay đổi thông qua [netlify.toml](../netlify.toml):
+    ```toml
+    [build]
+      publish = "dashboard"
+      ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- dashboard/"
+    ```
+- **Quy tắc tiết kiệm lượt deploy:**
+  - Nếu chỉ chỉnh sửa `firmware/`, `docs/` hoặc `README.md`, thêm **`[skip ci]`** vào cuối commit message để bỏ qua build không cần thiết.
   - Khi gộp nhiều thay đổi trên `dashboard/`, nên kiểm thử kỹ trên máy cục bộ (`python -m http.server 8765 --bind 0.0.0.0 --directory dashboard`) rồi mới commit & push **1 lần duy nhất**, kèm tăng phiên bản `CACHE_NAME` trong [dashboard/sw.js](../dashboard/sw.js) (hiện tại là `ecogrow-v31`).
 - **Quy ước commit (Conventional Commits):** `feat(...)`, `fix(...)`, `refactor(...)`, `docs(...)`, `test(...)`, `chore(...)`.
 - **Tệp không đưa lên Git (`.gitignore`):** `.netlify/`, `.env`, file biên dịch `*.exe`, thư mục tạm `firmware/build/`, và tài liệu bàn giao cá nhân `PROJECT_HANDOFF.md` (tuyệt đối không commit mật khẩu Wi-Fi hay EMQX lên repository).

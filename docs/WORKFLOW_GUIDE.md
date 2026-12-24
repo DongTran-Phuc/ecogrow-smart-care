@@ -6,7 +6,7 @@
 
 ## 1. Đăng nhập Thực tế vs Dùng thử Giả lập
 
-Khi mở Web Dashboard ([https://ecogrow-smart-care.netlify.app](https://ecogrow-smart-care.netlify.app)):
+Khi mở Web Dashboard ([https://egrow32.pages.dev](https://egrow32.pages.dev) hoặc [https://egrow32.netlify.app](https://egrow32.netlify.app)):
 - **Mặc định hệ thống vào Chế độ Thực tế** ở màn hình Đăng nhập đầu tiên (không điền sẵn tài khoản/mật khẩu cũ):
   - Nhập **Tài khoản** và **Mật khẩu** EMQX của bạn rồi bấm **Đăng nhập** $\rightarrow$ Web kết nối ngầm tới máy chủ EMQX Cloud TLS và tự đồng bộ toàn bộ cấu hình van/lịch đã lưu từ lần trước (`app/config`).
   - Có nút **Đăng xuất** ở góc trên bên phải, trong mục **Cài đặt → Hệ thống** và cuối thanh menu trái để thoát ra màn hình đăng nhập bất kỳ lúc nào.
