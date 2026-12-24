@@ -10,7 +10,7 @@ Khi mở Web Dashboard ([https://ecogrow-smart-care.netlify.app](https://ecogrow
 - **Mặc định hệ thống vào Chế độ Thực tế** ở màn hình Đăng nhập đầu tiên (không điền sẵn tài khoản/mật khẩu cũ):
   - Nhập **Tài khoản** và **Mật khẩu** EMQX của bạn rồi bấm **Đăng nhập** $\rightarrow$ Web kết nối ngầm tới máy chủ EMQX Cloud TLS và tự đồng bộ toàn bộ cấu hình van/lịch đã lưu từ lần trước (`app/config`).
   - Có nút **Đăng xuất** ở góc trên bên phải, trong mục **Cài đặt → Hệ thống** và cuối thanh menu trái để thoát ra màn hình đăng nhập bất kỳ lúc nào.
-- **Dùng thử Chế độ Giả lập:** Bấm **Dùng thử Chế độ Giả lập** trên trang đăng nhập (hoặc bật công tắc trong tab **Chế độ Giả lập**) để chạy thử toàn bộ thuật toán v2 trên trình duyệt. Khi tắt công tắc Giả lập, toàn bộ van mẫu, lịch mẫu và biểu đồ thử nghiệm bị xóa sạch ngay để không lẫn với dữ liệu thật từ ESP32.
+- **Dùng thử Chế độ Giả lập:** Bấm **Dùng thử Chế độ Giả lập** trên trang đăng nhập (hoặc bật công tắc trong tab **Chế độ Giả lập**) để chạy thử toàn bộ thuật toán v2 trên trình duyệt. Khi vào Giả lập, hệ thống tự động tạo sẵn **4 lịch tưới mặc định** cho 3 van mẫu hiển thị rõ trong tab **Lịch tưới** (Van 1: `06:00`; Van 2: `06:15` & `17:15`; Van 3: `06:30`). Khi tắt công tắc Giả lập, toàn bộ van mẫu, lịch mẫu và biểu đồ thử nghiệm bị xóa sạch ngay để không lẫn với dữ liệu thật từ ESP32.
 
 ---
 
@@ -113,4 +113,8 @@ Vào tab **Chế độ Giả lập** (công tắc **ON**) để kiểm thử to�
 4. **Test khóa chênh `< 10%` & Hiệu chuẩn cảm biến 2 điểm:** Mở **Cài đặt van** → kéo 2 thanh trượt sát nhau thấy bị chặn ở mức chênh `10%` kèm thông báo → bấm **`Đo không khí (0%)`** / **`Đo cốc nước (100%)`** xem nhãn *Đã hiệu chuẩn* → bấm **`Bỏ qua / Mặc định`** để quay về `3200 / 1200`.
 5. **Test phát hiện lỗi 2 nấc (tắc van / hết nước):** Bấm **`Lỗi tắc van / Hết nước`** $\rightarrow$ bấm **`Tua nhanh +15 phút`** (qua `12p` ngấm) thấy cảnh báo vàng **Lỗi 1 — Chờ thử lại (`30p`)** $\rightarrow$ tua nhanh thêm 2–3 lần để tự thử lại lần 2 rồi chuyển sang **`FAULT_LOCKED`** (hiện banner đỏ toàn trang) $\rightarrow$ bấm **`Xác nhận & Reset lỗi`**.
 6. **Test lỗi đứt dây cảm biến (Tầng 1):** Bấm **`Lỗi đứt dây ADC (= 0)`** $\rightarrow$ van khóa cứng ngay lập tức với mã `ADC_LOW`.
-7. **Test biểu đồ thời gian tưới 7 ngày:** Mở hoặc giả lập van chạy, sau đó kiểm tra tab **Biểu đồ & Nhật ký** hiển thị **Tổng thời gian tưới 7 ngày qua (Phút)**.
+7. **Test lịch sử 31 ngày, bộ chọn lịch tối đa 7 ngày & độ ẩm 1 giờ/lần:** Mở tab **Biểu đồ & Nhật ký**:
+   - Bấm **`Chọn lịch`**: kiểm tra các ngày có dữ liệu hiển thị **rõ nét kèm chấm xanh**, các ngày mất/chưa có dữ liệu hiển thị **mờ hơn**.
+   - Chọn khoảng xa hơn 7 ngày để thấy hệ thống tự kẹp tối đa **7 ngày**; bấm nút **`7 ngày gần nhất`** để quay về.
+   - Bấm vào 1 cột ngày trên biểu đồ tưới (hoặc dải nút ngày phía trên biểu đồ độ ẩm) để xem đường cong độ ẩm đất **`00h–23h` (1 giờ/lần)** của đúng ngày đó.
+   - Thử mở van giả lập hoặc bấm **`Tua nhanh +15 phút`** rồi quay lại tab **Biểu đồ & Nhật ký** để xác nhận tổng số phút tưới tăng đúng theo thời gian thực (không sai số làm tròn).

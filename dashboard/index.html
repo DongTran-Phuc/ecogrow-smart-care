@@ -78,7 +78,7 @@
       </div>
 
       <button class="sidebar-collapse-btn" id="sidebarCollapseBtn" type="button" aria-controls="sidebar" aria-expanded="true" title="Thu gọn thanh bên" aria-label="Thu gọn thanh bên">
-        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.75 2.5 4.25 6l3.5 3.5"/></svg>
       </button>
 
       <nav class="nav-menu" aria-label="Điều hướng chính">
@@ -199,20 +199,39 @@
 
         <!-- VIEW 1: TRANG CHỦ -->
         <section class="view active" id="view-overview">
-          <!-- Clickable Weather & Smart Decision Banner -->
-          <div class="smart-banner green-frame smart-banner-clickable" id="smartBanner" data-goto="weather" role="button" tabindex="0" aria-label="Xem dự báo thời tiết chi tiết">
-            <div class="smart-banner-main">
-              <div class="smart-weather-icon" id="bannerWeatherIcon">
-                <i data-lucide="sun"></i>
-              </div>
-              <div>
-                <div class="smart-banner-top">
-                  <span class="badge badge-green" id="bannerCityBadge">Hà Nội</span>
-                  <span class="badge badge-outline" id="bannerMultiplierBadge">Hệ số tưới: 100%</span>
+          <!-- Clickable OPPO-style Weather & Smart Decision Widget -->
+          <div class="smart-banner smart-banner-clickable oppo-widget sky-cloudy" id="smartBanner" data-goto="weather" role="button" tabindex="0" aria-label="Xem dự báo thời tiết chi tiết">
+            <div class="banner-oppo-top">
+              <div class="banner-oppo-left">
+                <div class="banner-oppo-loc">
+                  <i data-lucide="map-pin"></i>
+                  <span id="bannerCityBadge">Hà Nội</span>
                 </div>
-                <h2 class="smart-banner-title" id="bannerWeatherSummary">Đang tải dữ liệu thời tiết...</h2>
-                <p class="smart-banner-desc" id="bannerDecisionText">Hệ thống đang phân tích độ ẩm đất từng vùng và dự báo mưa để tối ưu lượng nước.</p>
+                <div class="banner-oppo-temp" id="bannerBigTemp">--°</div>
               </div>
+              <div class="banner-oppo-metrics" aria-label="Chỉ số thời tiết hiện tại">
+                <div class="banner-metric-pill">
+                  <span class="banner-metric-lbl"><i data-lucide="cloud-rain"></i><span data-i18n="weather.rainShort">Tỉ lệ mưa</span></span>
+                  <strong id="bannerRainVal">--%</strong>
+                </div>
+                <div class="banner-metric-pill">
+                  <span class="banner-metric-lbl"><i data-lucide="wind"></i><span data-i18n="weather.wind">Gió</span></span>
+                  <strong id="bannerWindVal">-- km/h</strong>
+                </div>
+                <div class="banner-metric-pill">
+                  <span class="banner-metric-lbl"><i data-lucide="droplets"></i><span data-i18n="weather.airHum">Độ ẩm KK</span></span>
+                  <strong id="bannerHumVal">--%</strong>
+                </div>
+              </div>
+              <div class="banner-oppo-right">
+                <div class="banner-oppo-glyph" id="bannerWeatherIcon"></div>
+                <div class="banner-oppo-cond" id="bannerWeatherSummary">Đang tải...</div>
+              </div>
+            </div>
+            <div class="banner-hourly-strip" id="bannerHourlyStrip"></div>
+            <div class="banner-oppo-foot">
+              <span class="badge banner-mult-pill" id="bannerMultiplierBadge">Hệ số tưới: 100%</span>
+              <p class="smart-banner-desc banner-oppo-desc" id="bannerDecisionText">Hệ thống đang phân tích độ ẩm đất từng vùng và dự báo mưa để tối ưu lượng nước.</p>
             </div>
           </div>
 
@@ -339,37 +358,33 @@
           </div>
         </section>
 
-        <!-- VIEW 4: THỜI TIẾT (CHỈ DỰ BÁO THỜI TIẾT) -->
+        <!-- VIEW 4: THỜI TIẾT (PHONG CÁCH COLOROS / OPPO WEATHER) -->
         <section class="view" id="view-weather">
-          <div class="weather-top-bar card green-frame">
-            <div class="weather-location-pick">
-              <label for="citySelect"><i data-lucide="map-pin"></i> <span data-i18n="weather.areaLabel">Khu vực dự báo thời tiết:</span></label>
-              <select id="citySelect">
-                <option value="hanoi">Hà Nội</option>
-                <option value="hcm">TP. Hồ Chí Minh</option>
-                <option value="danang">Đà Nẵng</option>
-                <option value="dalat">Đà Lạt</option>
-                <option value="cantho">Cần Thơ</option>
-                <option value="haiphong">Hải Phòng</option>
-              </select>
+          <div class="oppo-weather-stage sky-cloudy" id="weatherStage">
+            <div class="oppo-stage-top">
+              <label class="oppo-city-pill" for="citySelect">
+                <i data-lucide="map-pin"></i>
+                <select id="citySelect" aria-label="Khu vực dự báo thời tiết">
+                  <option value="hanoi">Hà Nội</option>
+                </select>
+                <i data-lucide="chevron-down" class="oppo-city-chev"></i>
+              </label>
             </div>
-            <div class="weather-actions">
-              <span class="muted" id="weatherLastSync">Chưa đồng bộ</span>
-              <button class="btn btn-secondary" id="refreshWeatherBtn">
-                <i data-lucide="refresh-cw"></i>
-                <span data-i18n="action.refreshWeather">Cập nhật thời tiết</span>
-              </button>
-            </div>
-          </div>
 
-          <div class="card green-frame">
-            <div class="card-header">
-              <div>
-                <h2 class="card-title" data-i18n="card.weatherNow">Thời tiết hiện tại &amp; Dự báo 5 ngày</h2>
-              </div>
+            <div class="oppo-hero" id="weatherHeroBox"></div>
+
+            <div class="oppo-glass-card oppo-hourly-card">
+              <div class="oppo-hourly-strip" id="weatherHourlyStrip"></div>
             </div>
-            <div class="weather-now-box" id="weatherNowBox"></div>
-            <div class="forecast-grid" id="forecastGrid"></div>
+
+            <div class="oppo-glass-card oppo-daily-card">
+              <div class="oppo-daily-head">
+                <h2 class="oppo-daily-title" data-i18n="weather.multiDay">Dự báo 7 ngày</h2>
+              </div>
+              <div id="forecastGrid"></div>
+            </div>
+
+            <div class="oppo-metrics-row" id="weatherNowBox"></div>
           </div>
 
           <div class="card green-frame weather-impact-card">
@@ -385,11 +400,47 @@
 
         <!-- VIEW 5: BIỂU ĐỒ & NHẬT KÝ -->
         <section class="view" id="view-analytics">
+          <div class="card green-frame analytics-toolbar">
+            <div class="analytics-toolbar-left">
+              <div class="analytics-range-wrap">
+                <button type="button" class="btn btn-secondary history-cal-btn" id="historyCalToggleBtn" aria-expanded="false" aria-controls="historyCalPopover">
+                  <i data-lucide="calendar-days"></i>
+                  <span data-i18n="hist.pickRange">Chọn lịch</span>
+                </button>
+                <div class="history-cal-popover" id="historyCalPopover" hidden role="dialog" aria-label="Chọn khoảng ngày (tối đa 7 ngày)">
+                  <div class="cal-header">
+                    <button type="button" class="icon-btn cal-nav-btn" id="calPrevMonthBtn" aria-label="Tháng trước">
+                      <i data-lucide="chevron-left"></i>
+                    </button>
+                    <strong class="cal-month-title" id="calMonthTitle">Tháng 12, 2026</strong>
+                    <button type="button" class="icon-btn cal-nav-btn" id="calNextMonthBtn" aria-label="Tháng sau">
+                      <i data-lucide="chevron-right"></i>
+                    </button>
+                  </div>
+                  <div class="cal-weekdays" id="calWeekdays"></div>
+                  <div class="cal-grid" id="calDaysGrid"></div>
+                  <div class="cal-hint" id="calHintText">Chọn tối đa 7 ngày liên tiếp</div>
+                  <div class="cal-legend">
+                    <span><i class="cal-legend-dot has"></i> <span data-i18n="hist.hasData">Có dữ liệu</span></span>
+                    <span><i class="cal-legend-dot none"></i> <span data-i18n="hist.noData">Mất / chưa có dữ liệu</span></span>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="btn btn-ghost" id="historyReset7dBtn" data-i18n="hist.last7d">7 ngày gần nhất</button>
+              <span class="badge badge-green" id="historyRangeLabel">--</span>
+            </div>
+            <div class="analytics-toolbar-right">
+              <span class="analytics-legend-inline"><i class="cal-legend-dot has"></i> <span data-i18n="hist.hasData">Có dữ liệu</span></span>
+              <span class="analytics-legend-inline muted"><i class="cal-legend-dot none"></i> <span data-i18n="hist.noData">Mất / chưa có dữ liệu</span></span>
+            </div>
+          </div>
+
           <div class="analytics-charts">
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title" data-i18n="card.waterUsage7d">Tổng thời gian tưới 7 ngày qua (Phút)</h2>
+                  <h2 class="card-title" id="waterUsageChartTitle" data-i18n="card.waterUsage7d">Tổng thời gian tưới 7 ngày qua (Phút)</h2>
+                  <p class="card-subtitle muted" data-i18n="hist.clickBarHint">Bấm vào cột ngày để xem chi tiết độ ẩm 24h</p>
                 </div>
               </div>
               <div class="chart-box-tall">
@@ -400,11 +451,14 @@
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title" data-i18n="card.moistureZones24h">Độ ẩm đất theo từng khu vực (24h)</h2>
+                  <h2 class="card-title" id="zonesMoistureChartTitle" data-i18n="card.moistureZones24h">Độ ẩm đất theo từng khu vực (24h)</h2>
+                  <p class="card-subtitle muted" id="moistureSelectedDateSubtitle">1 giờ / lần (00h–23h)</p>
                 </div>
               </div>
-              <div class="chart-box-tall">
+              <div class="moisture-day-pills" id="moistureDayPills"></div>
+              <div class="chart-box-tall chart-box-rel">
                 <canvas id="zonesMoistureChart"></canvas>
+                <div class="chart-empty-overlay" id="moistureNoDataHint" hidden></div>
               </div>
             </div>
           </div>
@@ -518,119 +572,65 @@
         <!-- VIEW 7: CÀI ĐẶT -->
         <section class="view" id="view-settings">
           <div class="settings-grid">
-            <!-- Smart Auto-Adjust Rules -->
-            <div class="card green-frame">
-              <div class="card-header">
-                <div>
-                  <h2 class="card-title" data-i18n="card.weatherRules">Quy tắc tự chỉnh theo thời tiết</h2>
-                </div>
-              </div>
-
-              <div class="rules-list">
-                <div class="rule-item">
-                  <div class="rule-info">
-                    <strong data-i18n="rule.skipRain">Hoãn tưới khi khả năng mưa cao</strong>
-                    <p><span data-i18n="rule.skipRainDesc">Bỏ qua nếu dự báo xác suất mưa ≥</span> <span id="rainThreshVal">70</span>%</p>
-                    <input type="range" id="rainThreshSlider" min="30" max="95" step="5" value="70" />
+            <div class="settings-col">
+              <!-- Smart Auto-Adjust Rules -->
+              <div class="card green-frame">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title" data-i18n="card.weatherRules">Quy tắc tự chỉnh theo thời tiết</h2>
                   </div>
-                  <label class="switch">
-                    <input type="checkbox" id="ruleSkipRain" checked />
-                    <span class="slider"></span>
-                  </label>
                 </div>
 
-                <div class="rule-item">
-                  <div class="rule-info">
-                    <strong data-i18n="rule.hotBoost">Tăng nước khi nắng nóng (&gt; 34°C)</strong>
-                    <p data-i18n="rule.hotBoostDesc">Tăng thêm +25% thời lượng tưới</p>
+                <div class="rules-list">
+                  <div class="rule-item">
+                    <div class="rule-info">
+                      <strong data-i18n="rule.skipRain">Hoãn tưới khi khả năng mưa cao</strong>
+                      <p><span data-i18n="rule.skipRainDesc">Bỏ qua nếu dự báo xác suất mưa ≥</span> <span id="rainThreshVal">70</span>%</p>
+                      <input type="range" id="rainThreshSlider" min="30" max="95" step="5" value="70" />
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="ruleSkipRain" checked />
+                      <span class="slider"></span>
+                    </label>
                   </div>
-                  <label class="switch">
-                    <input type="checkbox" id="ruleHotBoost" checked />
-                    <span class="slider"></span>
-                  </label>
-                </div>
 
-                <div class="rule-item">
-                  <div class="rule-info">
-                    <strong data-i18n="rule.coolReduce">Giảm nước khi trời mát / ẩm cao</strong>
-                    <p data-i18n="rule.coolReduceDesc">Giảm -30% khi &lt; 22°C và độ ẩm KK &gt; 80%</p>
+                  <div class="rule-item">
+                    <div class="rule-info">
+                      <strong data-i18n="rule.hotBoost">Tăng nước khi nắng nóng (&gt; 34°C)</strong>
+                      <p data-i18n="rule.hotBoostDesc">Tăng thêm +25% thời lượng tưới</p>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="ruleHotBoost" checked />
+                      <span class="slider"></span>
+                    </label>
                   </div>
-                  <label class="switch">
-                    <input type="checkbox" id="ruleCoolReduce" checked />
-                    <span class="slider"></span>
-                  </label>
-                </div>
 
-                <div class="rule-item">
-                  <div class="rule-info">
-                    <strong data-i18n="rule.middayGuard">Tránh tưới giữa trưa nắng gắt (11h–14h)</strong>
-                    <p data-i18n="rule.middayGuardDesc">Tạm hoãn khi nhiệt độ buổi trưa &gt; 33°C</p>
+                  <div class="rule-item">
+                    <div class="rule-info">
+                      <strong data-i18n="rule.coolReduce">Giảm nước khi trời mát / ẩm cao</strong>
+                      <p data-i18n="rule.coolReduceDesc">Giảm -30% khi &lt; 22°C và độ ẩm KK &gt; 80%</p>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="ruleCoolReduce" checked />
+                      <span class="slider"></span>
+                    </label>
                   </div>
-                  <label class="switch">
-                    <input type="checkbox" id="ruleMiddayGuard" checked />
-                    <span class="slider"></span>
-                  </label>
+
+                  <div class="rule-item">
+                    <div class="rule-info">
+                      <strong data-i18n="rule.middayGuard">Tránh tưới giữa trưa nắng gắt (11h–14h)</strong>
+                      <p data-i18n="rule.middayGuardDesc">Tạm hoãn khi nhiệt độ buổi trưa &gt; 33°C</p>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="ruleMiddayGuard" checked />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
                 </div>
+
+                <div class="computed-decision-box" id="computedDecisionBox"></div>
               </div>
 
-              <div class="computed-decision-box" id="computedDecisionBox"></div>
-            </div>
-
-            <!-- v2 Safety & Priming Parameters -->
-            <div class="card green-frame" id="v2ConfigCard">
-              <div class="card-header">
-                <div>
-                  <h2 class="card-title" data-i18n="card.v2Safety">Tham số An toàn &amp; Tưới 2 giai đoạn</h2>
-                </div>
-              </div>
-
-              <div class="v2-config-grid">
-                <div class="form-group">
-                  <label for="cfgInfiltrationMin"><span data-i18n="v2.infiltrationDelay">Thời gian chờ ngấm (phút)</span>: <strong id="cfgInfiltrationVal">12</strong>p</label>
-                  <input type="range" id="cfgInfiltrationMin" min="5" max="20" step="1" value="12" />
-                </div>
-                <div class="form-group">
-                  <label for="cfgMinDeltaPct"><span data-i18n="v2.minDelta">Độ tăng ẩm tối thiểu Δ (%)</span>: <strong id="cfgMinDeltaVal">4</strong>%</label>
-                  <input type="range" id="cfgMinDeltaPct" min="2" max="10" step="1" value="4" />
-                </div>
-                <div class="form-group">
-                  <label for="cfgWaitRainMin"><span data-i18n="v2.waitRainTime">Thời gian chờ mưa tối đa (phút)</span>: <strong id="cfgWaitRainVal">60</strong>p</label>
-                  <input type="range" id="cfgWaitRainMin" min="15" max="120" step="5" value="60" />
-                </div>
-                <div class="form-group">
-                  <label for="cfgFaultRetryMin"><span data-i18n="v2.faultRetryDelay">Chờ tự thử lại sau lỗi 1 (phút)</span>: <strong id="cfgFaultRetryVal">30</strong>p</label>
-                  <input type="range" id="cfgFaultRetryMin" min="5" max="60" step="5" value="30" />
-                </div>
-                <div class="form-group">
-                  <label for="cfgMaxValveOnMin"><span data-i18n="v2.maxValveOn">Giới hạn cứng mở van (phút)</span>: <strong id="cfgMaxValveOnVal">30</strong>p</label>
-                  <input type="range" id="cfgMaxValveOnMin" min="5" max="60" step="5" value="30" />
-                </div>
-                <div class="form-group">
-                  <label for="cfgEmergencyDryPct"><span data-i18n="v2.emergencyDry">Ngưỡng khô khẩn cấp (%)</span>: <strong id="cfgEmergencyDryVal">25</strong>%</label>
-                  <input type="range" id="cfgEmergencyDryPct" min="10" max="40" step="1" value="25" />
-                </div>
-              </div>
-
-              <div class="rule-item v2-seq-row">
-                <div class="rule-info">
-                  <strong data-i18n="v2.seqQueue">Hàng đợi van tuần tự (1 van / lúc)</strong>
-                  <p data-i18n="v2.seqQueueDesc">Giữ áp lực nước ổn định và bảo vệ nguồn 12V khi nhiều vùng cùng đến lịch</p>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" id="cfgSequentialQueue" checked />
-                  <span class="slider"></span>
-                </label>
-              </div>
-
-              <div class="btn-row v2-sync-row">
-                <button type="button" class="btn btn-primary" id="saveV2ConfigBtn">
-                  <i data-lucide="upload-cloud"></i>
-                  <span data-i18n="v2.saveSync">Lưu &amp; Đồng bộ xuống ESP32</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="settings-right-col">
               <!-- Mobile App Card -->
               <div class="card green-frame" id="pwaInstallCard">
                 <div class="card-header">
@@ -652,6 +652,62 @@
                   <div class="pwa-step-item" data-i18n="pwa.iosHint">
                     <strong>iPhone / iPad (Safari):</strong> <em>Chia sẻ (Share)</em> → <em>Thêm vào MH chính</em>.
                   </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-col">
+              <!-- v2 Safety & Priming Parameters -->
+              <div class="card green-frame" id="v2ConfigCard">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title" data-i18n="card.v2Safety">Tham số An toàn &amp; Tưới 2 giai đoạn</h2>
+                  </div>
+                </div>
+
+                <div class="v2-config-grid">
+                  <div class="form-group">
+                    <label for="cfgInfiltrationMin"><span data-i18n="v2.infiltrationDelay">Thời gian chờ ngấm (phút)</span>: <strong id="cfgInfiltrationVal">12</strong>p</label>
+                    <input type="range" id="cfgInfiltrationMin" min="5" max="20" step="1" value="12" />
+                  </div>
+                  <div class="form-group">
+                    <label for="cfgMinDeltaPct"><span data-i18n="v2.minDelta">Độ tăng ẩm tối thiểu Δ (%)</span>: <strong id="cfgMinDeltaVal">4</strong>%</label>
+                    <input type="range" id="cfgMinDeltaPct" min="2" max="10" step="1" value="4" />
+                  </div>
+                  <div class="form-group">
+                    <label for="cfgWaitRainMin"><span data-i18n="v2.waitRainTime">Thời gian chờ mưa tối đa (phút)</span>: <strong id="cfgWaitRainVal">60</strong>p</label>
+                    <input type="range" id="cfgWaitRainMin" min="15" max="120" step="5" value="60" />
+                  </div>
+                  <div class="form-group">
+                    <label for="cfgFaultRetryMin"><span data-i18n="v2.faultRetryDelay">Chờ tự thử lại sau lỗi 1 (phút)</span>: <strong id="cfgFaultRetryVal">30</strong>p</label>
+                    <input type="range" id="cfgFaultRetryMin" min="5" max="60" step="5" value="30" />
+                  </div>
+                  <div class="form-group">
+                    <label for="cfgMaxValveOnMin"><span data-i18n="v2.maxValveOn">Giới hạn cứng mở van (phút)</span>: <strong id="cfgMaxValveOnVal">30</strong>p</label>
+                    <input type="range" id="cfgMaxValveOnMin" min="5" max="60" step="5" value="30" />
+                  </div>
+                  <div class="form-group">
+                    <label for="cfgEmergencyDryPct"><span data-i18n="v2.emergencyDry">Ngưỡng khô khẩn cấp (%)</span>: <strong id="cfgEmergencyDryVal">25</strong>%</label>
+                    <input type="range" id="cfgEmergencyDryPct" min="10" max="40" step="1" value="25" />
+                  </div>
+                </div>
+
+                <div class="rule-item v2-seq-row">
+                  <div class="rule-info">
+                    <strong data-i18n="v2.seqQueue">Hàng đợi van tuần tự (1 van / lúc)</strong>
+                    <p data-i18n="v2.seqQueueDesc">Giữ áp lực nước ổn định và bảo vệ nguồn 12V khi nhiều vùng cùng đến lịch</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="cfgSequentialQueue" checked />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+
+                <div class="btn-row v2-sync-row">
+                  <button type="button" class="btn btn-primary" id="saveV2ConfigBtn">
+                    <i data-lucide="upload-cloud"></i>
+                    <span data-i18n="v2.saveSync">Lưu &amp; Đồng bộ xuống ESP32</span>
+                  </button>
                 </div>
               </div>
 
@@ -1165,7 +1221,7 @@
   <p class="sc-live" id="undoLive" role="status"></p>
 
   <!-- Toast Container -->
-  <div class="toast-container" id="toastContainer"></div>
+  <div class="toast-container" id="toastContainer" role="status" aria-live="polite" aria-atomic="false"></div>
 
   <script src="app.js"></script>
 </body>

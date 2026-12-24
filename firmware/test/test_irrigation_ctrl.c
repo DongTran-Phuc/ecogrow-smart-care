@@ -10,6 +10,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 #include "irrigation_ctrl.h"
 
 static void test_init_and_null_guards(void)
@@ -601,6 +602,161 @@ static void test_v2_smart_mode_and_sensorless_zone(void)
     assert(ctrl.zones[1].duration_ms == (6UL * MS_PER_MINUTE));
 }
 
+static void test_history_ring_buffer_7_days(void)
+{
+    irrigation_history_t hist;
+    uint8_t idx = 0U;
+    uint32_t d = 0UL;
+    uint8_t count_found = 0U;
+
+    assert(irrigation_history_init(NULL) == IRRIGATION_ERR_NULL_PTR);
+    assert(irrigation_history_init(&hist) == IRRIGATION_OK);
+    assert(hist.magic == (uint32_t)HISTORY_NVS_MAGIC);
+
+    assert(irrigation_history_find_or_create_day(&hist, 20261200UL, &idx) == IRRIGATION_ERR_INVALID_ARG);
+    assert(irrigation_history_find_or_create_day(&hist, 20191224UL, &idx) == IRRIGATION_ERR_INVALID_ARG);
+    assert(irrigation_history_find_or_create_day(NULL, 20261224UL, &idx) == IRRIGATION_ERR_NULL_PTR);
+
+    /* Insert 9 consecutive days -> oldest 2 must be evicted */
+    for (d = 1UL; d <= 9UL; d++)
+    {
+        assert(irrigation_history_find_or_create_day(&hist, 20261210UL + d, &idx) == IRRIGATION_OK);
+        hist.days[idx].water_sec_total = d * 60UL;
+    }
+
+    for (d = 0UL; d < (uint32_t)HISTORY_LOCAL_DAYS; d++)
+    {
+        assert(hist.days[d].date_ymd >= 20261213UL);
+        assert(hist.days[d].date_ymd <= 20261219UL);
+        count_found++;
+    }
+    assert(count_found == (uint8_t)HISTORY_LOCAL_DAYS);
+}
+
+static void test_history_watering_exact_seconds_and_wrap(void)
+{
+    irrigation_ctrl_t ctrl;
+    irrigation_history_t hist;
+    uint32_t now = 0xFFFFFF00UL;
+    uint32_t i = 0UL;
+    bool closed_ev = false;
+    bool any_open = false;
+    uint8_t idx = 0U;
+
+    assert(irrigation_ctrl_init(&ctrl) == IRRIGATION_OK);
+    assert(irrigation_history_init(&hist) == IRRIGATION_OK);
+
+    /* Open valve 0 and wrap millis() across 0xFFFFFFFF -> accumulate exactly 60s (no +20% rounding drift) */
+    assert(irrigation_history_tick_watering(&hist, &ctrl, now, true, 20261224UL, &closed_ev, &any_open) == IRRIGATION_OK);
+    assert(!any_open);
+    assert(!closed_ev);
+
+    assert(irrigation_set_valve(&ctrl, 0U, VALVE_OPEN, 5U, now) == IRRIGATION_OK);
+    assert(irrigation_history_tick_watering(&hist, &ctrl, now, true, 20261224UL, &closed_ev, &any_open) == IRRIGATION_OK);
+    assert(any_open);
+
+    for (i = 0UL; i < 60UL; i++)
+    {
+        now += 1000UL;
+        assert(irrigation_history_tick_watering(&hist, &ctrl, now, true, 20261224UL, &closed_ev, &any_open) == IRRIGATION_OK);
+        assert(any_open);
+    }
+
+    /* Two sub-second 500ms ticks must sum to exactly 1 extra second */
+    now += 500UL;
+    assert(irrigation_history_tick_watering(&hist, &ctrl, now, true, 20261224UL, &closed_ev, &any_open) == IRRIGATION_OK);
+    now += 500UL;
+    assert(irrigation_history_tick_watering(&hist, &ctrl, now, true, 20261224UL, &closed_ev, &any_open) == IRRIGATION_OK);
+
+    /* Close valve 0 -> closed_ev must fire */
+    assert(irrigation_set_valve(&ctrl, 0U, VALVE_CLOSED, 0U, now) == IRRIGATION_OK);
+    assert(irrigation_history_tick_watering(&hist, &ctrl, now, true, 20261224UL, &closed_ev, &any_open) == IRRIGATION_OK);
+    assert(closed_ev);
+    assert(!any_open);
+
+    assert(irrigation_history_find_or_create_day(&hist, 20261224UL, &idx) == IRRIGATION_OK);
+    assert(hist.days[idx].water_sec_zone[0] == 61UL);
+    assert(hist.days[idx].water_sec_total == 61UL);
+    assert(hist.days[idx].dirty_sync == 1U);
+
+    /* Buffer seconds while NTP unsynced, then flush into synced day */
+    assert(irrigation_set_valve(&ctrl, 1U, VALVE_OPEN, 5U, now) == IRRIGATION_OK);
+    assert(irrigation_history_tick_watering(&hist, &ctrl, now, false, 0UL, &closed_ev, &any_open) == IRRIGATION_OK);
+    now += 15000UL;
+    assert(irrigation_history_tick_watering(&hist, &ctrl, now, false, 0UL, &closed_ev, &any_open) == IRRIGATION_OK);
+    assert(hist.pending_water_sec[1] == 15UL);
+
+    assert(irrigation_set_valve(&ctrl, 1U, VALVE_CLOSED, 0U, now) == IRRIGATION_OK);
+    assert(irrigation_history_tick_watering(&hist, &ctrl, now, true, 20261224UL, &closed_ev, &any_open) == IRRIGATION_OK);
+    assert(closed_ev);
+    assert(hist.pending_water_sec[1] == 0UL);
+    assert(hist.days[idx].water_sec_zone[1] == 15UL);
+    assert(hist.days[idx].water_sec_total == 76UL);
+}
+
+static void test_history_hourly_soil_mean_and_invalid(void)
+{
+    irrigation_history_t hist;
+    uint8_t soils_a[IRRIGATION_ZONE_COUNT] = { 40U, 50U, 60U, 0U, 0U, 0U };
+    uint8_t soils_b[IRRIGATION_ZONE_COUNT] = { 46U, 55U, 60U, 0U, 0U, 0U };
+    uint8_t soils_c[IRRIGATION_ZONE_COUNT] = { 50U, 52U, 70U, 0U, 0U, 0U };
+    bool valid[IRRIGATION_ZONE_COUNT] = { true, true, false, false, false, false };
+    bool persist = false;
+    uint8_t idx = 0U;
+
+    assert(irrigation_history_init(&hist) == IRRIGATION_OK);
+    assert(irrigation_history_record_soil(&hist, 20261224UL, 24U, soils_a, valid, &persist) == IRRIGATION_ERR_INVALID_ARG);
+
+    /* First sample at 08:00 writes immediately */
+    assert(irrigation_history_record_soil(&hist, 20261224UL, 8U, soils_a, valid, &persist) == IRRIGATION_OK);
+    assert(persist == true);
+    assert(irrigation_history_find_or_create_day(&hist, 20261224UL, &idx) == IRRIGATION_OK);
+    assert(hist.days[idx].soil_hourly[0][8] == 40);
+    assert(hist.days[idx].soil_hourly[2][8] == (int8_t)HISTORY_SOIL_UNSET);
+
+    /* Second sample in same hour does not trigger extra NVS write */
+    assert(irrigation_history_record_soil(&hist, 20261224UL, 8U, soils_b, valid, &persist) == IRRIGATION_OK);
+    assert(persist == false);
+
+    /* Rolling into 09:00 flushes rounded mean for hour 08:00: Z0=(40+46)/2=43, Z1=(50+55+1)/2=53 */
+    assert(irrigation_history_record_soil(&hist, 20261224UL, 9U, soils_c, valid, &persist) == IRRIGATION_OK);
+    assert(persist == true);
+    assert(hist.days[idx].soil_hourly[0][8] == 43);
+    assert(hist.days[idx].soil_hourly[1][8] == 53);
+    assert(hist.days[idx].soil_hourly[2][8] == (int8_t)HISTORY_SOIL_UNSET);
+    assert(hist.days[idx].soil_hourly[0][9] == 50);
+}
+
+static void test_history_json_format_and_size(void)
+{
+    irrigation_history_t hist;
+    char buf[MQTT_PAYLOAD_BUF_SIZE];
+    char tiny[32];
+    size_t len = 0U;
+    uint8_t idx = 0U;
+
+    assert(irrigation_history_init(&hist) == IRRIGATION_OK);
+    assert(irrigation_history_find_or_create_day(&hist, 20261224UL, &idx) == IRRIGATION_OK);
+
+    /* Worst-case all-null payload must fit comfortably below MQTT_PAYLOAD_BUF_SIZE (1536) */
+    assert(irrigation_history_format_day_json(&hist.days[idx], buf, sizeof(buf), &len) == IRRIGATION_OK);
+    assert(len > 100U);
+    assert(len <= 850U);
+    assert(len < (size_t)MQTT_PAYLOAD_BUF_SIZE);
+    assert(strstr(buf, "\"d\":\"2026-12-24\"") != NULL);
+    assert(strstr(buf, "null") != NULL);
+
+    hist.days[idx].water_sec_zone[0] = 600UL;
+    hist.days[idx].water_sec_total = 600UL;
+    hist.days[idx].soil_hourly[0][6] = 58;
+    assert(irrigation_history_format_day_json(&hist.days[idx], buf, sizeof(buf), &len) == IRRIGATION_OK);
+    assert(strstr(buf, "\"w\":600,\"wz\":[600,0,0,0,0,0]") != NULL);
+    assert(strstr(buf, "58") != NULL);
+
+    assert(irrigation_history_format_day_json(&hist.days[idx], tiny, sizeof(tiny), &len) == IRRIGATION_ERR_INVALID_ARG);
+    assert(irrigation_history_format_day_json(NULL, buf, sizeof(buf), &len) == IRRIGATION_ERR_NULL_PTR);
+}
+
 int main(void)
 {
     test_init_and_null_guards();
@@ -615,6 +771,10 @@ int main(void)
     test_v2_sys_config_bounds();
     test_v2_soil_calibration();
     test_v2_smart_mode_and_sensorless_zone();
+    test_history_ring_buffer_7_days();
+    test_history_watering_exact_seconds_and_wrap();
+    test_history_hourly_soil_mean_and_invalid();
+    test_history_json_format_and_size();
 
     (void)printf("ALL MISRA-C v2 IRRIGATION TESTS PASSED (%u zones).\n",
                  (unsigned int)IRRIGATION_ZONE_COUNT);

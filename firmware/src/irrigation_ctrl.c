@@ -8,10 +8,21 @@
 
 #include "irrigation_ctrl.h"
 #include <stddef.h>
+#include <stdio.h>
 
 /* -------------------------------------------------------------------------- */
 /* Private Helper Prototypes                                                  */
 /* -------------------------------------------------------------------------- */
+
+static bool is_valid_date_ymd(uint32_t date_ymd);
+static bool append_json_str(char * const buf,
+                            size_t buf_size,
+                            size_t * const offset,
+                            const char * const text);
+static bool append_json_uint(char * const buf,
+                             size_t buf_size,
+                             size_t * const offset,
+                             uint32_t val);
 
 static void reset_zone_runtime_fields(irrigation_zone_t * const zone);
 static bool is_any_zone_locked(const irrigation_ctrl_t * const ctrl);
@@ -1541,4 +1552,532 @@ uint32_t irrigation_get_emergency_remaining_sec(const irrigation_ctrl_t * const 
     }
 
     return rem_sec;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Telemetry History Implementation (7-day NVS + Hourly Soil + Exact Seconds) */
+/* -------------------------------------------------------------------------- */
+
+static bool is_valid_date_ymd(uint32_t date_ymd)
+{
+    uint32_t year = date_ymd / 10000UL;
+    uint32_t month = (date_ymd / 100UL) % 100UL;
+    uint32_t day = date_ymd % 100UL;
+    bool valid = false;
+
+    if ((year >= 2020UL) && (year <= 2199UL) &&
+        (month >= 1UL) && (month <= 12UL) &&
+        (day >= 1UL) && (day <= 31UL))
+    {
+        valid = true;
+    }
+
+    return valid;
+}
+
+static bool append_json_str(char * const buf,
+                            size_t buf_size,
+                            size_t * const offset,
+                            const char * const text)
+{
+    bool ok = false;
+
+    if ((buf != NULL) && (offset != NULL) && (text != NULL) && (*offset < buf_size))
+    {
+        size_t idx = 0U;
+        size_t pos = *offset;
+        while ((text[idx] != '\0') && ((pos + 1U) < buf_size))
+        {
+            buf[pos] = text[idx];
+            pos++;
+            idx++;
+        }
+        if (text[idx] == '\0')
+        {
+            buf[pos] = '\0';
+            *offset = pos;
+            ok = true;
+        }
+    }
+
+    return ok;
+}
+
+static bool append_json_uint(char * const buf,
+                             size_t buf_size,
+                             size_t * const offset,
+                             uint32_t val)
+{
+    bool ok = false;
+
+    if ((buf != NULL) && (offset != NULL) && (*offset < buf_size))
+    {
+        size_t avail = buf_size - *offset;
+        int written = snprintf(&buf[*offset], avail, "%lu", (unsigned long)val);
+        if ((written > 0) && ((size_t)written < avail))
+        {
+            *offset += (size_t)written;
+            ok = true;
+        }
+    }
+
+    return ok;
+}
+
+irrigation_status_t irrigation_history_init(irrigation_history_t * const hist)
+{
+    irrigation_status_t status = IRRIGATION_OK;
+    uint8_t d = 0U;
+    uint8_t z = 0U;
+    uint8_t h = 0U;
+
+    if (hist == NULL)
+    {
+        status = IRRIGATION_ERR_NULL_PTR;
+    }
+    else
+    {
+        hist->magic = (uint32_t)HISTORY_NVS_MAGIC;
+        hist->active_date_ymd = 0UL;
+        hist->active_hour = 0U;
+        hist->active_hour_valid = false;
+        hist->last_water_tick_ms = 0UL;
+        hist->water_tick_init = false;
+        hist->prev_open_mask = 0U;
+
+        for (z = 0U; z < IRRIGATION_ZONE_COUNT; z++)
+        {
+            hist->hour_soil_sum[z] = 0UL;
+            hist->hour_soil_cnt[z] = 0U;
+            hist->water_ms_rem[z] = 0UL;
+            hist->pending_water_sec[z] = 0UL;
+        }
+
+        for (d = 0U; d < HISTORY_LOCAL_DAYS; d++)
+        {
+            hist->days[d].date_ymd = 0UL;
+            hist->days[d].water_sec_total = 0UL;
+            hist->days[d].hour_sampled_mask = 0UL;
+            hist->days[d].dirty_sync = 0U;
+            for (z = 0U; z < IRRIGATION_ZONE_COUNT; z++)
+            {
+                hist->days[d].water_sec_zone[z] = 0UL;
+                for (h = 0U; h < HISTORY_HOURS_PER_DAY; h++)
+                {
+                    hist->days[d].soil_hourly[z][h] = (int8_t)HISTORY_SOIL_UNSET;
+                }
+            }
+        }
+    }
+
+    return status;
+}
+
+irrigation_status_t irrigation_history_find_or_create_day(irrigation_history_t * const hist,
+                                                          uint32_t date_ymd,
+                                                          uint8_t * const out_idx)
+{
+    irrigation_status_t status = IRRIGATION_OK;
+    uint8_t d = 0U;
+    uint8_t found_idx = (uint8_t)HISTORY_LOCAL_DAYS;
+    uint8_t empty_idx = (uint8_t)HISTORY_LOCAL_DAYS;
+    uint8_t oldest_idx = 0U;
+    uint32_t oldest_ymd = 0xFFFFFFFFUL;
+
+    if ((hist == NULL) || (out_idx == NULL))
+    {
+        status = IRRIGATION_ERR_NULL_PTR;
+    }
+    else if (!is_valid_date_ymd(date_ymd))
+    {
+        status = IRRIGATION_ERR_INVALID_ARG;
+    }
+    else
+    {
+        for (d = 0U; d < HISTORY_LOCAL_DAYS; d++)
+        {
+            uint32_t slot_ymd = hist->days[d].date_ymd;
+            if (slot_ymd == date_ymd)
+            {
+                found_idx = d;
+                break;
+            }
+            if ((slot_ymd == 0UL) && (empty_idx == (uint8_t)HISTORY_LOCAL_DAYS))
+            {
+                empty_idx = d;
+            }
+            if ((slot_ymd != 0UL) && (slot_ymd < oldest_ymd))
+            {
+                oldest_ymd = slot_ymd;
+                oldest_idx = d;
+            }
+        }
+
+        if (found_idx < (uint8_t)HISTORY_LOCAL_DAYS)
+        {
+            *out_idx = found_idx;
+        }
+        else
+        {
+            uint8_t target = (empty_idx < (uint8_t)HISTORY_LOCAL_DAYS) ? empty_idx : oldest_idx;
+            uint8_t z = 0U;
+            uint8_t h = 0U;
+
+            hist->days[target].date_ymd = date_ymd;
+            hist->days[target].water_sec_total = 0UL;
+            hist->days[target].hour_sampled_mask = 0UL;
+            hist->days[target].dirty_sync = 1U;
+            for (z = 0U; z < IRRIGATION_ZONE_COUNT; z++)
+            {
+                hist->days[target].water_sec_zone[z] = 0UL;
+                for (h = 0U; h < HISTORY_HOURS_PER_DAY; h++)
+                {
+                    hist->days[target].soil_hourly[z][h] = (int8_t)HISTORY_SOIL_UNSET;
+                }
+            }
+            *out_idx = target;
+        }
+    }
+
+    return status;
+}
+
+irrigation_status_t irrigation_history_tick_watering(irrigation_history_t * const hist,
+                                                     const irrigation_ctrl_t * const ctrl,
+                                                     uint32_t now_ms,
+                                                     bool time_synced,
+                                                     uint32_t date_ymd,
+                                                     bool * const closed_event_out,
+                                                     bool * const any_open_out)
+{
+    irrigation_status_t status = IRRIGATION_OK;
+    bool closed_event = false;
+    bool any_open = false;
+
+    if ((hist == NULL) || (ctrl == NULL))
+    {
+        status = IRRIGATION_ERR_NULL_PTR;
+    }
+    else
+    {
+        uint8_t z = 0U;
+        uint8_t cur_open_mask = 0U;
+
+        for (z = 0U; z < IRRIGATION_ZONE_COUNT; z++)
+        {
+            if (ctrl->zones[z].state == VALVE_OPEN)
+            {
+                cur_open_mask |= (uint8_t)(1U << z);
+                any_open = true;
+            }
+        }
+
+        if (!hist->water_tick_init)
+        {
+            hist->last_water_tick_ms = now_ms;
+            hist->prev_open_mask = cur_open_mask;
+            hist->water_tick_init = true;
+        }
+        else
+        {
+            uint32_t dt_ms = (uint32_t)(now_ms - hist->last_water_tick_ms);
+            bool valid_date = time_synced && is_valid_date_ymd(date_ymd);
+            uint8_t day_idx = 0U;
+            bool day_ready = false;
+
+            hist->last_water_tick_ms = now_ms;
+
+            if (valid_date &&
+                (irrigation_history_find_or_create_day(hist, date_ymd, &day_idx) == IRRIGATION_OK))
+            {
+                day_ready = true;
+            }
+
+            for (z = 0U; z < IRRIGATION_ZONE_COUNT; z++)
+            {
+                uint8_t zbit = (uint8_t)(1U << z);
+                bool was_open = ((hist->prev_open_mask & zbit) != 0U);
+                bool is_open = ((cur_open_mask & zbit) != 0U);
+                uint32_t add_sec = 0UL;
+
+                if (was_open)
+                {
+                    uint32_t total_ms = hist->water_ms_rem[z] + dt_ms;
+                    add_sec = total_ms / MS_PER_SECOND;
+                    hist->water_ms_rem[z] = total_ms % MS_PER_SECOND;
+                }
+                else if (is_open)
+                {
+                    hist->water_ms_rem[z] = 0UL;
+                }
+                else
+                {
+                    /* Closed zone stays idle */
+                }
+
+                if (day_ready)
+                {
+                    uint32_t flush_sec = hist->pending_water_sec[z];
+                    uint32_t credit_sec = add_sec + flush_sec;
+                    if (flush_sec > 0UL)
+                    {
+                        hist->pending_water_sec[z] = 0UL;
+                        closed_event = true;
+                    }
+                    if (credit_sec > 0UL)
+                    {
+                        hist->days[day_idx].water_sec_zone[z] += credit_sec;
+                        hist->days[day_idx].water_sec_total += credit_sec;
+                        hist->days[day_idx].dirty_sync = 1U;
+                    }
+                }
+                else if (add_sec > 0UL)
+                {
+                    hist->pending_water_sec[z] += add_sec;
+                }
+                else
+                {
+                    /* Nothing to buffer */
+                }
+
+                if (was_open && (!is_open))
+                {
+                    hist->water_ms_rem[z] = 0UL;
+                    closed_event = true;
+                }
+            }
+
+            hist->prev_open_mask = cur_open_mask;
+        }
+
+        if (closed_event_out != NULL)
+        {
+            *closed_event_out = closed_event;
+        }
+        if (any_open_out != NULL)
+        {
+            *any_open_out = any_open;
+        }
+    }
+
+    return status;
+}
+
+irrigation_status_t irrigation_history_record_soil(irrigation_history_t * const hist,
+                                                   uint32_t date_ymd,
+                                                   uint8_t hour,
+                                                   const uint8_t * const soils,
+                                                   const bool * const valid_mask,
+                                                   bool * const should_persist_out)
+{
+    irrigation_status_t status = IRRIGATION_OK;
+    bool should_persist = false;
+
+    if ((hist == NULL) || (soils == NULL) || (valid_mask == NULL))
+    {
+        status = IRRIGATION_ERR_NULL_PTR;
+    }
+    else if ((!is_valid_date_ymd(date_ymd)) || (hour >= (uint8_t)HISTORY_HOURS_PER_DAY))
+    {
+        status = IRRIGATION_ERR_INVALID_ARG;
+    }
+    else
+    {
+        uint8_t z = 0U;
+        uint8_t day_idx = 0U;
+        uint32_t hour_bit = (uint32_t)(1UL << hour);
+
+        if (hist->active_hour_valid &&
+            ((hist->active_date_ymd != date_ymd) || (hist->active_hour != hour)))
+        {
+            uint8_t prev_idx = 0U;
+            if (is_valid_date_ymd(hist->active_date_ymd) &&
+                (hist->active_hour < (uint8_t)HISTORY_HOURS_PER_DAY) &&
+                (irrigation_history_find_or_create_day(hist, hist->active_date_ymd, &prev_idx) == IRRIGATION_OK))
+            {
+                bool flushed_any = false;
+                for (z = 0U; z < IRRIGATION_ZONE_COUNT; z++)
+                {
+                    if (hist->hour_soil_cnt[z] > 0U)
+                    {
+                        uint32_t cnt = (uint32_t)hist->hour_soil_cnt[z];
+                        uint32_t mean = (hist->hour_soil_sum[z] + (cnt / (uint32_t)2U)) / cnt;
+                        if (mean > (uint32_t)SOIL_PCT_MAX)
+                        {
+                            mean = (uint32_t)SOIL_PCT_MAX;
+                        }
+                        hist->days[prev_idx].soil_hourly[z][hist->active_hour] = (int8_t)mean;
+                        flushed_any = true;
+                    }
+                }
+                if (flushed_any)
+                {
+                    hist->days[prev_idx].hour_sampled_mask |= (uint32_t)(1UL << hist->active_hour);
+                    hist->days[prev_idx].dirty_sync = 1U;
+                    should_persist = true;
+                }
+            }
+
+            for (z = 0U; z < IRRIGATION_ZONE_COUNT; z++)
+            {
+                hist->hour_soil_sum[z] = 0UL;
+                hist->hour_soil_cnt[z] = 0U;
+            }
+        }
+
+        hist->active_date_ymd = date_ymd;
+        hist->active_hour = hour;
+        hist->active_hour_valid = true;
+
+        status = irrigation_history_find_or_create_day(hist, date_ymd, &day_idx);
+        if (status == IRRIGATION_OK)
+        {
+            bool is_first_in_hour = ((hist->days[day_idx].hour_sampled_mask & hour_bit) == 0UL);
+            for (z = 0U; z < IRRIGATION_ZONE_COUNT; z++)
+            {
+                if (valid_mask[z] && (soils[z] <= (uint8_t)SOIL_PCT_MAX))
+                {
+                    if (hist->hour_soil_cnt[z] < 0xFFFFU)
+                    {
+                        hist->hour_soil_sum[z] += (uint32_t)soils[z];
+                        hist->hour_soil_cnt[z]++;
+                    }
+
+                    if (is_first_in_hour ||
+                        (hist->days[day_idx].soil_hourly[z][hour] == (int8_t)HISTORY_SOIL_UNSET))
+                    {
+                        hist->days[day_idx].soil_hourly[z][hour] = (int8_t)soils[z];
+                        hist->days[day_idx].dirty_sync = 1U;
+                        should_persist = true;
+                    }
+                }
+            }
+
+            if (is_first_in_hour)
+            {
+                hist->days[day_idx].hour_sampled_mask |= hour_bit;
+                hist->days[day_idx].dirty_sync = 1U;
+                should_persist = true;
+            }
+        }
+
+        if (should_persist_out != NULL)
+        {
+            *should_persist_out = should_persist;
+        }
+    }
+
+    return status;
+}
+
+irrigation_status_t irrigation_history_format_day_json(const history_day_record_t * const day,
+                                                       char * const buf,
+                                                       size_t buf_size,
+                                                       size_t * const out_len)
+{
+    irrigation_status_t status = IRRIGATION_OK;
+    size_t offset = 0U;
+
+    if ((day == NULL) || (buf == NULL))
+    {
+        status = IRRIGATION_ERR_NULL_PTR;
+    }
+    else if ((buf_size < 32U) || (!is_valid_date_ymd(day->date_ymd)))
+    {
+        status = IRRIGATION_ERR_INVALID_ARG;
+    }
+    else
+    {
+        uint32_t year = day->date_ymd / 10000UL;
+        uint32_t month = (day->date_ymd / 100UL) % 100UL;
+        uint32_t dom = day->date_ymd % 100UL;
+        int hdr_len = snprintf(buf,
+                               buf_size,
+                               "{\"d\":\"%04lu-%02lu-%02lu\",\"w\":%lu,\"wz\":[",
+                               (unsigned long)year,
+                               (unsigned long)month,
+                               (unsigned long)dom,
+                               (unsigned long)day->water_sec_total);
+        bool ok = ((hdr_len > 0) && ((size_t)hdr_len < buf_size));
+        uint8_t z = 0U;
+        uint8_t h = 0U;
+
+        if (ok)
+        {
+            offset = (size_t)hdr_len;
+        }
+
+        for (z = 0U; ok && (z < IRRIGATION_ZONE_COUNT); z++)
+        {
+            if (z > 0U)
+            {
+                ok = append_json_str(buf, buf_size, &offset, ",");
+            }
+            if (ok)
+            {
+                ok = append_json_uint(buf, buf_size, &offset, day->water_sec_zone[z]);
+            }
+        }
+
+        if (ok)
+        {
+            ok = append_json_str(buf, buf_size, &offset, "],\"m\":[");
+        }
+
+        for (z = 0U; ok && (z < IRRIGATION_ZONE_COUNT); z++)
+        {
+            if (z > 0U)
+            {
+                ok = append_json_str(buf, buf_size, &offset, ",");
+            }
+            if (ok)
+            {
+                ok = append_json_str(buf, buf_size, &offset, "[");
+            }
+            for (h = 0U; ok && (h < HISTORY_HOURS_PER_DAY); h++)
+            {
+                int8_t val = day->soil_hourly[z][h];
+                if (h > 0U)
+                {
+                    ok = append_json_str(buf, buf_size, &offset, ",");
+                }
+                if (ok)
+                {
+                    if ((val < 0) || (val > (int8_t)SOIL_PCT_MAX))
+                    {
+                        ok = append_json_str(buf, buf_size, &offset, "null");
+                    }
+                    else
+                    {
+                        ok = append_json_uint(buf, buf_size, &offset, (uint32_t)val);
+                    }
+                }
+            }
+            if (ok)
+            {
+                ok = append_json_str(buf, buf_size, &offset, "]");
+            }
+        }
+
+        if (ok)
+        {
+            ok = append_json_str(buf, buf_size, &offset, "]}");
+        }
+
+        if (!ok)
+        {
+            buf[0] = '\0';
+            status = IRRIGATION_ERR_INVALID_ARG;
+        }
+        else if (out_len != NULL)
+        {
+            *out_len = offset;
+        }
+        else
+        {
+            /* out_len is optional */
+        }
+    }
+
+    return status;
 }

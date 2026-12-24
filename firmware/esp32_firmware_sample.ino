@@ -142,6 +142,7 @@ static float s_weather_lat = 21.0285f;
 static float s_weather_lon = 105.8542f;
 
 static uint32_t s_last_telemetry_ms = 0UL;
+static uint32_t s_last_hist_live_pub_ms = 0UL;
 static bool s_force_state_publish = false;
 static uint32_t s_last_wifi_retry_ms = 0UL;
 static uint32_t s_last_mqtt_retry_ms = 0UL;
@@ -155,6 +156,12 @@ static bool s_was_offline = false;
 static bool s_soil_sensor_valid[IRRIGATION_ZONE_COUNT] = { false, false, false, false, false, false };
 static uint16_t s_soil_raw_last[IRRIGATION_ZONE_COUNT] = { 0U, 0U, 0U, 0U, 0U, 0U };
 
+static irrigation_history_t s_history;
+static char s_mqtt_tx_buf[MQTT_PAYLOAD_BUF_SIZE];
+static char s_portal_html_buf[WIFI_PORTAL_HTML_BUF_SIZE];
+static char s_portal_esc_a[MQTT_USER_BUF_SIZE * 6U];
+static char s_portal_esc_b[MQTT_HOST_BUF_SIZE * 6U];
+
 /* -------------------------------------------------------------------------- */
 /* Private Helper Prototypes                                                  */
 /* -------------------------------------------------------------------------- */
@@ -166,6 +173,10 @@ static void apply_valve_gpio(uint8_t zone_id, bool is_open);
 static void sync_all_valve_gpios(void);
 static bool sample_zone_raw_adc(uint8_t zone_id, uint16_t * const samples_out, uint16_t * const avg_raw_out);
 static uint8_t sample_soil_moisture_and_health(uint8_t zone_id, bool * const fault_out);
+static bool get_current_local_ymd_hour(uint32_t * const ymd_out, uint8_t * const hour_out);
+static void save_history_to_nvs(void);
+static void load_history_from_nvs(void);
+static void publish_one_dirty_history_day(void);
 static void queue_alert(const char *level, const char *code, uint8_t zone_id, uint32_t now_ms);
 static void flush_alert_queue(void);
 static void save_config_to_nvs(void);
@@ -334,6 +345,113 @@ static uint8_t sample_soil_moisture_and_health(uint8_t zone_id, bool * const fau
     return pct;
 }
 
+static bool get_current_local_ymd_hour(uint32_t * const ymd_out, uint8_t * const hour_out)
+{
+    struct tm timeinfo;
+
+    if (!getLocalTime(&timeinfo, 10U))
+    {
+        return false;
+    }
+
+    int year = timeinfo.tm_year + 1900;
+    if (year < 2020)
+    {
+        return false;
+    }
+
+    if (ymd_out != NULL)
+    {
+        *ymd_out = ((uint32_t)year * 10000UL) +
+                   ((uint32_t)(timeinfo.tm_mon + 1) * 100UL) +
+                   (uint32_t)timeinfo.tm_mday;
+    }
+    if (hour_out != NULL)
+    {
+        *hour_out = (uint8_t)timeinfo.tm_hour;
+    }
+    return true;
+}
+
+static void save_history_to_nvs(void)
+{
+    if (s_prefs.begin("ecogrow_hist", false))
+    {
+        (void)s_prefs.putUInt("magic", (uint32_t)HISTORY_NVS_MAGIC);
+        (void)s_prefs.putBytes("days", s_history.days, sizeof(s_history.days));
+        s_prefs.end();
+    }
+}
+
+static void load_history_from_nvs(void)
+{
+    uint8_t d = 0U;
+
+    if (s_prefs.begin("ecogrow_hist", true))
+    {
+        uint32_t magic = s_prefs.getUInt("magic", 0UL);
+        if (magic == (uint32_t)HISTORY_NVS_MAGIC)
+        {
+            size_t got = s_prefs.getBytes("days", s_history.days, sizeof(s_history.days));
+            if (got != sizeof(s_history.days))
+            {
+                (void)irrigation_history_init(&s_history);
+            }
+            else
+            {
+                for (d = 0U; d < HISTORY_LOCAL_DAYS; d++)
+                {
+                    if (s_history.days[d].date_ymd != 0UL)
+                    {
+                        s_history.days[d].dirty_sync = 1U;
+                    }
+                }
+            }
+        }
+        s_prefs.end();
+    }
+}
+
+static void publish_one_dirty_history_day(void)
+{
+    char topic[MQTT_TOPIC_BUF_SIZE];
+    uint8_t d = 0U;
+
+    if (!s_mqtt.connected())
+    {
+        return;
+    }
+
+    for (d = 0U; d < HISTORY_LOCAL_DAYS; d++)
+    {
+        if ((s_history.days[d].date_ymd != 0UL) && (s_history.days[d].dirty_sync != 0U))
+        {
+            size_t out_len = 0U;
+            if (irrigation_history_format_day_json(&s_history.days[d],
+                                                   s_mqtt_tx_buf,
+                                                   sizeof(s_mqtt_tx_buf),
+                                                   &out_len) == IRRIGATION_OK)
+            {
+                uint32_t dom = s_history.days[d].date_ymd % 100UL;
+                (void)snprintf(topic,
+                               sizeof(topic),
+                               "%s/history/d/%02lu",
+                               TOPIC_PREFIX,
+                               (unsigned long)dom);
+                if (s_mqtt.publish(topic, (const uint8_t *)s_mqtt_tx_buf, (unsigned int)out_len, true))
+                {
+                    s_history.days[d].dirty_sync = 0U;
+                }
+            }
+            else
+            {
+                s_history.days[d].dirty_sync = 0U;
+            }
+            break;
+        }
+    }
+}
+
 static void queue_alert(const char *level, const char *code, uint8_t zone_id, uint32_t now_ms)
 {
     uint8_t slot = s_alert_tail;
@@ -357,7 +475,6 @@ static void queue_alert(const char *level, const char *code, uint8_t zone_id, ui
 static void flush_alert_queue(void)
 {
     char alert_topic[MQTT_TOPIC_BUF_SIZE];
-    char payload[256];
 
     if (!s_mqtt.connected())
     {
@@ -368,14 +485,20 @@ static void flush_alert_queue(void)
 
     while (s_alert_count > 0U)
     {
-        StaticJsonDocument<192> doc;
-        doc["level"] = s_alert_queue[s_alert_head].level;
-        doc["code"] = s_alert_queue[s_alert_head].code;
-        doc["zone"] = (unsigned int)(s_alert_queue[s_alert_head].zone_id + 1U);
-        doc["uptime"] = s_alert_queue[s_alert_head].uptime_sec;
-
-        (void)serializeJson(doc, payload, sizeof(payload));
-        if (!s_mqtt.publish(alert_topic, payload))
+        int written = snprintf(s_mqtt_tx_buf,
+                               sizeof(s_mqtt_tx_buf),
+                               "{\"level\":\"%s\",\"code\":\"%s\",\"zone\":%u,\"uptime\":%lu}",
+                               s_alert_queue[s_alert_head].level,
+                               s_alert_queue[s_alert_head].code,
+                               (unsigned int)(s_alert_queue[s_alert_head].zone_id + 1U),
+                               (unsigned long)s_alert_queue[s_alert_head].uptime_sec);
+        if ((written <= 0) || ((size_t)written >= sizeof(s_mqtt_tx_buf)))
+        {
+            s_alert_head = (uint8_t)((s_alert_head + 1U) % OFFLINE_ALERT_QUEUE_SIZE);
+            s_alert_count--;
+            continue;
+        }
+        if (!s_mqtt.publish(alert_topic, s_mqtt_tx_buf))
         {
             break;
         }
@@ -794,10 +917,14 @@ static void scan_wifi_networks_for_portal(void)
 
 static void handle_portal_root(void)
 {
-    static char html_buf[WIFI_PORTAL_HTML_BUF_SIZE];
-    static char escaped_ssid[WIFI_SSID_BUF_SIZE * 6U];
-    static char escaped_host[MQTT_HOST_BUF_SIZE * 6U];
-    static char escaped_user[MQTT_USER_BUF_SIZE * 6U];
+    char * const html_buf = s_portal_html_buf;
+    const size_t html_buf_size = sizeof(s_portal_html_buf);
+    char * const escaped_ssid = s_portal_esc_a;
+    const size_t escaped_ssid_size = sizeof(s_portal_esc_a);
+    char * const escaped_host = s_portal_esc_b;
+    const size_t escaped_host_size = sizeof(s_portal_esc_b);
+    char * const escaped_user = s_portal_esc_a;
+    const size_t escaped_user_size = sizeof(s_portal_esc_a);
     const char *mpass_ph = (s_mqtt_pass[0] != '\0')
                                ? "&#272;&#227; l&#432;u (&#273;&#7875; tr&#7889;ng gi&#7919; nguy&#234;n)"
                                : "Nh&#7853;p m&#7853;t kh&#7849;u EMQX";
@@ -807,7 +934,7 @@ static void handle_portal_root(void)
 
     written = snprintf(
         &html_buf[offset],
-        sizeof(html_buf) - offset,
+        html_buf_size - offset,
         "<!DOCTYPE html><html lang=\"vi\"><head><meta charset=\"utf-8\">"
         "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
         "<title>EcoGrow Setup</title><style>"
@@ -841,7 +968,7 @@ static void handle_portal_root(void)
         "<div><h1>EcoGrow Smart Care</h1><p class=\"sub\">C&#224;i Wi-Fi &amp; EMQX Cloud (1 l&#7847;n)</p></div>"
         "<span class=\"pill\">192.168.4.1</span></div>"
         "<div class=\"nets\">");
-    if ((written > 0) && ((size_t)written < (sizeof(html_buf) - offset)))
+    if ((written > 0) && ((size_t)written < (html_buf_size - offset)))
     {
         offset += (size_t)written;
     }
@@ -850,10 +977,10 @@ static void handle_portal_root(void)
     {
         written = snprintf(
             &html_buf[offset],
-            sizeof(html_buf) - offset,
+            html_buf_size - offset,
             "<div style=\"padding:12px;font-size:13px;color:#6b7280;text-align:center\">"
             "Ch&#432;a t&#236;m th&#7845;y m&#7841;ng Wi-Fi. H&#227;y b&#7845;m Qu&#233;t l&#7841;i.</div>");
-        if ((written > 0) && ((size_t)written < (sizeof(html_buf) - offset)))
+        if ((written > 0) && ((size_t)written < (html_buf_size - offset)))
         {
             offset += (size_t)written;
         }
@@ -866,7 +993,7 @@ static void handle_portal_root(void)
             const char *sig_cls = "s3";
             const char *sig_lbl = "Y&#7871;u";
 
-            if ((sizeof(html_buf) - offset) <= WIFI_PORTAL_FOOTER_RESERVE)
+            if ((html_buf_size - offset) <= WIFI_PORTAL_FOOTER_RESERVE)
             {
                 break;
             }
@@ -882,10 +1009,10 @@ static void handle_portal_root(void)
                 sig_lbl = "Kh&#225;";
             }
 
-            html_escape_copy(escaped_ssid, sizeof(escaped_ssid), s_scanned_ssids[idx]);
+            html_escape_copy(escaped_ssid, escaped_ssid_size, s_scanned_ssids[idx]);
             written = snprintf(
                 &html_buf[offset],
-                sizeof(html_buf) - offset,
+                html_buf_size - offset,
                 "<button type=\"button\" class=\"net\" onclick=\"pick(this)\" data-s=\"%s\">"
                 "<span>%s</span><span class=\"sig %s\">%s (%ld)</span></button>",
                 escaped_ssid,
@@ -893,7 +1020,7 @@ static void handle_portal_root(void)
                 sig_cls,
                 sig_lbl,
                 (long)rssi);
-            if ((written > 0) && ((size_t)written < (sizeof(html_buf) - offset)))
+            if ((written > 0) && ((size_t)written < (html_buf_size - offset)))
             {
                 offset += (size_t)written;
             }
@@ -904,12 +1031,12 @@ static void handle_portal_root(void)
         }
     }
 
-    html_escape_copy(escaped_host, sizeof(escaped_host), s_mqtt_host);
-    html_escape_copy(escaped_user, sizeof(escaped_user), s_mqtt_user);
+    html_escape_copy(escaped_host, escaped_host_size, s_mqtt_host);
+    html_escape_copy(escaped_user, escaped_user_size, s_mqtt_user);
 
     written = snprintf(
         &html_buf[offset],
-        sizeof(html_buf) - offset,
+        html_buf_size - offset,
         "</div><a class=\"scan\" href=\"/scan\">&#8635; Qu&#233;t l&#7841;i Wi-Fi</a>"
         "<form method=\"POST\" action=\"/save\" onsubmit=\"var b=document.getElementById('sb');b.disabled=true;b.innerHTML='&#272;ang l&#432;u...';\">"
         "<label for=\"ssid\">T&#234;n Wi-Fi (SSID 2.4GHz)</label>"
@@ -937,7 +1064,7 @@ static void handle_portal_root(void)
         (unsigned int)s_mqtt_port,
         escaped_user,
         mpass_ph);
-    if ((written > 0) && ((size_t)written < (sizeof(html_buf) - offset)))
+    if ((written > 0) && ((size_t)written < (html_buf_size - offset)))
     {
         offset += (size_t)written;
     }
@@ -954,9 +1081,12 @@ static void handle_portal_scan(void)
 
 static void handle_portal_save(void)
 {
-    static char body_buf[1024];
-    static char escaped_ssid[WIFI_SSID_BUF_SIZE * 6U];
-    static char escaped_host[MQTT_HOST_BUF_SIZE * 6U];
+    char * const body_buf = s_portal_html_buf;
+    const size_t body_buf_size = sizeof(s_portal_html_buf);
+    char * const escaped_ssid = s_portal_esc_a;
+    const size_t escaped_ssid_size = sizeof(s_portal_esc_a);
+    char * const escaped_host = s_portal_esc_b;
+    const size_t escaped_host_size = sizeof(s_portal_esc_b);
     char new_ssid[WIFI_SSID_BUF_SIZE];
     char new_pass[WIFI_PASS_BUF_SIZE];
     char new_mhost[MQTT_HOST_BUF_SIZE];
@@ -1018,12 +1148,12 @@ static void handle_portal_save(void)
 
     save_wifi_creds_to_nvs(new_ssid, new_pass);
     save_mqtt_creds_to_nvs(new_mhost, new_mport, new_muser, new_mpass);
-    html_escape_copy(escaped_ssid, sizeof(escaped_ssid), s_wifi_ssid);
-    html_escape_copy(escaped_host, sizeof(escaped_host), s_mqtt_host);
+    html_escape_copy(escaped_ssid, escaped_ssid_size, s_wifi_ssid);
+    html_escape_copy(escaped_host, escaped_host_size, s_mqtt_host);
 
     (void)snprintf(
         body_buf,
-        sizeof(body_buf),
+        body_buf_size,
         "<!DOCTYPE html><html lang=\"vi\"><head><meta charset=\"utf-8\">"
         "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
         "<title>EcoGrow &#272;&#227; L&#432;u</title><style>"
@@ -1176,110 +1306,135 @@ static const char *fault_to_str(fault_code_t fault)
 static void mqtt_message_callback(char *topic, byte *payload, unsigned int length)
 {
     static char msg_buf[MQTT_PAYLOAD_BUF_SIZE];
-    char expected_topic[MQTT_TOPIC_BUF_SIZE];
     uint16_t copy_len = 0U;
-    uint8_t zone_idx = 0U;
     uint32_t now_ms = (uint32_t)millis();
+    size_t prefix_len = strlen(TOPIC_PREFIX);
 
-    if ((topic != NULL) && (payload != NULL) && (length > 0U))
+    if ((topic != NULL) && (payload != NULL) && (length > 0U) &&
+        (strncmp(topic, TOPIC_PREFIX, prefix_len) == 0) &&
+        (topic[prefix_len] == '/'))
     {
+        const char *sub = &topic[prefix_len + 1U];
+        unsigned int parsed_zone = 0U;
+        char zone_action[16];
+        bool is_valve_set = false;
+        bool is_zone_cfg = false;
+        bool is_zone_mode = false;
+        bool is_zone_cal = false;
+        uint8_t zone_idx = 0U;
+
+        (void)memset(zone_action, 0, sizeof(zone_action));
+        if (sscanf(sub, "valve/%u/%15s", &parsed_zone, zone_action) == 2)
+        {
+            if ((parsed_zone >= 1U) && (parsed_zone <= IRRIGATION_ZONE_COUNT) &&
+                (strncmp(zone_action, "set", 4U) == 0))
+            {
+                zone_idx = (uint8_t)(parsed_zone - 1U);
+                is_valve_set = true;
+            }
+        }
+        else if (sscanf(sub, "zone/%u/%15s", &parsed_zone, zone_action) == 2)
+        {
+            if ((parsed_zone >= 1U) && (parsed_zone <= IRRIGATION_ZONE_COUNT))
+            {
+                zone_idx = (uint8_t)(parsed_zone - 1U);
+                if (strncmp(zone_action, "config", 7U) == 0)
+                {
+                    is_zone_cfg = true;
+                }
+                else if (strncmp(zone_action, "mode", 5U) == 0)
+                {
+                    is_zone_mode = true;
+                }
+                else if (strncmp(zone_action, "calibrate", 10U) == 0)
+                {
+                    is_zone_cal = true;
+                }
+                else
+                {
+                    /* Unhandled zone subtopic */
+                }
+            }
+        }
+        else
+        {
+            /* Non-zone system topic handled below */
+        }
+
         copy_len = (length < (MQTT_PAYLOAD_BUF_SIZE - 1U))
                        ? (uint16_t)length
                        : (uint16_t)(MQTT_PAYLOAD_BUF_SIZE - 1U);
         (void)memcpy(msg_buf, payload, copy_len);
         msg_buf[copy_len] = '\0';
 
+#if ARDUINOJSON_VERSION_MAJOR >= 7
+        JsonDocument doc;
+#else
         StaticJsonDocument<1536> doc;
+#endif
         DeserializationError err = deserializeJson(doc, msg_buf);
         if (err == DeserializationError::Ok)
         {
-            for (zone_idx = 0U; zone_idx < IRRIGATION_ZONE_COUNT; zone_idx++)
+            if (is_valve_set)
             {
-                (void)snprintf(expected_topic,
-                               sizeof(expected_topic),
-                               "%s/valve/%u/set",
-                               TOPIC_PREFIX,
-                               (unsigned int)(zone_idx + 1U));
+                const char *state_str = doc["state"] | "OFF";
+                uint16_t dur_min = (uint16_t)(doc["durationMin"] | DEFAULT_WATERING_MIN);
+                valve_state_t target = (strncmp(state_str, "ON", 3U) == 0)
+                                           ? VALVE_OPEN
+                                           : VALVE_CLOSED;
 
-                if (strncmp(topic, expected_topic, sizeof(expected_topic)) == 0)
+                if (irrigation_set_valve(&s_ctrl, zone_idx, target, dur_min, now_ms) == IRRIGATION_OK)
                 {
-                    const char *state_str = doc["state"] | "OFF";
-                    uint16_t dur_min = (uint16_t)(doc["durationMin"] | DEFAULT_WATERING_MIN);
-                    valve_state_t target = (strncmp(state_str, "ON", 3U) == 0)
-                                               ? VALVE_OPEN
-                                               : VALVE_CLOSED;
-
-                    if (irrigation_set_valve(&s_ctrl, zone_idx, target, dur_min, now_ms) == IRRIGATION_OK)
-                    {
-                        apply_valve_gpio(zone_idx, (target == VALVE_OPEN));
-                    }
+                    apply_valve_gpio(zone_idx, (target == VALVE_OPEN));
+                    s_force_state_publish = true;
                 }
+            }
+            else if (is_zone_cfg)
+            {
+                uint8_t min_pct = (uint8_t)(doc["minMoisture"] | DEFAULT_MIN_MOISTURE_PCT);
+                uint8_t max_pct = (uint8_t)(doc["maxMoisture"] | DEFAULT_MAX_MOISTURE_PCT);
+                uint16_t dur_min = (uint16_t)(doc["durationMin"] | DEFAULT_WATERING_MIN);
+                bool changed_mode = false;
 
-                (void)snprintf(expected_topic,
-                               sizeof(expected_topic),
-                               "%s/zone/%u/config",
-                               TOPIC_PREFIX,
-                               (unsigned int)(zone_idx + 1U));
-
-                if (strncmp(topic, expected_topic, sizeof(expected_topic)) == 0)
+                if (doc.containsKey("hasSensor"))
                 {
-                    uint8_t min_pct = (uint8_t)(doc["minMoisture"] | DEFAULT_MIN_MOISTURE_PCT);
-                    uint8_t max_pct = (uint8_t)(doc["maxMoisture"] | DEFAULT_MAX_MOISTURE_PCT);
-                    uint16_t dur_min = (uint16_t)(doc["durationMin"] | DEFAULT_WATERING_MIN);
-                    bool changed_mode = false;
-
-                    if (doc.containsKey("hasSensor"))
+                    s_zone_has_sensor[zone_idx] = doc["hasSensor"].as<bool>();
+                    if (!s_zone_has_sensor[zone_idx])
                     {
-                        s_zone_has_sensor[zone_idx] = doc["hasSensor"].as<bool>();
-                        if (!s_zone_has_sensor[zone_idx])
-                        {
-                            s_sensor_pins[zone_idx] = 0U;
-                            s_soil_sensor_valid[zone_idx] = false;
-                            s_soil_raw_last[zone_idx] = 0U;
-                        }
-                        changed_mode = true;
+                        s_sensor_pins[zone_idx] = 0U;
+                        s_soil_sensor_valid[zone_idx] = false;
+                        s_soil_raw_last[zone_idx] = 0U;
                     }
-                    if (doc.containsKey("smartMode") || changed_mode)
-                    {
-                        bool smart_m = doc.containsKey("smartMode")
-                                           ? doc["smartMode"].as<bool>()
-                                           : s_ctrl.zones[zone_idx].smart_mode;
-                        (void)irrigation_set_zone_mode(&s_ctrl, zone_idx, smart_m, s_zone_has_sensor[zone_idx]);
-                    }
-
-                    if (irrigation_set_zone_thresholds(&s_ctrl, zone_idx, min_pct, max_pct, dur_min) == IRRIGATION_OK)
-                    {
-                        save_config_to_nvs();
-                        s_force_state_publish = true;
-                    }
-                    else
-                    {
-                        queue_alert("WARN", "INVALID_THRESHOLD_GAP", zone_idx, now_ms);
-                    }
+                    changed_mode = true;
                 }
-
-                (void)snprintf(expected_topic,
-                               sizeof(expected_topic),
-                               "%s/zone/%u/mode",
-                               TOPIC_PREFIX,
-                               (unsigned int)(zone_idx + 1U));
-
-                if (strncmp(topic, expected_topic, sizeof(expected_topic)) == 0)
+                if (doc.containsKey("smartMode") || changed_mode)
                 {
-                    bool smart_m = doc["smartMode"] | true;
+                    bool smart_m = doc.containsKey("smartMode")
+                                       ? doc["smartMode"].as<bool>()
+                                       : s_ctrl.zones[zone_idx].smart_mode;
                     (void)irrigation_set_zone_mode(&s_ctrl, zone_idx, smart_m, s_zone_has_sensor[zone_idx]);
+                }
+
+                if (irrigation_set_zone_thresholds(&s_ctrl, zone_idx, min_pct, max_pct, dur_min) == IRRIGATION_OK)
+                {
                     save_config_to_nvs();
                     s_force_state_publish = true;
                 }
-
-                (void)snprintf(expected_topic,
-                               sizeof(expected_topic),
-                               "%s/zone/%u/calibrate",
-                               TOPIC_PREFIX,
-                               (unsigned int)(zone_idx + 1U));
-
-                if (strncmp(topic, expected_topic, sizeof(expected_topic)) == 0)
+                else
                 {
+                    queue_alert("WARN", "INVALID_THRESHOLD_GAP", zone_idx, now_ms);
+                }
+            }
+
+            else if (is_zone_mode)
+            {
+                bool smart_m = doc["smartMode"] | true;
+                (void)irrigation_set_zone_mode(&s_ctrl, zone_idx, smart_m, s_zone_has_sensor[zone_idx]);
+                save_config_to_nvs();
+                s_force_state_publish = true;
+            }
+            else if (is_zone_cal)
+            {
                     const char *action = doc["action"] | "";
                     if (strncmp(action, "reset", 6U) == 0)
                     {
@@ -1354,17 +1509,13 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                         }
                     }
                 }
-            }
-
-            (void)snprintf(expected_topic, sizeof(expected_topic), "%s/mode/set", TOPIC_PREFIX);
-            if (strncmp(topic, expected_topic, sizeof(expected_topic)) == 0)
+            if (strcmp(sub, "mode/set") == 0)
             {
                 const char *mode_str = doc["mode"] | "auto";
                 s_auto_mode = (strncmp(mode_str, "auto", 5U) == 0);
             }
 
-            (void)snprintf(expected_topic, sizeof(expected_topic), "%s/system/config", TOPIC_PREFIX);
-            if (strncmp(topic, expected_topic, sizeof(expected_topic)) == 0)
+            if (strcmp(sub, "system/config") == 0)
             {
                 irrigation_sys_config_t cfg = s_ctrl.sys_cfg;
                 cfg.infiltration_delay_sec = (uint32_t)(doc["infiltrationDelayMin"] | DEFAULT_INFILTRATION_DELAY_MIN) * SEC_PER_MINUTE;
@@ -1396,8 +1547,7 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                 }
             }
 
-            (void)snprintf(expected_topic, sizeof(expected_topic), "%s/emergency/stop", TOPIC_PREFIX);
-            if (strncmp(topic, expected_topic, sizeof(expected_topic)) == 0)
+            if (strcmp(sub, "emergency/stop") == 0)
             {
                 bool active = doc["active"] | true;
                 if (active)
@@ -1418,8 +1568,7 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                 }
             }
 
-            (void)snprintf(expected_topic, sizeof(expected_topic), "%s/fault/reset", TOPIC_PREFIX);
-            if (strncmp(topic, expected_topic, sizeof(expected_topic)) == 0)
+            if (strcmp(sub, "fault/reset") == 0)
             {
                 bool reset_all = doc["all"] | false;
                 uint8_t z_num = (uint8_t)(doc["zone"] | 1U);
@@ -1432,8 +1581,7 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                 }
             }
 
-            (void)snprintf(expected_topic, sizeof(expected_topic), "%s/hardware/config", TOPIC_PREFIX);
-            if ((strncmp(topic, expected_topic, sizeof(expected_topic)) == 0) && doc["zones"].is<JsonArray>())
+            if ((strcmp(sub, "hardware/config") == 0) && doc["zones"].is<JsonArray>())
             {
                 uint8_t z_i = 0U;
                 for (z_i = 0U; z_i < IRRIGATION_ZONE_COUNT; z_i++)
@@ -1482,8 +1630,7 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                 Serial.println("[HW] Da cap nhat cau hinh chan GPIO tu Web va luu vao NVS.");
             }
 
-            (void)snprintf(expected_topic, sizeof(expected_topic), "%s/schedule/set", TOPIC_PREFIX);
-            if ((strncmp(topic, expected_topic, sizeof(expected_topic)) == 0) && doc.is<JsonArray>())
+            if ((strcmp(sub, "schedule/set") == 0) && doc.is<JsonArray>())
             {
                 JsonArray arr = doc.as<JsonArray>();
                 uint8_t count = 0U;
@@ -1577,7 +1724,6 @@ static void ensure_network_nonblocking(uint32_t now_ms)
     char client_id[MQTT_CLIENT_ID_BUF_SIZE];
     char sub_topic[MQTT_TOPIC_BUF_SIZE];
     char status_topic[MQTT_TOPIC_BUF_SIZE];
-    uint8_t zone_idx = 0U;
 
     if (!s_wifi_has_creds)
     {
@@ -1661,21 +1807,10 @@ static void ensure_network_nonblocking(uint32_t now_ms)
             Serial.printf("[MQTT] Ket noi thanh cong toi %s:%u\n",
                           s_mqtt_host,
                           (unsigned int)s_mqtt_port);
-            for (zone_idx = 0U; zone_idx < IRRIGATION_ZONE_COUNT; zone_idx++)
-            {
-                (void)snprintf(sub_topic, sizeof(sub_topic), "%s/valve/%u/set", TOPIC_PREFIX, (unsigned int)(zone_idx + 1U));
-                (void)s_mqtt.subscribe(sub_topic);
-
-                (void)snprintf(sub_topic, sizeof(sub_topic), "%s/zone/%u/config", TOPIC_PREFIX, (unsigned int)(zone_idx + 1U));
-                (void)s_mqtt.subscribe(sub_topic);
-
-                (void)snprintf(sub_topic, sizeof(sub_topic), "%s/zone/%u/mode", TOPIC_PREFIX, (unsigned int)(zone_idx + 1U));
-                (void)s_mqtt.subscribe(sub_topic);
-
-                (void)snprintf(sub_topic, sizeof(sub_topic), "%s/zone/%u/calibrate", TOPIC_PREFIX, (unsigned int)(zone_idx + 1U));
-                (void)s_mqtt.subscribe(sub_topic);
-            }
-
+            (void)snprintf(sub_topic, sizeof(sub_topic), "%s/valve/+/set", TOPIC_PREFIX);
+            (void)s_mqtt.subscribe(sub_topic);
+            (void)snprintf(sub_topic, sizeof(sub_topic), "%s/zone/+/+", TOPIC_PREFIX);
+            (void)s_mqtt.subscribe(sub_topic);
             (void)snprintf(sub_topic, sizeof(sub_topic), "%s/mode/set", TOPIC_PREFIX);
             (void)s_mqtt.subscribe(sub_topic);
             (void)snprintf(sub_topic, sizeof(sub_topic), "%s/system/config", TOPIC_PREFIX);
@@ -1742,7 +1877,11 @@ static void maybe_fetch_weather(uint32_t now_ms)
         int code = http.GET();
         if (code == 200)
         {
+#if ARDUINOJSON_VERSION_MAJOR >= 7
+            JsonDocument doc;
+#else
             StaticJsonDocument<512> doc;
+#endif
             if (deserializeJson(doc, http.getStream()) == DeserializationError::Ok)
             {
                 int16_t temp_c = (int16_t)(doc["current"]["temperature_2m"] | 26);
@@ -1800,75 +1939,130 @@ static void evaluate_local_schedules(uint32_t now_ms)
 static void publish_telemetry_and_state(uint32_t now_ms, const uint8_t * const soils)
 {
     char topic[MQTT_TOPIC_BUF_SIZE];
-    static char payload[MQTT_PAYLOAD_BUF_SIZE];
     uint8_t idx = 0U;
+    size_t offset = 0U;
+    int written = 0;
 
     if (!s_mqtt.connected())
     {
         return;
     }
 
-    StaticJsonDocument<512> sensor_doc;
-    JsonArray soil_arr = sensor_doc.createNestedArray("soil");
-    JsonArray raw_arr = sensor_doc.createNestedArray("soilRaw");
+    written = snprintf(s_mqtt_tx_buf, sizeof(s_mqtt_tx_buf), "{\"soil\":[");
+    offset = ((written > 0) && ((size_t)written < sizeof(s_mqtt_tx_buf))) ? (size_t)written : 0U;
     for (idx = 0U; idx < IRRIGATION_ZONE_COUNT; idx++)
     {
+        if (idx > 0U)
+        {
+            written = snprintf(&s_mqtt_tx_buf[offset], sizeof(s_mqtt_tx_buf) - offset, ",");
+            if ((written > 0) && ((size_t)written < (sizeof(s_mqtt_tx_buf) - offset)))
+            {
+                offset += (size_t)written;
+            }
+        }
         if (s_zone_enabled[idx] && s_zone_has_sensor[idx] && s_soil_sensor_valid[idx])
         {
-            (void)soil_arr.add(soils[idx]);
+            written = snprintf(&s_mqtt_tx_buf[offset], sizeof(s_mqtt_tx_buf) - offset, "%u", (unsigned int)soils[idx]);
         }
         else
         {
-            (void)soil_arr.add((const char *)NULL);
+            written = snprintf(&s_mqtt_tx_buf[offset], sizeof(s_mqtt_tx_buf) - offset, "null");
         }
-
-        if (s_zone_enabled[idx] && s_zone_has_sensor[idx])
+        if ((written > 0) && ((size_t)written < (sizeof(s_mqtt_tx_buf) - offset)))
         {
-            (void)raw_arr.add(s_soil_raw_last[idx]);
-        }
-        else
-        {
-            (void)raw_arr.add((const char *)NULL);
+            offset += (size_t)written;
         }
     }
-    (void)serializeJson(sensor_doc, payload, sizeof(payload));
-    (void)snprintf(topic, sizeof(topic), "%s/sensors", TOPIC_PREFIX);
-    (void)s_mqtt.publish(topic, payload);
-
-    StaticJsonDocument<1536> state_doc;
-    state_doc["uptime"] = now_ms / MS_PER_SECOND;
-    state_doc["weatherValid"] = s_ctrl.weather.valid;
-    state_doc["rainProb"] = s_ctrl.weather.rain_prob_pct;
-    state_doc["emergencyStop"] = s_ctrl.emergency_stop_active;
-    state_doc["emergencyRemainingSec"] = irrigation_get_emergency_remaining_sec(&s_ctrl, now_ms);
-    state_doc["activeQueueZone"] = (s_ctrl.active_queue_zone == IRRIGATION_NO_ACTIVE_ZONE)
-                                       ? 0U
-                                       : (unsigned int)(s_ctrl.active_queue_zone + 1U);
-    JsonArray z_arr = state_doc.createNestedArray("zones");
+    written = snprintf(&s_mqtt_tx_buf[offset], sizeof(s_mqtt_tx_buf) - offset, "],\"soilRaw\":[");
+    if ((written > 0) && ((size_t)written < (sizeof(s_mqtt_tx_buf) - offset)))
+    {
+        offset += (size_t)written;
+    }
     for (idx = 0U; idx < IRRIGATION_ZONE_COUNT; idx++)
     {
-        JsonObject zo = z_arr.createNestedObject();
-        zo["id"] = (unsigned int)(idx + 1U);
-        zo["open"] = (s_ctrl.zones[idx].state == VALVE_OPEN);
-        zo["phase"] = phase_to_str(s_ctrl.zones[idx].phase);
-        zo["fault"] = fault_to_str(s_ctrl.zones[idx].fault_code);
-        zo["faultCount"] = s_ctrl.zones[idx].fault_count;
-        zo["rainDetected"] = s_ctrl.zones[idx].rain_detected;
-        zo["smart"] = s_ctrl.zones[idx].smart_mode;
-        zo["dryRaw"] = s_ctrl.zones[idx].soil_dry_raw;
-        zo["wetRaw"] = s_ctrl.zones[idx].soil_wet_raw;
+        if (idx > 0U)
+        {
+            written = snprintf(&s_mqtt_tx_buf[offset], sizeof(s_mqtt_tx_buf) - offset, ",");
+            if ((written > 0) && ((size_t)written < (sizeof(s_mqtt_tx_buf) - offset)))
+            {
+                offset += (size_t)written;
+            }
+        }
+        if (s_zone_enabled[idx] && s_zone_has_sensor[idx])
+        {
+            written = snprintf(&s_mqtt_tx_buf[offset], sizeof(s_mqtt_tx_buf) - offset, "%u", (unsigned int)s_soil_raw_last[idx]);
+        }
+        else
+        {
+            written = snprintf(&s_mqtt_tx_buf[offset], sizeof(s_mqtt_tx_buf) - offset, "null");
+        }
+        if ((written > 0) && ((size_t)written < (sizeof(s_mqtt_tx_buf) - offset)))
+        {
+            offset += (size_t)written;
+        }
     }
-    (void)serializeJson(state_doc, payload, sizeof(payload));
-    (void)snprintf(topic, sizeof(topic), "%s/state", TOPIC_PREFIX);
-    (void)s_mqtt.publish(topic, payload);
+    written = snprintf(&s_mqtt_tx_buf[offset], sizeof(s_mqtt_tx_buf) - offset, "]}");
+    if ((written > 0) && ((size_t)written < (sizeof(s_mqtt_tx_buf) - offset)))
+    {
+        (void)snprintf(topic, sizeof(topic), "%s/sensors", TOPIC_PREFIX);
+        (void)s_mqtt.publish(topic, s_mqtt_tx_buf);
+    }
 
-    StaticJsonDocument<128> status_doc;
-    status_doc["online"] = true;
-    status_doc["rssi"] = WiFi.RSSI();
-    status_doc["uptime"] = now_ms / MS_PER_SECOND;
-    (void)serializeJson(status_doc, payload, sizeof(payload));
-    (void)snprintf(topic, sizeof(topic), "%s/status", TOPIC_PREFIX);
-    (void)s_mqtt.publish(topic, payload);
+    written = snprintf(
+        s_mqtt_tx_buf,
+        sizeof(s_mqtt_tx_buf),
+        "{\"uptime\":%lu,\"weatherValid\":%s,\"rainProb\":%u,"
+        "\"emergencyStop\":%s,\"emergencyRemainingSec\":%lu,"
+        "\"activeQueueZone\":%u,\"zones\":[",
+        (unsigned long)(now_ms / MS_PER_SECOND),
+        s_ctrl.weather.valid ? "true" : "false",
+        (unsigned int)s_ctrl.weather.rain_prob_pct,
+        s_ctrl.emergency_stop_active ? "true" : "false",
+        (unsigned long)irrigation_get_emergency_remaining_sec(&s_ctrl, now_ms),
+        (s_ctrl.active_queue_zone == IRRIGATION_NO_ACTIVE_ZONE)
+            ? 0U
+            : (unsigned int)(s_ctrl.active_queue_zone + 1U));
+    offset = ((written > 0) && ((size_t)written < sizeof(s_mqtt_tx_buf))) ? (size_t)written : 0U;
+    for (idx = 0U; idx < IRRIGATION_ZONE_COUNT; idx++)
+    {
+        written = snprintf(
+            &s_mqtt_tx_buf[offset],
+            sizeof(s_mqtt_tx_buf) - offset,
+            "%s{\"id\":%u,\"open\":%s,\"phase\":\"%s\",\"fault\":\"%s\","
+            "\"faultCount\":%u,\"rainDetected\":%s,\"smart\":%s,"
+            "\"dryRaw\":%u,\"wetRaw\":%u}",
+            (idx > 0U) ? "," : "",
+            (unsigned int)(idx + 1U),
+            (s_ctrl.zones[idx].state == VALVE_OPEN) ? "true" : "false",
+            phase_to_str(s_ctrl.zones[idx].phase),
+            fault_to_str(s_ctrl.zones[idx].fault_code),
+            (unsigned int)s_ctrl.zones[idx].fault_count,
+            s_ctrl.zones[idx].rain_detected ? "true" : "false",
+            s_ctrl.zones[idx].smart_mode ? "true" : "false",
+            (unsigned int)s_ctrl.zones[idx].soil_dry_raw,
+            (unsigned int)s_ctrl.zones[idx].soil_wet_raw);
+        if ((written > 0) && ((size_t)written < (sizeof(s_mqtt_tx_buf) - offset)))
+        {
+            offset += (size_t)written;
+        }
+    }
+    written = snprintf(&s_mqtt_tx_buf[offset], sizeof(s_mqtt_tx_buf) - offset, "]}");
+    if ((written > 0) && ((size_t)written < (sizeof(s_mqtt_tx_buf) - offset)))
+    {
+        (void)snprintf(topic, sizeof(topic), "%s/state", TOPIC_PREFIX);
+        (void)s_mqtt.publish(topic, s_mqtt_tx_buf);
+    }
+
+    written = snprintf(s_mqtt_tx_buf,
+                       sizeof(s_mqtt_tx_buf),
+                       "{\"online\":true,\"rssi\":%ld,\"uptime\":%lu}",
+                       (long)WiFi.RSSI(),
+                       (unsigned long)(now_ms / MS_PER_SECOND));
+    if ((written > 0) && ((size_t)written < sizeof(s_mqtt_tx_buf)))
+    {
+        (void)snprintf(topic, sizeof(topic), "%s/status", TOPIC_PREFIX);
+        (void)s_mqtt.publish(topic, s_mqtt_tx_buf);
+    }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1884,8 +2078,10 @@ void setup(void)
     Serial.println("\n=== EcoGrow Smart Care ESP32 v2 Booting ===");
 
     (void)irrigation_ctrl_init(&s_ctrl);
+    (void)irrigation_history_init(&s_history);
     load_config_from_nvs();
     load_schedules_from_nvs();
+    load_history_from_nvs();
     load_wifi_creds_from_nvs();
     load_mqtt_creds_from_nvs();
 
@@ -1919,12 +2115,16 @@ void setup(void)
 
 void loop(void)
 {
+    static uint32_t s_last_water_hist_ms = 0UL;
     uint32_t now_ms = (uint32_t)millis();
     uint8_t soils[IRRIGATION_ZONE_COUNT];
     uint8_t valve_changed = 0U;
     uint8_t fault_events = 0U;
     uint8_t expired_mask = 0U;
     uint8_t idx = 0U;
+    uint32_t cur_ymd = 0UL;
+    uint8_t cur_hour = 0U;
+    bool has_ntp = false;
 
     (void)esp_task_wdt_reset();
 
@@ -1939,6 +2139,7 @@ void loop(void)
     evaluate_local_schedules(now_ms);
 
     bool estop_expired = false;
+    bool valve_edge = false;
     if ((irrigation_update_emergency_stop(&s_ctrl, now_ms, &estop_expired) == IRRIGATION_OK) &&
         estop_expired)
     {
@@ -1951,12 +2152,21 @@ void loop(void)
         if (expired_mask != 0U)
         {
             sync_all_valve_gpios();
+            s_force_state_publish = true;
+            valve_edge = true;
         }
     }
 
     if (s_force_state_publish ||
         ((uint32_t)(now_ms - s_last_telemetry_ms) >= TELEMETRY_INTERVAL_MS))
     {
+        bool hist_valid[IRRIGATION_ZONE_COUNT];
+        bool should_persist_soil = false;
+
+        if (s_force_state_publish)
+        {
+            valve_edge = true;
+        }
         s_force_state_publish = false;
         s_last_telemetry_ms = now_ms;
 
@@ -1964,10 +2174,12 @@ void loop(void)
         {
             bool adc_fault = false;
             soils[idx] = sample_soil_moisture_and_health(idx, &adc_fault);
+            hist_valid[idx] = s_zone_enabled[idx] && s_zone_has_sensor[idx] && s_soil_sensor_valid[idx];
             if (adc_fault)
             {
                 queue_alert("LOCKED", fault_to_str(s_ctrl.zones[idx].fault_code), idx, now_ms);
                 sync_all_valve_gpios();
+                valve_edge = true;
             }
         }
 
@@ -1978,6 +2190,7 @@ void loop(void)
                 if (valve_changed != 0U)
                 {
                     sync_all_valve_gpios();
+                    valve_edge = true;
                 }
                 for (idx = 0U; idx < IRRIGATION_ZONE_COUNT; idx++)
                 {
@@ -1992,6 +2205,67 @@ void loop(void)
             }
         }
 
+        has_ntp = get_current_local_ymd_hour(&cur_ymd, &cur_hour);
+        if (has_ntp &&
+            (irrigation_history_record_soil(&s_history,
+                                            cur_ymd,
+                                            cur_hour,
+                                            soils,
+                                            hist_valid,
+                                            &should_persist_soil) == IRRIGATION_OK) &&
+            should_persist_soil)
+        {
+            save_history_to_nvs();
+        }
+
         publish_telemetry_and_state(now_ms, soils);
+    }
+
+    if (valve_edge ||
+        ((uint32_t)(now_ms - s_last_water_hist_ms) >= MS_PER_SECOND))
+    {
+        bool closed_ev = false;
+        bool any_open = false;
+
+        s_last_water_hist_ms = now_ms;
+        if (!has_ntp)
+        {
+            has_ntp = get_current_local_ymd_hour(&cur_ymd, &cur_hour);
+        }
+
+        if (irrigation_history_tick_watering(&s_history,
+                                             &s_ctrl,
+                                             now_ms,
+                                             has_ntp,
+                                             cur_ymd,
+                                             &closed_ev,
+                                             &any_open) == IRRIGATION_OK)
+        {
+            if (closed_ev)
+            {
+                save_history_to_nvs();
+                s_last_hist_live_pub_ms = now_ms;
+                publish_one_dirty_history_day();
+            }
+            else if (any_open && has_ntp &&
+                     ((uint32_t)(now_ms - s_last_hist_live_pub_ms) >= HISTORY_LIVE_PUBLISH_MS))
+            {
+                uint8_t d_idx = 0U;
+                s_last_hist_live_pub_ms = now_ms;
+                if (irrigation_history_find_or_create_day(&s_history, cur_ymd, &d_idx) == IRRIGATION_OK)
+                {
+                    s_history.days[d_idx].dirty_sync = 1U;
+                }
+            }
+            else
+            {
+                /* Keep accumulating without hammering NVS */
+            }
+        }
+    }
+
+    if (s_mqtt.connected())
+    {
+        publish_one_dirty_history_day();
     }
 }
