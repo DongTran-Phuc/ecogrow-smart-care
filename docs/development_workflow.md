@@ -14,7 +14,7 @@ Tài liệu này quy định tiêu chuẩn quản lý mã nguồn (**SCM**), chu
   ```
 - **Quy tắc tiết kiệm lượt deploy Netlify:**
   - Nếu chỉ chỉnh sửa `firmware/`, `docs/` hoặc `README.md`, thêm **`[skip ci]`** vào cuối commit message để Netlify bỏ qua build hoàn toàn.
-  - Khi gộp nhiều thay đổi trên `dashboard/`, nên kiểm thử kỹ trên máy cục bộ (`python -m http.server 8765 --bind 0.0.0.0 --directory dashboard`) rồi mới commit & push **1 lần duy nhất**, kèm tăng phiên bản `CACHE_NAME` trong [dashboard/sw.js](../dashboard/sw.js) (hiện tại là `ecogrow-v26`).
+  - Khi gộp nhiều thay đổi trên `dashboard/`, nên kiểm thử kỹ trên máy cục bộ (`python -m http.server 8765 --bind 0.0.0.0 --directory dashboard`) rồi mới commit & push **1 lần duy nhất**, kèm tăng phiên bản `CACHE_NAME` trong [dashboard/sw.js](../dashboard/sw.js) (hiện tại là `ecogrow-v31`).
 - **Quy ước commit (Conventional Commits):** `feat(...)`, `fix(...)`, `refactor(...)`, `docs(...)`, `test(...)`, `chore(...)`.
 - **Tệp không đưa lên Git (`.gitignore`):** `.netlify/`, `.env`, file biên dịch `*.exe`, thư mục tạm `firmware/build/`, và tài liệu bàn giao cá nhân `PROJECT_HANDOFF.md` (tuyệt đối không commit mật khẩu Wi-Fi hay EMQX lên repository).
 

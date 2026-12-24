@@ -8,6 +8,7 @@
 
 - **Tên sản phẩm:** **EcoGrow Smart Care** — Hệ thống Chăm Cây & Tưới Tiêu Thông Minh (`ESP32` + `Web Dashboard PWA`).
 - **Địa chỉ Web trực tuyến:** https://ecogrow-smart-care.netlify.app
+- **Phiên bản & Trạng thái:** **`v3.0.0`** (`ecogrow-v31`, đã gộp `main` & deploy Netlify) — **Tạm dừng phát triển tại đây** (chờ giai đoạn thi công lắp đặt phần cứng ngoài vườn).
 - **Phạm vi ứng dụng:** Khu vực bồn hoa, vườn rau gia đình và thảm cỏ sân vườn cố định gần nhà (mở rộng linh hoạt từ **0 đến 6 van tưới**).
 
 ### Bài toán thực tế giải quyết
@@ -98,7 +99,7 @@ flowchart LR
 
 ### 4.1. Web Dashboard PWA (`dashboard/` — Live trên Netlify HTTPS)
 - **Trang đăng nhập EMQX tách riêng & mặc định Chế độ Thực tế:** Mở Web vào thẳng màn hình đăng nhập EMQX tối giản (giữ nguyên không sửa khi làm gọn dashboard; không lưu sẵn tài khoản/mật khẩu), kèm nút **Dùng thử Chế độ Giả lập** và nút **Đăng xuất** tại 3 vị trí.
-- **Giao diện tối giản nền trắng / đen tinh + giữ nguyên Liquid Glass:** Nền trang Sáng `#ffffff`, nền trang Tối `#000000`, giữ trọn vẹn hiệu ứng kính lỏng (`Liquid Glass`) và màu xanh thương hiệu EcoGrow; thanh bên thu gọn căn giữa chính xác; song ngữ Việt–Anh; PWA Service Worker **`ecogrow-v26`**.
+- **Giao diện tối giản nền trắng / đen tinh + OPPO/ColorOS Weather & tối ưu 8 màn hình:** Nền trang Sáng `#ffffff`, nền trang Tối `#000000`, giữ trọn vẹn hiệu ứng kính lỏng (`Liquid Glass`) và màu xanh thương hiệu EcoGrow; giao diện **Thời tiết OPPO/ColorOS** (`34` tỉnh/thành A–Z, tự cập nhật mỗi `15p`, biểu đồ đường đôi 7 ngày, widget Trang chủ mở rộng trên laptop); tối ưu responsive toàn diện 8 màn hình (`dashboard/AGENTS.md`), căn giữa chính xác nút menu mobile & nút mở rộng thanh bên, trượt xóa van màu đỏ; song ngữ Việt–Anh; PWA Service Worker **`ecogrow-v31`**.
 - **Quản lý 0–6 van linh hoạt & Đồng bộ đa thiết bị:**
   - Thêm/sửa/xóa van, chọn chân **Relay GPIO** (10 chân an toàn) và tùy chọn gắn/bỏ **cảm biến ADC1** (van không cảm biến tự khóa về chế độ Theo lịch).
   - Đồng bộ cấu hình đa thiết bị qua `app/config` (`retain: true`, bao gồm `soilDryRaw`/`soilWetRaw`), đẩy bản đồ chân xuống ESP32 qua `hardware/config`, đồng bộ lịch chuẩn hóa `{zone, hour, minute, daysMask, durationMin, enabled}` (`schedule/set`) và chế độ từng van (`zone/{1..6}/mode`).
@@ -178,7 +179,7 @@ flowchart LR
 | **Kích thước lịch sử & Tối ưu RAM ESP32** | `sizeof` C99 + kiểm tra tĩnh `esp32_firmware_sample.ino` | **`days[7] = 1.288 B` NVS**, **`irrigation_history_t = 1.392 B` RAM**, JSON worst-case **`781 B`** (`<< 1.536 B`); dùng chung buffer TX/Portal **giảm ròng ~1,9 KB static RAM**; tối ưu **`30 → 8` subscriptions** |
 | **Biên dịch Firmware ESP32 (mốc v2.1 trước tối ưu)** | `Arduino CLI 1.6.0` (ESP32 Core `3.3.8`, `PubSubClient 2.8.0`, `ArduinoJson 7.4.3`) | **`1.125.116` bytes Flash (`85%` / 1.31MB)**, **`62.584` bytes RAM (`19%` / 327KB)** *(khuyến nghị biên dịch lại với `PartitionScheme=min_spiffs` mở rộng APP lên `1.9MB`)* |
 | **Nạp & chạy trên mạch thật** | `ESP32-D0WD-V3 (rev v3.1)`, cổng `COM3`, `115200` baud | Nạp thành công (`Hash verified`), kết nối Wi-Fi qua Captive Portal NVS & **EMQX Cloud TLS `8883`** thành công |
-| **Triển khai Web PWA & Tối ưu CI** | Netlify (`HTTPS`), Service Worker `ecogrow-v26`, `netlify.toml ignore` | Hoạt động trên PC, Tablet, Điện thoại (cài được App PWA qua `HTTPS`), đồng bộ đa thiết bị & lịch sử 31 ngày Retained (`6/10` subscriptions) |
+| **Triển khai Web PWA & Tối ưu CI** | Netlify (`HTTPS`), Service Worker `ecogrow-v31`, `netlify.toml ignore` | Bản **`v3.0.0`** hoạt động trên PC, Tablet, Điện thoại (cài được App PWA qua `HTTPS`), đồng bộ đa thiết bị & lịch sử 31 ngày Retained (`6/10` subscriptions) |
 
 ---
 
@@ -189,11 +190,11 @@ flowchart LR
 | Trạng thái | Hạng mục công việc | Chi tiết đã / sẽ thực hiện |
 |---|---|---|
 | **Hoàn thành** | Khảo sát thị trường & chốt kiến trúc | Phân tích các dòng Tuya/RainPoint/LinkTap/Gardena, chọn kiến trúc 1 trung tâm ESP32 cắm điện + cảm biến điện dung có dây + Offline-first |
-| **Hoàn thành** | Xây dựng Web Dashboard PWA | 8 màn hình Liquid Glass trên nền trắng/đen tối giản (Light/Dark, Việt–Anh), Open-Meteo API, nhận diện cây 3 lớp (`16` preset + `206` từ khóa + Wikipedia), cài App PWA (`ecogrow-v26`) |
+| **Hoàn thành** | Xây dựng Web Dashboard PWA (`v3.0.0`) | 8 màn hình Liquid Glass tối ưu responsive (`dashboard/AGENTS.md`), Thời tiết OPPO/ColorOS (`34` tỉnh/thành A–Z, tự cập nhật `15p`, biểu đồ đường đôi 7 ngày), nhận diện cây 3 lớp (`16` preset + `206` từ khóa + Wikipedia), cài App PWA (`ecogrow-v31`) |
 | **Hoàn thành** | Lõi điều khiển thuần v2 MISRA-C:2012 | Dừng khẩn cấp `15p` offline, hàng đợi tuần tự 1 van/lúc, tưới mồi `1/3` + *Rain Headroom* (`>= 70%`), lỗi 2 tầng, khóa chênh `≥ 10%`, hiệu chuẩn 2 điểm từng van, pass GCC `0` warnings (`6 zones`) |
 | **Hoàn thành** | Tích hợp Wi-Fi Captive Portal & EMQX TLS | Điểm phát `EcoGrow-Setup` (`192.168.4.1`) + nút `BOOT` `3s` lưu Wi-Fi & EMQX Cloud (`8883`/`8084`) vào NVS, Watchdog `8s` |
 | **Hoàn thành** | Đồng bộ 0–6 van động & Hợp đồng MQTT | Đồng bộ 15 MQTT topic (gồm `schedule/set`, `zone/{id}/mode`, `zone/{id}/calibrate`, `emergency/stop`, `history/d/{01..31}`), gom `8/10` wildcard ESP32 & `6/10` Web |
-| **Hiện tại** | Lịch sử 31 ngày Retained, Bộ chọn 7 ngày & Tối ưu ESP32 | Hoàn thiện nhánh `fix/charts-telemetry-sync`: sửa 5 lỗi biểu đồ, lấy mẫu 1 giờ/lần + giây tưới chính xác, lịch rõ/mờ tối đa 7 ngày, tối ưu RAM/JSON ESP32, viết `telemetry_history_spec.md` |
+| **Hoàn thành** | Lịch sử 31 ngày Retained, Thời tiết OPPO/ColorOS & phát hành `v3.0.0` | Đã gộp PR #4 vào `main`, gắn tag **`v3.0.0`** & deploy Netlify (`ecogrow-v31`): sửa 5 lỗi biểu đồ, lịch rõ/mờ tối đa 7 ngày, tối ưu RAM/JSON ESP32, làm mới Thời tiết OPPO/ColorOS & tối ưu 8 màn hình. **Dự án tạm dừng tại mốc này.** |
 | **Chưa làm** | Thi công lắp đặt phần cứng ngoài vườn | Đấu dây hoàn chỉnh Module Relay, Van điện từ 12V và Cảm biến độ ẩm đất vào hộp chống nước IP65 kèm ống bảo vệ HDPE & drip-loop |
 | **Chưa làm** | Hiệu chuẩn thực địa & biên dịch nạp bản mới | Đo 2 mốc `dryRaw` / `wetRaw` trên cảm biến thật ngoài vườn, biên dịch (`PartitionScheme=min_spiffs`) & nạp firmware mới lên ESP32 (`COM3`), đánh giá dài ngày |
 | **Chưa làm** *(Mở rộng)* | Thương mại hóa nhiều người dùng (Multi-tenant) | Định danh `Device ID` theo eFuse MAC + ghép nối mã QR + backend phân quyền EMQX ACL |

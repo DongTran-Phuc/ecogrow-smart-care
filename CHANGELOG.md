@@ -1,11 +1,11 @@
 # Nhật ký phiên bản (CHANGELOG) — EcoGrow Smart Care
 
-Tài liệu này ghi lại các mốc phiên bản chính của dự án **EcoGrow Smart Care** bằng tiếng Việt, tương ứng với các **Git Tag** (`v1.0.0` → `v2.3.0`).
+Tài liệu này ghi lại các mốc phiên bản chính của dự án **EcoGrow Smart Care** bằng tiếng Việt, tương ứng với các **Git Tag** (`v1.0.0` → `v3.0.0`).
 
 ---
 
-## `v2.3.0` — 2026-12-24 *(đang phát triển trên nhánh `fix/charts-telemetry-sync`)*
-**Chủ đề:** Lịch sử 31 ngày trên EMQX Retained, lấy mẫu độ ẩm 1 giờ/lần, bộ chọn lịch tối đa 7 ngày (rõ/mờ) & tối ưu bộ nhớ ESP32.
+## `v3.0.0` — 2026-12-24 *(PR #4, đã gộp vào `main` & deploy Netlify — Dự án tạm dừng tại đây)*
+**Chủ đề:** Làm mới giao diện thời tiết phong cách OPPO/ColorOS, tối ưu giao diện toàn diện 8 màn hình, lịch sử 31 ngày Retained & tối ưu ESP32.
 
 - **Khắc phục triệt để 5 lỗi biểu đồ cũ:** (1) Đổi từ push `5s` (~2 phút) sang lấy mẫu **1 giờ/lần (`00h..23h`)**; (2) sửa sai số làm tròn `+20%` thời gian tưới (`1/60 → +0.02p/s`) bằng tích lũy giây nguyên + phần dư ms; (3) bổ sung cập nhật live `charts.usage.update('none')`; (4) sửa ánh xạ `/sensors` theo `id` thay vì chỉ số mảng và chặn đếm ảo khi offline; (5) hỗ trợ cập nhật sống ở chế độ Giả lập.
 - **Lịch sử 3 tầng không cần database ngoài ([docs/telemetry_history_spec.md](docs/telemetry_history_spec.md)):**
@@ -20,6 +20,7 @@ Tài liệu này ghi lại các mốc phiên bản chính của dự án **EcoGr
 - **Tối ưu giao diện toàn diện 8 màn hình & quy tắc UI (`ecogrow-v28`):** Rà soát và xử lý triệt để các lỗi cắt chữ, tràn ngang, rớt dòng lẻ và khoảng trống lệch cột trên cả điện thoại (`360px`/`390px`) lẫn laptop (`1280px`): topbar mobile dùng tiêu đề ngắn `nav.*` qua `updatePageTitle()` + nút icon `32px`; `#bannerMultiplierBadge` chuyển xuống hàng riêng; dải giờ thời tiết hiển thị đúng số nguyên ô (`5`/`8`/`12` ô, ẩn dòng % mưa rỗng), dự báo ngày `4`/`7` cột; segmented control lưới 3 cột bằng nhau; bảng nhật ký & cẩm nang chuyển thành thẻ xếp chồng trên mobile; sửa tràn `.log-controls`, lỗi ẩn chữ nút *Đặt lại* và cân bằng lưới 2 cột trang **Cài đặt**; đồng thời bổ sung [`dashboard/AGENTS.md`](dashboard/AGENTS.md) làm bộ quy tắc giao diện tự động áp dụng.
 - **Tinh chỉnh xác nhận xóa van & Thời tiết (`ecogrow-v29`):** Chuyển hộp thoại trượt *Xóa van* sang tông **đỏ cảnh báo** (`dangerSlide: true` + `is-danger-modal`: icon, viền thanh trượt, nút kéo và chữ shimmer đỏ ở cả Light/Dark); bỏ chế độ **Danh sách** trong tab Thời tiết (chỉ giữ biểu đồ đường đôi 7 ngày rõ ràng hơn); bỏ nút tải lại thủ công và bật **tự động cập nhật thời tiết mỗi 15 phút**, khi mở tab Thời tiết/Tổng quan, khi quay lại tab hoặc khi có mạng trở lại (giữ mốc giờ cập nhật hiện cả trên điện thoại).
 - **Widget thời tiết Trang chủ màn hình rộng & dọn code thừa (`ecogrow-v30`):** Xóa mốc đồng hồ đứng im `#weatherLastSync` ở góc tab Thời tiết; mở rộng `#smartBanner` trên Trang chủ cho màn hình rộng (bổ sung 3 thẻ chỉ số kính mờ **Tỉ lệ mưa / Gió / Độ ẩm KK** ở giữa từ `≥ 900px` và dải giờ thích ứng **`12` giờ trên laptop / `8` giờ trên tablet / `6` giờ trên điện thoại** kèm hiển thị `%` mưa khi có giờ `≥ 20%`); dọn sạch toàn bộ CSS/JS/i18n cũ không còn dùng (`weather-now-*`, `forecast-*`, `oppo-sync-text`, `formatForecastDateLabel`, các khóa i18n thừa).
+- **Căn chỉnh nút điều hướng & chốt bản phát hành (`ecogrow-v31`):** Sửa lỗi lệch phải biểu tượng menu `#mobileMenuBtn` trên điện thoại (bỏ padding mặc định của `<button>` trong `.icon-btn` và chuẩn hóa SVG `18×18`); căn chính giữa nút thu gọn/mở rộng thanh bên `#sidebarCollapseBtn` theo tâm logo `.brand-logo` (`top: calc(1.5rem + 6px)`, vòng tròn `26×26`, path SVG đối xứng `x = 4.25..7.75`); gộp PR #4 vào `main`, gắn tag `v3.0.0` và deploy bản chính thức lên Netlify.
 - **Tài liệu & kiểm thử:** Thêm `docs/telemetry_history_spec.md`, cập nhật báo cáo & hướng dẫn vận hành; bổ sung 4 bộ Unit Test GCC C99 cho lịch sử (`0` warning, `0` error).
 
 ---

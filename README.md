@@ -9,6 +9,10 @@
 - **Đặc tả lịch sử độ ẩm & tưới (31 ngày EMQX):** [docs/telemetry_history_spec.md](docs/telemetry_history_spec.md)
 - **Kiến trúc & Bản đồ MQTT:** [docs/architecture.md](docs/architecture.md)
 - **Quy trình phát triển & chuẩn MISRA-C:** [docs/development_workflow.md](docs/development_workflow.md)
+- **Nhật ký phiên bản (Changelog):** [CHANGELOG.md](CHANGELOG.md)
+- **Bộ quy tắc giao diện Dashboard:** [dashboard/AGENTS.md](dashboard/AGENTS.md)
+
+> **Trạng thái dự án:** Đã phát hành **`v3.0.0`** (`ecogrow-v31`), gộp vào nhánh `main` và triển khai bản chính thức trên Netlify. **Dự án hiện tạm dừng phát triển tại mốc này** (toàn bộ Web Dashboard PWA, thuật toán v2 MISRA-C:2012, lịch sử 31 ngày Retained và tài liệu đã hoàn thiện; phần thi công lắp đặt phần cứng ngoài vườn sẽ tiếp tục khi mở lại dự án).
 
 ---
 
@@ -38,7 +42,8 @@ ecogrow-smart-care/
 │   ├── styles.css                      # Giao diện Liquid Glass (Light/Dark Mode) & Responsive Mobile
 │   ├── app.js                          # Logic MQTT, đồng bộ đa thiết bị, cây trồng 3 lớp, biểu đồ Chart.js
 │   ├── manifest.json                   # Cấu hình cài đặt ứng dụng PWA (Android / iOS / Windows)
-│   ├── sw.js                           # Service Worker quản lý cache ngoại tuyến
+│   ├── sw.js                           # Service Worker quản lý cache ngoại tuyến (ecogrow-v31)
+│   ├── AGENTS.md                       # Bộ quy tắc giao diện tự động áp dụng cho dashboard/
 │   └── icon.svg                        # Biểu tượng ứng dụng vector
 ├── firmware/                           # Firmware nhúng tách lõi chuẩn MISRA-C:2012 & Ganssle Standard
 │   ├── include/
@@ -85,7 +90,7 @@ ecogrow-smart-care/
 - **Biểu đồ trung thực & Lịch sử 31 ngày trên EMQX (chọn lịch tối đa 7 ngày):**
   - Lấy mẫu độ ẩm **1 giờ/lần (`00h–23h`)**, lưu **31 slot Retained** (`history/d/01..31`) trên EMQX kết hợp bộ đệm **7 ngày trong NVS ESP32** (`ecogrow_hist`, `1.288 B`).
   - Trang chủ vẽ **24h trượt gần nhất**; trang *Biểu đồ & Nhật ký* cho phép **chọn lịch tối đa 7 ngày** (**ngày còn dữ liệu sáng rõ + chấm xanh**, **ngày mất dữ liệu mờ hơn**), tích lũy **giây mở van thực tế** (0% sai số làm tròn) và click cột ngày để xem chi tiết độ ẩm 24h.
-  - Giao diện **Liquid Glass** giữ nguyên hiệu ứng và màu thương hiệu xanh EcoGrow trên nền tối giản **trắng tinh (`#ffffff`, Sáng) / đen tinh (`#000000`, Tối)**, thanh bên thu gọn căn giữa, song ngữ Việt–Anh, cài **PWA** (`ecogrow-v26`) lên màn hình chính.
+  - Giao diện **Liquid Glass** giữ nguyên hiệu ứng và màu thương hiệu xanh EcoGrow trên nền tối giản **trắng tinh (`#ffffff`, Sáng) / đen tinh (`#000000`, Tối)**, thanh bên thu gọn/mở rộng và menu mobile căn giữa chính xác, **giao diện Thời tiết phong cách OPPO/ColorOS** (**34 tỉnh/thành A–Z**, tự cập nhật mỗi 15 phút, biểu đồ đường đôi 7 ngày, widget Trang chủ mở rộng trên màn hình lớn), **tối ưu responsive toàn diện 8 màn hình** ([`dashboard/AGENTS.md`](dashboard/AGENTS.md)), hộp thoại trượt *Xóa van* màu đỏ cảnh báo, song ngữ Việt–Anh, cài **PWA** (`ecogrow-v31`) lên màn hình chính.
 
 ### B. Firmware nhúng ESP32 (`firmware/`)
 - **Lõi điều khiển thuần v2 chuẩn MISRA-C:2012 (`irrigation_ctrl.c`):**
