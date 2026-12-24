@@ -2914,7 +2914,7 @@ function getCurrentViewId() {
   return active ? active.id.replace('view-', '') : 'overview';
 }
 
-/* Topbar title: full `views.*` on desktop, short `nav.*` on phones (see dashboard/AGENTS.md rule 6). */
+/* Topbar title: full `views.*` on desktop, short `nav.*` on phones. */
 function updatePageTitle(viewId = getCurrentViewId()) {
   const pageTitle = document.getElementById('pageTitle');
   if (!pageTitle) return;
@@ -6709,7 +6709,7 @@ function renderWeather() {
   const hourly = getEffectiveHourlyWeather();
   const hourlyEl = document.getElementById('weatherHourlyStrip');
   if (hourlyEl) {
-    // Only reserve a rain row when at least one hour has a meaningful rain chance (AGENTS.md rule 1).
+    // Only reserve a rain row when at least one hour has a meaningful rain chance.
     const hasAnyHourlyRain = hourly.some((h) => (Number(h.rainProb) || 0) >= 20);
     hourlyEl.innerHTML = hourly
       .map(

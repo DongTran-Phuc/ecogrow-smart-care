@@ -4661,7 +4661,7 @@ body.auth-locked .mobile-bottom-nav {
   display: none;
 }
 
-/* Integer visible count: 12 on desktop, 8 on tablet, 5 on phones (AGENTS.md rule 1) */
+/* Integer visible count: 12 on desktop, 8 on tablet, 5 on phones */
 .oppo-hour-item {
   flex: 1 0 calc((100% - 11 * 0.2rem) / 12);
   min-width: 0;
@@ -5009,7 +5009,7 @@ body.auth-locked .mobile-bottom-nav {
 }
 
 /* =========================================================
-   Responsive optimization pass (see dashboard/AGENTS.md)
+   Responsive optimization pass
    ========================================================= */
 
 /* Topbar: compact 32px controls on phones, title never squeezed */
