@@ -650,6 +650,19 @@ const I18N = {
     'weather.factor': 'Hệ số tưới:',
     'weather.impactTitle': 'Ảnh hưởng thời tiết đến tưới tiêu:',
     'weather.decisionTitle': 'Quyết định tự chỉnh hiện tại:',
+    'weather.overcast': 'U ám',
+    'weather.now': 'Bây giờ',
+    'weather.today': 'Hôm nay',
+    'weather.tomorrow': 'Ngày mai',
+    'weather.multiDay': 'Dự báo thời tiết nhiều ngày',
+    'weather.viewChart': 'Biểu đồ',
+    'weather.viewList': 'Danh sách',
+    'weather.shortClear': 'Quang',
+    'weather.shortCloudy': 'Có mây',
+    'weather.shortOvercast': 'U ám',
+    'weather.shortRain': 'Mưa nhẹ',
+    'weather.shortHeavyRain': 'Mưa to',
+    'weather.shortStorm': 'Giông',
     'logs.all': 'Tất cả sự kiện',
     'logs.valve': 'Van nước',
     'logs.auto': 'Tự động / Thời tiết',
@@ -945,6 +958,19 @@ const I18N = {
     'weather.factor': 'Irrigation factor:',
     'weather.impactTitle': 'Weather impact on irrigation:',
     'weather.decisionTitle': 'Current auto-adjust decision:',
+    'weather.overcast': 'Overcast',
+    'weather.now': 'Now',
+    'weather.today': 'Today',
+    'weather.tomorrow': 'Tomorrow',
+    'weather.multiDay': 'Multi-day forecast',
+    'weather.viewChart': 'Chart',
+    'weather.viewList': 'List',
+    'weather.shortClear': 'Clear',
+    'weather.shortCloudy': 'Cloudy',
+    'weather.shortOvercast': 'Overcast',
+    'weather.shortRain': 'Showers',
+    'weather.shortHeavyRain': 'Rain',
+    'weather.shortStorm': 'Storm',
     'logs.all': 'All Events',
     'logs.valve': 'Water Valves',
     'logs.auto': 'Auto / Weather',
@@ -3714,33 +3740,177 @@ function computeSmartAdjustment() {
 }
 
 // ---------------- Weather Fetch (Open-Meteo) ----------------
+const WEATHER_SKY_CLASSES = ['sky-clear', 'sky-partly', 'sky-cloudy', 'sky-rain', 'sky-storm', 'sky-night'];
+let weatherForecastViewMode = 'chart';
+
 function weatherCodeToVi(code) {
   if (code === 0) return { text: t('weather.clear'), icon: 'sun' };
-  if (code <= 3) return { text: t('weather.partlyCloudy'), icon: 'cloud-sun' };
+  if (code <= 2) return { text: t('weather.partlyCloudy'), icon: 'cloud-sun' };
+  if (code === 3) return { text: t('weather.overcast'), icon: 'cloud' };
   if (code <= 48) return { text: t('weather.fog'), icon: 'cloud' };
   if (code <= 67) return { text: t('weather.showers'), icon: 'cloud-rain' };
   if (code <= 82) return { text: t('weather.heavyRain'), icon: 'cloud-rain' };
   return { text: t('weather.thunder'), icon: 'cloud-lightning' };
 }
 
+function weatherCodeShort(code) {
+  if (code === 0) return t('weather.shortClear');
+  if (code <= 2) return t('weather.shortCloudy');
+  if (code <= 48) return t('weather.shortOvercast');
+  if (code <= 67) return t('weather.shortRain');
+  if (code <= 82) return t('weather.shortHeavyRain');
+  return t('weather.shortStorm');
+}
+
+function getWeatherSkyClass(code, isDay = true) {
+  if (isDay === false) return 'sky-night';
+  if (code === 0) return 'sky-clear';
+  if (code <= 2) return 'sky-partly';
+  if (code === 3 || code <= 48) return 'sky-cloudy';
+  if (code <= 82) return 'sky-rain';
+  return 'sky-storm';
+}
+
+function applyWeatherSkyClass(el, skyClass) {
+  if (!el) return;
+  WEATHER_SKY_CLASSES.forEach((cls) => el.classList.remove(cls));
+  el.classList.add(WEATHER_SKY_CLASSES.includes(skyClass) ? skyClass : 'sky-cloudy');
+}
+
+function renderWeatherGlyphSvg(code, isNight = false, size = 26) {
+  const s = Number(size) || 26;
+  const c = Number(code) || 0;
+  const cloudPath = '<path d="M18.2 19.6H7.4c-2.6 0-4.7-1.95-4.7-4.4 0-2.18 1.66-4.02 3.84-4.34C7.35 7.9 10.02 5.9 13.15 5.9c3.72 0 6.77 2.86 6.98 6.46 1.8.42 3.17 1.98 3.17 3.84 0 1.9-1.66 3.4-5.1 3.4Z" fill="#f8fafc"/>';
+  if (c === 0) {
+    if (isNight) {
+      return `<svg class="weather-glyph" width="${s}" height="${s}" viewBox="0 0 28 28" aria-hidden="true"><path d="M18.8 17.6A7.6 7.6 0 0 1 10.4 7.3a7.9 7.9 0 1 0 9.8 10.9c-.46-.2-.93-.4-1.4-.6Z" fill="#fde68a"/><circle cx="20.8" cy="8.2" r="1.2" fill="#fef3c7"/><circle cx="22.8" cy="12" r="0.9" fill="#fef3c7"/></svg>`;
+    }
+    return `<svg class="weather-glyph" width="${s}" height="${s}" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="5.6" fill="#fbbf24"/><g stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><path d="M14 3.4v2.4M14 22.2v2.4M3.4 14h2.4M22.2 14h2.4M6.5 6.5l1.7 1.7M19.8 19.8l1.7 1.7M6.5 21.5l1.7-1.7M19.8 8.2l1.7-1.7"/></g></svg>`;
+  }
+  if (c <= 2) {
+    if (isNight) {
+      return `<svg class="weather-glyph" width="${s}" height="${s}" viewBox="0 0 28 28" aria-hidden="true"><path d="M21 11.4a4.8 4.8 0 0 1-5-5.6 5.2 5.2 0 1 0 6.2 6.2c-.4-.2-.8-.4-1.2-.6Z" fill="#fde68a"/><g transform="translate(1.5,3)">${cloudPath}</g></svg>`;
+    }
+    return `<svg class="weather-glyph" width="${s}" height="${s}" viewBox="0 0 28 28" aria-hidden="true"><circle cx="18.6" cy="10.2" r="4.8" fill="#fbbf24"/><g stroke="#fbbf24" stroke-width="1.6" stroke-linecap="round"><path d="M18.6 3.1v1.7M24.2 10.2h1.6M22.8 6l1.1-1.1M22.8 14.4l1.1 1.1"/></g><g transform="translate(1,3)">${cloudPath}</g></svg>`;
+  }
+  if (c <= 48) {
+    return `<svg class="weather-glyph" width="${s}" height="${s}" viewBox="0 0 28 28" aria-hidden="true"><g transform="translate(1,2.2)">${cloudPath}</g></svg>`;
+  }
+  if (c <= 82) {
+    const heavy = c >= 63;
+    const drops = heavy
+      ? '<path d="M9.6 21.8l-1.1 2.8M14 21.8l-1.1 2.8M18.4 21.8l-1.1 2.8" stroke="#60a5fa" stroke-width="2" stroke-linecap="round"/>'
+      : '<path d="M11.2 21.8l-1 2.6M16.8 21.8l-1 2.6" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round"/>';
+    return `<svg class="weather-glyph" width="${s}" height="${s}" viewBox="0 0 28 28" aria-hidden="true"><g transform="translate(1,0.4)">${cloudPath}</g>${drops}</svg>`;
+  }
+  return `<svg class="weather-glyph" width="${s}" height="${s}" viewBox="0 0 28 28" aria-hidden="true"><g transform="translate(1,0.4)">${cloudPath}</g><path d="M15.2 18.6l-2.6 4.4h2.2l-1 3.4 3.8-4.8h-2.3l1.2-3z" fill="#fbbf24"/></svg>`;
+}
+
+function buildSmoothCurvePath(pts) {
+  if (!Array.isArray(pts) || pts.length === 0) return '';
+  if (pts.length === 1) return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] || p2;
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = p1.y + (p2.y - p0.y) / 6;
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+  return d;
+}
+
 function buildFallbackForecast() {
   const days = [];
   const now = new Date();
   const locale = getLang() === 'en' ? 'en-US' : 'vi-VN';
-  for (let i = 0; i < 5; i++) {
+  const highs = [21, 19, 16, 17, 19, 22, 24];
+  const lows = [16, 16, 13, 11, 13, 15, 17];
+  const rains = [10, 25, 65, 30, 15, 10, 5];
+  const codes = [3, 3, 2, 2, 1, 0, 0];
+  for (let i = 0; i < 7; i++) {
     const d = new Date(now);
     d.setDate(now.getDate() + i);
     const isoDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     days.push({
       isoDate,
       date: d.toLocaleDateString(locale, { weekday: 'short', day: '2-digit', month: '2-digit' }),
-      tMax: 29 + (i % 3),
-      tMin: 22 + (i % 2),
-      rainProb: [15, 25, 65, 30, 10][i],
-      code: [1, 2, 61, 2, 0][i],
+      tMax: highs[i],
+      tMin: lows[i],
+      rainProb: rains[i],
+      code: codes[i],
     });
   }
   return days;
+}
+
+function buildFallbackHourly() {
+  const list = [];
+  const now = new Date();
+  const baseTemp = Math.round(Number(state.weather?.temp) || 19);
+  const deltas = [0, 0, 2, 2, 3, 2, 1, 0, -1, -2, -2, -3];
+  const codes = [3, 3, 2, 2, 0, 0, 1, 2, 3, 3, 2, 1];
+  const rains = [10, 10, 15, 10, 5, 5, 15, 25, 35, 20, 10, 5];
+  for (let i = 0; i < 12; i++) {
+    const dt = new Date(now.getTime() + i * 3600000);
+    const hh = dt.getHours();
+    const isDay = hh >= 6 && hh < 18;
+    const isoTime = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}T${String(hh).padStart(2, '0')}:00`;
+    list.push({
+      isoTime,
+      hourLabel: `${String(hh).padStart(2, '0')}:00`,
+      temp: baseTemp + deltas[i],
+      rainProb: rains[i],
+      code: i === 0 && typeof state.weather?.code === 'number' ? state.weather.code : codes[i],
+      isDay,
+    });
+  }
+  return list;
+}
+
+function getEffectiveDailyForecast() {
+  if (Array.isArray(state.weather.forecast) && state.weather.forecast.length >= 5) {
+    return state.weather.forecast;
+  }
+  return buildFallbackForecast();
+}
+
+function getEffectiveHourlyWeather() {
+  if (Array.isArray(state.weather.hourly) && state.weather.hourly.length >= 6) {
+    return state.weather.hourly;
+  }
+  return buildFallbackHourly();
+}
+
+function formatOppoDayMeta(d, idx) {
+  const isEn = getLang() === 'en';
+  if (idx === 0) {
+    const dt = d.isoDate ? new Date(`${d.isoDate}T00:00:00`) : new Date();
+    const shortDate = isEn
+      ? dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+      : `${dt.getDate()} thg ${dt.getMonth() + 1}`;
+    return { title: t('weather.today'), shortDate };
+  }
+  if (idx === 1) {
+    const dt = d.isoDate ? new Date(`${d.isoDate}T00:00:00`) : new Date(Date.now() + 86400000);
+    const shortDate = isEn
+      ? dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+      : `${dt.getDate()} thg ${dt.getMonth() + 1}`;
+    return { title: t('weather.tomorrow'), shortDate };
+  }
+  const dt = d.isoDate ? new Date(`${d.isoDate}T00:00:00`) : new Date(Date.now() + idx * 86400000);
+  const viDays = ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+  const enDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  return {
+    title: isEn ? enDays[dt.getDay()] : viDays[dt.getDay()],
+    shortDate: isEn
+      ? dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+      : `${dt.getDate()} thg ${dt.getMonth() + 1}`,
+  };
 }
 
 let weatherFetchSeq = 0;
@@ -3749,7 +3919,7 @@ async function fetchWeather() {
   const cityKey = resolveCityKey(state.city);
   const city = CITIES[cityKey];
   const reqSeq = ++weatherFetchSeq;
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FBangkok&forecast_days=5`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FBangkok&forecast_days=7`;
   const locale = getLang() === 'en' ? 'en-US' : 'vi-VN';
 
   try {
@@ -3759,11 +3929,13 @@ async function fetchWeather() {
     if (reqSeq !== weatherFetchSeq) return;
     const cur = data.current;
     const daily = data.daily;
+    const hourly = data.hourly;
     const info = weatherCodeToVi(cur.weather_code);
 
     state.weather.temp = Math.round(cur.temperature_2m * 10) / 10;
     state.weather.windSpeed = Math.round(cur.wind_speed_10m);
     state.weather.code = cur.weather_code;
+    state.weather.isDay = cur.is_day !== 0;
     state.weather.summary = info.text;
     state.weather.rainProb = daily.precipitation_probability_max?.[0] ?? 15;
     state.weather.lastSync = nowTimeStr();
@@ -3777,6 +3949,27 @@ async function fetchWeather() {
       code: daily.weather_code[idx],
     }));
 
+    if (hourly && Array.isArray(hourly.time) && hourly.time.length > 0) {
+      const vnNow = new Date(Date.now() + 7 * 3600000);
+      const fallbackKey = `${vnNow.getUTCFullYear()}-${String(vnNow.getUTCMonth() + 1).padStart(2, '0')}-${String(vnNow.getUTCDate()).padStart(2, '0')}T${String(vnNow.getUTCHours()).padStart(2, '0')}:00`;
+      const targetKey = typeof cur.time === 'string' && cur.time.length >= 13 ? `${cur.time.slice(0, 13)}:00` : fallbackKey;
+      let startIdx = hourly.time.findIndex((tStr) => tStr >= targetKey);
+      if (startIdx < 0) startIdx = 0;
+      state.weather.hourly = hourly.time.slice(startIdx, startIdx + 12).map((iso, off) => {
+        const idx = startIdx + off;
+        return {
+          isoTime: iso,
+          hourLabel: iso.slice(11, 16),
+          temp: off === 0 ? Math.round(cur.temperature_2m) : Math.round(hourly.temperature_2m?.[idx] ?? cur.temperature_2m),
+          rainProb: Math.round(hourly.precipitation_probability?.[idx] ?? 0),
+          code: off === 0 ? cur.weather_code : (hourly.weather_code?.[idx] ?? cur.weather_code),
+          isDay: (off === 0 ? cur.is_day : (hourly.is_day?.[idx] ?? cur.is_day)) !== 0,
+        };
+      });
+    } else {
+      state.weather.hourly = buildFallbackHourly();
+    }
+
     state.sensors.airTemp = state.weather.temp;
     state.sensors.airHum = cur.relative_humidity_2m ?? state.sensors.airHum;
 
@@ -3785,8 +3978,11 @@ async function fetchWeather() {
     renderOverview();
   } catch {
     if (reqSeq !== weatherFetchSeq) return;
-    if (!state.weather.forecast || state.weather.forecast.length === 0) {
+    if (!state.weather.forecast || state.weather.forecast.length < 5) {
       state.weather.forecast = buildFallbackForecast();
+    }
+    if (!state.weather.hourly || state.weather.hourly.length < 6) {
+      state.weather.hourly = buildFallbackHourly();
     }
     state.weather.lastSync = nowTimeStr();
     state.weather.isOffline = true;
@@ -5140,15 +5336,39 @@ function updateLiveTelemetryDom() {
 
 function renderOverview() {
   const adj = computeSmartAdjustment();
+  const isNightNow = state.weather.isDay === false;
   const wIconInfo = weatherCodeToVi(state.weather.code);
+  const skyClass = getWeatherSkyClass(state.weather.code, !isNightNow);
+  applyWeatherSkyClass(document.getElementById('smartBanner'), skyClass);
+
+  const forecast = getEffectiveDailyForecast();
+  const today = forecast[0];
+  const rangeStr = today ? `${today.tMin}° / ${today.tMax}°` : '';
 
   document.getElementById('bannerCityBadge').textContent = getCityName(state.city);
+  const bigTempEl = document.getElementById('bannerBigTemp');
+  if (bigTempEl) bigTempEl.textContent = `${Math.round(Number(state.weather.temp) || 0)}°`;
   document.getElementById('bannerMultiplierBadge').textContent = `${t('weather.factor')} ${adj.badge}`;
-  document.getElementById('bannerWeatherSummary').textContent = `${state.weather.temp}°C — ${wIconInfo.text} • ${t('weather.rain')} ${state.weather.rainProb}% • ${t('weather.airHum')} ${Math.round(state.sensors.airHum)}%`;
+  document.getElementById('bannerWeatherSummary').textContent = rangeStr ? `${wIconInfo.text}  ${rangeStr}` : wIconInfo.text;
   document.getElementById('bannerDecisionText').textContent = adj.reason;
 
   const iconEl = document.getElementById('bannerWeatherIcon');
-  iconEl.innerHTML = `<i data-lucide="${wIconInfo.icon}"></i>`;
+  if (iconEl) iconEl.innerHTML = renderWeatherGlyphSvg(state.weather.code, isNightNow, 34);
+
+  const stripEl = document.getElementById('bannerHourlyStrip');
+  if (stripEl) {
+    stripEl.innerHTML = getEffectiveHourlyWeather()
+      .slice(0, 6)
+      .map(
+        (h, idx) => `
+      <div class="banner-hour-item${idx === 0 ? ' is-now' : ''}">
+        <span class="banner-hour-time">${idx === 0 ? t('weather.now') : escapeHtml(h.hourLabel)}</span>
+        <span class="banner-hour-glyph">${renderWeatherGlyphSvg(h.code, h.isDay === false, 24)}</span>
+        <strong class="banner-hour-temp">${h.temp}°</strong>
+      </div>`
+      )
+      .join('');
+  }
 
   renderZoneSensors();
 
@@ -6471,39 +6691,179 @@ function renderWeather() {
     citySel.value = resolveCityKey(state.city);
   }
   const offlineSuffix = state.weather.isOffline ? ` ${t('weather.offline')}` : '';
-  document.getElementById('weatherLastSync').textContent = state.weather.lastSync
-    ? `${t('weather.updatedAt')} ${state.weather.lastSync}${offlineSuffix}`
-    : t('weather.defaultData');
+  const lastSyncEl = document.getElementById('weatherLastSync');
+  if (lastSyncEl) {
+    lastSyncEl.textContent = state.weather.lastSync
+      ? `${state.weather.lastSync}${offlineSuffix}`
+      : t('weather.defaultData');
+  }
 
+  const isNightNow = state.weather.isDay === false;
   const info = weatherCodeToVi(state.weather.code);
-  document.getElementById('weatherNowBox').innerHTML = `
-    <div style="display:flex;align-items:center;gap:1rem">
-      <div class="smart-weather-icon"><i data-lucide="${info.icon}"></i></div>
-      <div>
-        <div class="weather-now-temp">${state.weather.temp}°C</div>
-        <div>${info.text}</div>
-      </div>
-    </div>
-    <div style="text-align:right;font-size:0.86rem;line-height:1.55">
-      <div>${t('weather.rainChance')} <strong>${state.weather.rainProb}%</strong></div>
-      <div>${t('weather.wind')} <strong>${state.weather.windSpeed} km/h</strong></div>
-      <div>${t('weather.airHum')} <strong>${Math.round(state.sensors.airHum)}%</strong></div>
-    </div>
-  `;
+  const skyClass = getWeatherSkyClass(state.weather.code, !isNightNow);
+  applyWeatherSkyClass(document.getElementById('weatherStage'), skyClass);
 
-  const forecast = state.weather.forecast && state.weather.forecast.length ? state.weather.forecast : buildFallbackForecast();
-  document.getElementById('forecastGrid').innerHTML = forecast
-    .map((d, idx) => {
-      const fInfo = weatherCodeToVi(d.code);
-      return `
-      <div class="forecast-day">
-        <strong>${formatForecastDateLabel(d, idx)}</strong>
-        <i data-lucide="${fInfo.icon}"></i>
-        <span>${d.tMin}° / <strong>${d.tMax}°</strong></span>
-        <span class="badge badge-cyan">${d.rainProb}% ${t('weather.rain').toLowerCase()}</span>
-      </div>`;
-    })
-    .join('');
+  const forecast = getEffectiveDailyForecast();
+  const today = forecast[0];
+  const heroTemp = Math.round(Number(state.weather.temp) || 0);
+  const heroRange = today ? `${today.tMin}° / ${today.tMax}°` : '';
+
+  const heroBox = document.getElementById('weatherHeroBox');
+  if (heroBox) {
+    heroBox.innerHTML = `
+      <div class="oppo-hero-temp">${heroTemp}°</div>
+      <div class="oppo-hero-sub">
+        <span>${escapeHtml(info.text)}</span>
+        ${heroRange ? `<span class="oppo-hero-range">${heroRange}</span>` : ''}
+      </div>
+    `;
+  }
+
+  const hourly = getEffectiveHourlyWeather();
+  const hourlyEl = document.getElementById('weatherHourlyStrip');
+  if (hourlyEl) {
+    hourlyEl.innerHTML = hourly
+      .map(
+        (h, idx) => `
+      <div class="oppo-hour-item${idx === 0 ? ' is-now' : ''}">
+        <span class="oppo-hour-time">${idx === 0 ? t('weather.now') : escapeHtml(h.hourLabel)}</span>
+        <span class="oppo-hour-glyph">${renderWeatherGlyphSvg(h.code, h.isDay === false, 26)}</span>
+        <strong class="oppo-hour-temp">${h.temp}°</strong>
+        <span class="oppo-hour-rain${h.rainProb >= 20 ? '' : ' is-empty'}">${h.rainProb >= 20 ? `${h.rainProb}%` : ''}</span>
+      </div>`
+      )
+      .join('');
+  }
+
+  document.querySelectorAll('[data-weather-mode]').forEach((btn) => {
+    const active = btn.dataset.weatherMode === weatherForecastViewMode;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+
+  const forecastGrid = document.getElementById('forecastGrid');
+  if (forecastGrid) {
+    const n = forecast.length;
+    const allMax = Math.max(...forecast.map((d) => d.tMax));
+    const allMin = Math.min(...forecast.map((d) => d.tMin));
+    const span = Math.max(4, allMax - allMin);
+
+    if (weatherForecastViewMode === 'list') {
+      forecastGrid.innerHTML = `
+        <div class="oppo-daily-list">
+          ${forecast
+            .map((d, idx) => {
+              const meta = formatOppoDayMeta(d, idx);
+              const leftPct = Math.max(0, Math.min(100, ((d.tMin - allMin) / span) * 100));
+              const widthPct = Math.max(10, Math.min(100 - leftPct, ((d.tMax - d.tMin) / span) * 100));
+              return `
+              <div class="oppo-list-row">
+                <div class="oppo-list-day">
+                  <strong>${escapeHtml(meta.title)}</strong>
+                  <span>${escapeHtml(meta.shortDate)}</span>
+                </div>
+                <span class="oppo-list-glyph">${renderWeatherGlyphSvg(d.code, false, 24)}</span>
+                <span class="oppo-list-rain">${d.rainProb}%</span>
+                <span class="oppo-list-min">${d.tMin}°</span>
+                <div class="oppo-range-track">
+                  <span class="oppo-range-fill" style="left:${leftPct.toFixed(1)}%;width:${widthPct.toFixed(1)}%"></span>
+                </div>
+                <strong class="oppo-list-max">${d.tMax}°</strong>
+              </div>`;
+            })
+            .join('')}
+        </div>
+      `;
+    } else {
+      const svgW = n * 100;
+      const svgH = 84;
+      const padTop = 14;
+      const padBot = 14;
+      const usableH = svgH - padTop - padBot;
+      const yFor = (val) => padTop + ((allMax - val) / span) * usableH;
+
+      const highPts = forecast.map((d, i) => ({ x: (i + 0.5) * 100, y: yFor(d.tMax) }));
+      const lowPts = forecast.map((d, i) => ({ x: (i + 0.5) * 100, y: yFor(d.tMin) }));
+      const highPath = buildSmoothCurvePath(highPts);
+      const lowPath = buildSmoothCurvePath(lowPts);
+      const lowRevPath = buildSmoothCurvePath([...lowPts].reverse());
+      const areaPath =
+        highPath && lowRevPath
+          ? `${highPath} L ${lowPts[lowPts.length - 1].x.toFixed(1)} ${lowPts[lowPts.length - 1].y.toFixed(1)} ${lowRevPath.replace(/^M\s+[^\s]+\s+[^\s]+/, '')} Z`
+          : '';
+
+      const dotsHtml = [
+        ...highPts.map(
+          (p) => `<span class="oppo-curve-dot is-high" style="left:${((p.x / svgW) * 100).toFixed(2)}%;top:${((p.y / svgH) * 100).toFixed(2)}%"></span>`
+        ),
+        ...lowPts.map(
+          (p) => `<span class="oppo-curve-dot is-low" style="left:${((p.x / svgW) * 100).toFixed(2)}%;top:${((p.y / svgH) * 100).toFixed(2)}%"></span>`
+        ),
+      ].join('');
+
+      forecastGrid.innerHTML = `
+        <div class="oppo-daily-scroll">
+          <div class="oppo-daily-inner" style="--day-count:${n}">
+            <div class="oppo-daily-top">
+              ${forecast
+                .map((d, idx) => {
+                  const meta = formatOppoDayMeta(d, idx);
+                  return `
+                  <div class="oppo-day-col${idx === 0 ? ' is-today' : ''}">
+                    <strong class="oppo-day-name">${escapeHtml(meta.title)}</strong>
+                    <span class="oppo-day-date">${escapeHtml(meta.shortDate)}</span>
+                    <span class="oppo-day-cond">${escapeHtml(weatherCodeShort(d.code))}</span>
+                    <span class="oppo-day-glyph">${renderWeatherGlyphSvg(d.code, false, 26)}</span>
+                    <strong class="oppo-day-high">${d.tMax}°</strong>
+                  </div>`;
+                })
+                .join('')}
+            </div>
+            <div class="oppo-curve-wrap">
+              <svg class="oppo-curve-svg" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="none" aria-hidden="true">
+                ${areaPath ? `<path class="oppo-curve-area" d="${areaPath}" />` : ''}
+                ${highPath ? `<path class="oppo-curve-line is-high" d="${highPath}" />` : ''}
+                ${lowPath ? `<path class="oppo-curve-line is-low" d="${lowPath}" />` : ''}
+              </svg>
+              ${dotsHtml}
+            </div>
+            <div class="oppo-daily-bottom">
+              ${forecast
+                .map(
+                  (d) => `
+                <div class="oppo-day-col-bot">
+                  <strong class="oppo-day-low">${d.tMin}°</strong>
+                  <span class="oppo-day-rain"><i data-lucide="droplet"></i>${d.rainProb}%</span>
+                </div>`
+                )
+                .join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  const rainLbl = t('weather.rainChance').replace(/:\s*$/, '');
+  const windLbl = t('weather.wind').replace(/:\s*$/, '');
+  const humLbl = t('weather.airHum').replace(/:\s*$/, '');
+  const nowBox = document.getElementById('weatherNowBox');
+  if (nowBox) {
+    nowBox.innerHTML = `
+      <div class="oppo-metric-pill">
+        <span class="oppo-metric-label"><i data-lucide="cloud-rain"></i><span>${escapeHtml(rainLbl)}</span></span>
+        <strong>${state.weather.rainProb}%</strong>
+      </div>
+      <div class="oppo-metric-pill">
+        <span class="oppo-metric-label"><i data-lucide="wind"></i><span>${escapeHtml(windLbl)}</span></span>
+        <strong>${state.weather.windSpeed} km/h</strong>
+      </div>
+      <div class="oppo-metric-pill">
+        <span class="oppo-metric-label"><i data-lucide="droplets"></i><span>${escapeHtml(humLbl)}</span></span>
+        <strong>${Math.round(state.sensors.airHum)}%</strong>
+      </div>
+    `;
+  }
 
   const adj = computeSmartAdjustment();
   const weatherDecision = document.getElementById('weatherDecisionBox');
@@ -7702,13 +8062,27 @@ function initEvents() {
     fetchWeather();
   });
 
-  document.getElementById('refreshWeatherBtn').addEventListener('click', () => {
+  document.getElementById('refreshWeatherBtn').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    btn.classList.remove('is-spinning');
+    void btn.offsetWidth;
+    btn.classList.add('is-spinning');
+    setTimeout(() => btn.classList.remove('is-spinning'), 720);
     fetchWeather();
     showToast(
       getLang() === 'en'
         ? `Updating weather for ${getCityName(state.city)}...`
         : `Đang cập nhật thời tiết ${getCityName(state.city)}...`
     );
+  });
+
+  document.querySelectorAll('[data-weather-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.weatherMode === 'list' ? 'list' : 'chart';
+      if (mode === weatherForecastViewMode) return;
+      weatherForecastViewMode = mode;
+      renderWeather();
+    });
   });
 
   document.getElementById('rainThreshSlider').addEventListener('input', (e) => {

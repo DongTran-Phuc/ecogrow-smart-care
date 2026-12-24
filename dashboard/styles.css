@@ -2022,18 +2022,85 @@ input[type="range"] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem 1.15rem;
-  border-radius: 14px;
+  gap: 1.15rem;
+  padding: 1.05rem 1.2rem;
+  border-radius: 18px;
   background: var(--bg-subtle);
   border: 1.5px solid var(--border-frame);
   margin-bottom: 1rem;
 }
 
+.weather-now-main {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+  min-width: 0;
+}
+
+.weather-now-primary {
+  min-width: 0;
+}
+
 .weather-now-temp {
-  font-size: 2.3rem;
+  font-size: 2.25rem;
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.weather-now-summary {
+  margin-top: 0.22rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.weather-now-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(108px, 1fr));
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
+.weather-metric {
+  padding: 0.6rem 0.65rem;
+  border-radius: 13px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  text-align: center;
+  min-width: 0;
+}
+
+.weather-metric-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.weather-metric-label svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.weather-metric strong {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .forecast-grid {
@@ -4253,5 +4320,882 @@ body.auth-locked .mobile-bottom-nav {
   }
   .topbar-logout-btn span {
     display: none;
+  }
+  .weather-now-box {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.9rem;
+    padding: 0.95rem;
+  }
+  .weather-now-main {
+    justify-content: center;
+    gap: 0.85rem;
+  }
+  .weather-now-temp {
+    font-size: 2.1rem;
+  }
+  .weather-now-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+    width: 100%;
+  }
+  .weather-metric {
+    padding: 0.55rem 0.35rem;
+  }
+  .weather-metric-label {
+    font-size: 0.68rem;
+    gap: 0.2rem;
+  }
+  .weather-metric-label svg {
+    width: 12px;
+    height: 12px;
+  }
+  .weather-metric strong {
+    font-size: 0.9rem;
+  }
+  .forecast-day:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 0.7rem 0.95rem;
+    text-align: left;
+  }
+}
+
+@media (max-width: 600px) {
+  .weather-top-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.7rem;
+  }
+  .weather-location-pick {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.45rem;
+  }
+  .weather-location-pick select {
+    width: 100%;
+    min-width: 0;
+  }
+  .weather-actions {
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .weather-impact-card .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* =========================================================
+   OPPO / ColorOS Weather Atmospheric UI (Widget + Full View)
+   ========================================================= */
+.sky-clear {
+  background: linear-gradient(160deg, #1d63b8 0%, #3b82d6 52%, #63a4ea 100%) !important;
+}
+.sky-partly {
+  background: linear-gradient(160deg, #3c73ad 0%, #6192c2 52%, #85a8c9 100%) !important;
+}
+.sky-cloudy {
+  background: linear-gradient(165deg, #566678 0%, #788797 48%, #637386 100%) !important;
+}
+.sky-rain {
+  background: linear-gradient(165deg, #334a62 0%, #48637d 52%, #3a4c60 100%) !important;
+}
+.sky-storm {
+  background: linear-gradient(165deg, #222d3f 0%, #37455d 54%, #1f2836 100%) !important;
+}
+.sky-night {
+  background: linear-gradient(165deg, #0f192d 0%, #1d2c4d 54%, #132038 100%) !important;
+}
+
+/* Overview Compact OPPO Weather Widget (#smartBanner) */
+.smart-banner.oppo-widget {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.9rem;
+  padding: 1.15rem 1.35rem 1.05rem;
+  border-radius: 26px;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: 0 18px 40px -16px rgba(15, 23, 42, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
+  overflow: hidden;
+}
+
+.smart-banner.oppo-widget::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 68% 54% at 78% 12%, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.08) 48%, transparent 76%),
+    radial-gradient(ellipse 56% 42% at 22% 8%, rgba(255, 255, 255, 0.16) 0%, transparent 72%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.smart-banner.oppo-widget::after {
+  display: none;
+}
+
+.smart-banner.oppo-widget > * {
+  position: relative;
+  z-index: 1;
+}
+
+.banner-oppo-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.banner-oppo-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.banner-oppo-loc {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.96);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+  white-space: nowrap;
+}
+
+.banner-oppo-loc svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.banner-oppo-temp {
+  font-size: clamp(2.5rem, 6vw, 3.2rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+}
+
+.banner-oppo-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.28rem;
+  text-align: right;
+  min-width: 0;
+}
+
+.banner-oppo-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.18));
+}
+
+.banner-oppo-cond {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.94);
+  white-space: nowrap;
+}
+
+.banner-mult-pill {
+  background: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 0.72rem;
+  white-space: normal;
+  text-align: right;
+}
+
+.banner-hourly-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding-top: 0.25rem;
+}
+
+.banner-hour-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.2rem 0.1rem;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.banner-hour-item.is-now .banner-hour-time {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.banner-hour-time {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
+}
+
+.banner-hour-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+}
+
+.banner-hour-temp {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.banner-oppo-foot {
+  margin: 0;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.88) !important;
+  line-height: 1.4;
+}
+
+/* Full OPPO / ColorOS Weather Stage (#view-weather) */
+.oppo-weather-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  padding: 1.25rem 1.35rem 1.35rem;
+  border-radius: 28px;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 22px 48px -20px rgba(15, 23, 42, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  overflow: hidden;
+  transition: background 0.5s ease;
+}
+
+.oppo-weather-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 75% 42% at 24% 8%, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.08) 48%, transparent 74%),
+    radial-gradient(ellipse 64% 38% at 84% 16%, rgba(255, 255, 255, 0.2) 0%, transparent 70%),
+    radial-gradient(ellipse 55% 28% at 50% 0%, rgba(255, 255, 255, 0.14) 0%, transparent 72%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.oppo-weather-stage > * {
+  position: relative;
+  z-index: 1;
+}
+
+.oppo-stage-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: nowrap;
+}
+
+.oppo-city-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem 0.4rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: #ffffff;
+  min-width: 0;
+  max-width: min(260px, 64vw);
+  cursor: pointer;
+}
+
+.oppo-city-pill svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  opacity: 0.92;
+}
+
+.oppo-city-pill select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  font-size: 0.98rem;
+  font-weight: 600;
+  padding: 0 1.25rem 0 0;
+  margin-right: -1.15rem;
+  outline: none;
+  cursor: pointer;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+.oppo-city-pill select option {
+  color: #0f172a;
+  background: #ffffff;
+}
+
+[data-theme="dark"] .oppo-city-pill select option {
+  color: #f8fafc;
+  background: #141820;
+}
+
+.oppo-city-chev {
+  pointer-events: none;
+}
+
+.oppo-stage-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
+.oppo-sync-text {
+  font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.82);
+  white-space: nowrap;
+}
+
+.oppo-refresh-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.oppo-refresh-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.oppo-refresh-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.oppo-refresh-btn.is-spinning svg {
+  animation: oppoSpin 0.7s cubic-bezier(0.3, 0.8, 0.4, 1);
+}
+
+@keyframes oppoSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.oppo-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0.85rem 0 0.7rem;
+}
+
+.oppo-hero-temp {
+  font-size: clamp(4.2rem, 11vw, 5.4rem);
+  font-weight: 400;
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+  padding-left: 0.22em;
+}
+
+.oppo-hero-sub {
+  margin-top: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+.oppo-hero-range {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.92;
+}
+
+.oppo-glass-card {
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 22px;
+  padding: 0.95rem 1rem;
+}
+
+[data-theme="dark"] .oppo-glass-card,
+[data-theme="dark"] .oppo-metric-pill {
+  background: rgba(0, 0, 0, 0.22);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+/* 12-Hour Scrollable Strip */
+.oppo-hourly-card {
+  padding: 0.85rem 0.6rem;
+}
+
+.oppo-hourly-strip {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  gap: 0.2rem;
+}
+
+.oppo-hourly-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.oppo-hour-item {
+  flex: 1 0 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.34rem;
+  padding: 0.25rem 0.2rem;
+  border-radius: 14px;
+}
+
+.oppo-hour-item.is-now {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.oppo-hour-time {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.82);
+  white-space: nowrap;
+}
+
+.oppo-hour-item.is-now .oppo-hour-time {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.oppo-hour-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+}
+
+.oppo-hour-temp {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.oppo-hour-rain {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #bae6fd;
+  min-height: 0.85rem;
+  line-height: 1;
+}
+
+.oppo-hour-rain.is-empty {
+  visibility: hidden;
+}
+
+/* 7-Day Multi-day Card (Biểu đồ | Danh sách) */
+.oppo-daily-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.oppo-daily-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.oppo-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 0.18rem;
+  gap: 0.15rem;
+}
+
+.oppo-toggle-btn {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.3rem 0.72rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+  white-space: nowrap;
+}
+
+.oppo-toggle-btn.active {
+  background: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+.oppo-daily-scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.oppo-daily-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.oppo-daily-inner {
+  width: 100%;
+  min-width: calc(var(--day-count, 7) * 82px);
+}
+
+@media (min-width: 760px) {
+  .oppo-daily-inner {
+    min-width: 0;
+  }
+}
+
+.oppo-daily-top,
+.oppo-daily-bottom {
+  display: grid;
+  grid-template-columns: repeat(var(--day-count, 7), minmax(0, 1fr));
+}
+
+.oppo-day-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.25rem 0.15rem 0.15rem;
+  text-align: center;
+}
+
+.oppo-day-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.oppo-day-date {
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.72);
+  white-space: nowrap;
+}
+
+.oppo-day-cond {
+  margin-top: 0.2rem;
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.86);
+  white-space: nowrap;
+}
+
+.oppo-day-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  margin: 0.08rem 0;
+}
+
+.oppo-day-high {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.oppo-curve-wrap {
+  position: relative;
+  height: 84px;
+  margin: 0.15rem 0;
+}
+
+.oppo-curve-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.oppo-curve-area {
+  fill: rgba(255, 255, 255, 0.08);
+}
+
+.oppo-curve-line {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.86);
+  stroke-width: 2;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.oppo-curve-line.is-low {
+  stroke: rgba(255, 255, 255, 0.68);
+}
+
+.oppo-curve-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #ffffff;
+  box-shadow: 0 0 0 2.5px rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+
+.oppo-curve-dot.is-low {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.oppo-day-col-bot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.22rem;
+  padding-top: 0.15rem;
+}
+
+.oppo-day-low {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+  font-variant-numeric: tabular-nums;
+}
+
+.oppo-day-rain {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #bae6fd;
+  font-variant-numeric: tabular-nums;
+}
+
+.oppo-day-rain svg {
+  width: 10px;
+  height: 10px;
+}
+
+/* List Mode with Gradient Range Bars */
+.oppo-daily-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.oppo-list-row {
+  display: grid;
+  grid-template-columns: 88px 30px 42px 34px minmax(64px, 1fr) 34px;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.52rem 0.65rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.oppo-list-day {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.oppo-list-day strong {
+  font-size: 0.82rem;
+  color: #ffffff;
+}
+
+.oppo-list-day span {
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.oppo-list-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.oppo-list-rain {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #bae6fd;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.oppo-list-min {
+  font-size: 0.84rem;
+  color: rgba(255, 255, 255, 0.78);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.oppo-list-max {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #ffffff;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.oppo-range-track {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.oppo-range-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #93c5fd 0%, #fde68a 58%, #fbbf24 100%);
+}
+
+/* 3 Frosted Metric Pills inside Sky Stage */
+.oppo-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.oppo-metric-pill {
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 18px;
+  padding: 0.7rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  text-align: center;
+  min-width: 0;
+}
+
+.oppo-metric-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.2;
+}
+
+.oppo-metric-label svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.oppo-metric-pill strong {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .smart-banner.oppo-widget {
+    padding: 1rem 1rem 0.9rem;
+    border-radius: 22px;
+  }
+  .banner-oppo-cond {
+    font-size: 0.82rem;
+  }
+  .banner-hourly-strip {
+    gap: 0.15rem;
+  }
+  .banner-hour-time {
+    font-size: 0.66rem;
+  }
+  .banner-hour-temp {
+    font-size: 0.86rem;
+  }
+  .oppo-weather-stage {
+    padding: 1rem 0.85rem 1.05rem;
+    border-radius: 24px;
+    gap: 0.8rem;
+  }
+  .oppo-sync-text {
+    display: none;
+  }
+  .oppo-hero {
+    padding: 0.65rem 0 0.45rem;
+  }
+  .oppo-list-row {
+    grid-template-columns: 74px 26px 36px 28px minmax(46px, 1fr) 28px;
+    gap: 0.35rem;
+    padding: 0.5rem 0.45rem;
+  }
+  .oppo-metrics-row {
+    gap: 0.45rem;
+  }
+  .oppo-metric-pill {
+    padding: 0.6rem 0.35rem;
+    border-radius: 16px;
+  }
+  .oppo-metric-label {
+    font-size: 0.66rem;
+    gap: 0.2rem;
+  }
+  .oppo-metric-label svg {
+    width: 12px;
+    height: 12px;
+  }
+  .oppo-metric-pill strong {
+    font-size: 0.92rem;
   }
 }

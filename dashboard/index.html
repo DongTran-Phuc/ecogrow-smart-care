@@ -199,21 +199,24 @@
 
         <!-- VIEW 1: TRANG CHỦ -->
         <section class="view active" id="view-overview">
-          <!-- Clickable Weather & Smart Decision Banner -->
-          <div class="smart-banner green-frame smart-banner-clickable" id="smartBanner" data-goto="weather" role="button" tabindex="0" aria-label="Xem dự báo thời tiết chi tiết">
-            <div class="smart-banner-main">
-              <div class="smart-weather-icon" id="bannerWeatherIcon">
-                <i data-lucide="sun"></i>
-              </div>
-              <div>
-                <div class="smart-banner-top">
-                  <span class="badge badge-green" id="bannerCityBadge">Hà Nội</span>
-                  <span class="badge badge-outline" id="bannerMultiplierBadge">Hệ số tưới: 100%</span>
+          <!-- Clickable OPPO-style Weather & Smart Decision Widget -->
+          <div class="smart-banner smart-banner-clickable oppo-widget sky-cloudy" id="smartBanner" data-goto="weather" role="button" tabindex="0" aria-label="Xem dự báo thời tiết chi tiết">
+            <div class="banner-oppo-top">
+              <div class="banner-oppo-left">
+                <div class="banner-oppo-loc">
+                  <i data-lucide="map-pin"></i>
+                  <span id="bannerCityBadge">Hà Nội</span>
                 </div>
-                <h2 class="smart-banner-title" id="bannerWeatherSummary">Đang tải dữ liệu thời tiết...</h2>
-                <p class="smart-banner-desc" id="bannerDecisionText">Hệ thống đang phân tích độ ẩm đất từng vùng và dự báo mưa để tối ưu lượng nước.</p>
+                <div class="banner-oppo-temp" id="bannerBigTemp">--°</div>
+              </div>
+              <div class="banner-oppo-right">
+                <div class="banner-oppo-glyph" id="bannerWeatherIcon"></div>
+                <div class="banner-oppo-cond" id="bannerWeatherSummary">Đang tải...</div>
+                <span class="badge banner-mult-pill" id="bannerMultiplierBadge">Hệ số tưới: 100%</span>
               </div>
             </div>
+            <div class="banner-hourly-strip" id="bannerHourlyStrip"></div>
+            <p class="smart-banner-desc banner-oppo-foot" id="bannerDecisionText">Hệ thống đang phân tích độ ẩm đất từng vùng và dự báo mưa để tối ưu lượng nước.</p>
           </div>
 
           <!-- Per-Zone Soil Moisture Sensors (Independent per area) -->
@@ -339,32 +342,43 @@
           </div>
         </section>
 
-        <!-- VIEW 4: THỜI TIẾT (CHỈ DỰ BÁO THỜI TIẾT) -->
+        <!-- VIEW 4: THỜI TIẾT (PHONG CÁCH COLOROS / OPPO WEATHER) -->
         <section class="view" id="view-weather">
-          <div class="weather-top-bar card green-frame">
-            <div class="weather-location-pick">
-              <label for="citySelect"><i data-lucide="map-pin"></i> <span data-i18n="weather.areaLabel">Khu vực dự báo thời tiết:</span></label>
-              <select id="citySelect">
-                <option value="hanoi">Hà Nội</option>
-              </select>
-            </div>
-            <div class="weather-actions">
-              <span class="muted" id="weatherLastSync">Chưa đồng bộ</span>
-              <button class="btn btn-secondary" id="refreshWeatherBtn">
-                <i data-lucide="refresh-cw"></i>
-                <span data-i18n="action.refreshWeather">Cập nhật thời tiết</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="card green-frame">
-            <div class="card-header">
-              <div>
-                <h2 class="card-title" data-i18n="card.weatherNow">Thời tiết hiện tại &amp; Dự báo 5 ngày</h2>
+          <div class="oppo-weather-stage sky-cloudy" id="weatherStage">
+            <div class="oppo-stage-top">
+              <label class="oppo-city-pill" for="citySelect">
+                <i data-lucide="map-pin"></i>
+                <select id="citySelect" aria-label="Khu vực dự báo thời tiết">
+                  <option value="hanoi">Hà Nội</option>
+                </select>
+                <i data-lucide="chevron-down" class="oppo-city-chev"></i>
+              </label>
+              <div class="oppo-stage-actions">
+                <span class="oppo-sync-text" id="weatherLastSync">Chưa đồng bộ</span>
+                <button type="button" class="oppo-refresh-btn" id="refreshWeatherBtn" aria-label="Cập nhật thời tiết" title="Cập nhật thời tiết">
+                  <i data-lucide="refresh-cw"></i>
+                </button>
               </div>
             </div>
-            <div class="weather-now-box" id="weatherNowBox"></div>
-            <div class="forecast-grid" id="forecastGrid"></div>
+
+            <div class="oppo-hero" id="weatherHeroBox"></div>
+
+            <div class="oppo-glass-card oppo-hourly-card">
+              <div class="oppo-hourly-strip" id="weatherHourlyStrip"></div>
+            </div>
+
+            <div class="oppo-glass-card oppo-daily-card">
+              <div class="oppo-daily-head">
+                <h2 class="oppo-daily-title" data-i18n="weather.multiDay">Dự báo thời tiết nhiều ngày</h2>
+                <div class="oppo-view-toggle" role="tablist" aria-label="Chế độ hiển thị dự báo">
+                  <button type="button" class="oppo-toggle-btn active" data-weather-mode="chart" role="tab" aria-selected="true" data-i18n="weather.viewChart">Biểu đồ</button>
+                  <button type="button" class="oppo-toggle-btn" data-weather-mode="list" role="tab" aria-selected="false" data-i18n="weather.viewList">Danh sách</button>
+                </div>
+              </div>
+              <div id="forecastGrid"></div>
+            </div>
+
+            <div class="oppo-metrics-row" id="weatherNowBox"></div>
           </div>
 
           <div class="card green-frame weather-impact-card">
