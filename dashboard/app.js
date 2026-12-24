@@ -524,12 +524,44 @@ const CUSTOM_PLANT_RULES = [
 ];
 
 const CITIES = {
-  hanoi: { name: 'Hà Nội', enName: 'Hanoi', lat: 21.0285, lon: 105.8542 },
-  hcm: { name: 'TP. Hồ Chí Minh', enName: 'Ho Chi Minh City', lat: 10.8231, lon: 106.6297 },
-  danang: { name: 'Đà Nẵng', enName: 'Da Nang', lat: 16.0544, lon: 108.2022 },
-  dalat: { name: 'Đà Lạt', enName: 'Da Lat', lat: 11.9404, lon: 108.4583 },
+  angiang: { name: 'An Giang', enName: 'An Giang', lat: 10.0125, lon: 105.0809 },
+  bacninh: { name: 'Bắc Ninh', enName: 'Bac Ninh', lat: 21.2731, lon: 106.1946 },
+  camau: { name: 'Cà Mau', enName: 'Ca Mau', lat: 9.1768, lon: 105.1524 },
   cantho: { name: 'Cần Thơ', enName: 'Can Tho', lat: 10.0452, lon: 105.7469 },
+  caobang: { name: 'Cao Bằng', enName: 'Cao Bang', lat: 22.6657, lon: 106.2579 },
+  danang: { name: 'Đà Nẵng', enName: 'Da Nang', lat: 16.0544, lon: 108.2022 },
+  daklak: { name: 'Đắk Lắk', enName: 'Dak Lak', lat: 12.6667, lon: 108.0378 },
+  dienbien: { name: 'Điện Biên', enName: 'Dien Bien', lat: 21.386, lon: 103.023 },
+  dongnai: { name: 'Đồng Nai', enName: 'Dong Nai', lat: 10.9574, lon: 106.8427 },
+  dongthap: { name: 'Đồng Tháp', enName: 'Dong Thap', lat: 10.36, lon: 106.36 },
+  gialai: { name: 'Gia Lai', enName: 'Gia Lai', lat: 13.782, lon: 109.2197 },
+  hanoi: { name: 'Hà Nội', enName: 'Hanoi', lat: 21.0285, lon: 105.8542 },
+  hatinh: { name: 'Hà Tĩnh', enName: 'Ha Tinh', lat: 18.3428, lon: 105.9057 },
   haiphong: { name: 'Hải Phòng', enName: 'Hai Phong', lat: 20.8449, lon: 106.6881 },
+  hcm: { name: 'TP. Hồ Chí Minh', enName: 'Ho Chi Minh City', lat: 10.8231, lon: 106.6297 },
+  hue: { name: 'Huế', enName: 'Hue', lat: 16.4637, lon: 107.5909 },
+  hungyen: { name: 'Hưng Yên', enName: 'Hung Yen', lat: 20.6464, lon: 106.0511 },
+  khanhhoa: { name: 'Khánh Hòa', enName: 'Khanh Hoa', lat: 12.2388, lon: 109.1967 },
+  laichau: { name: 'Lai Châu', enName: 'Lai Chau', lat: 22.3964, lon: 103.4582 },
+  lamdong: { name: 'Lâm Đồng', enName: 'Lam Dong', lat: 11.9404, lon: 108.4583 },
+  langson: { name: 'Lạng Sơn', enName: 'Lang Son', lat: 21.8537, lon: 106.7615 },
+  laocai: { name: 'Lào Cai', enName: 'Lao Cai', lat: 21.7229, lon: 104.9113 },
+  nghean: { name: 'Nghệ An', enName: 'Nghe An', lat: 18.6796, lon: 105.6813 },
+  ninhbinh: { name: 'Ninh Bình', enName: 'Ninh Binh', lat: 20.2506, lon: 105.9745 },
+  phutho: { name: 'Phú Thọ', enName: 'Phu Tho', lat: 21.3227, lon: 105.4019 },
+  quangngai: { name: 'Quảng Ngãi', enName: 'Quang Ngai', lat: 15.1214, lon: 108.8044 },
+  quangninh: { name: 'Quảng Ninh', enName: 'Quang Ninh', lat: 20.9599, lon: 107.0425 },
+  quangtri: { name: 'Quảng Trị', enName: 'Quang Tri', lat: 17.4689, lon: 106.6223 },
+  sonla: { name: 'Sơn La', enName: 'Son La', lat: 21.3256, lon: 103.9188 },
+  tayninh: { name: 'Tây Ninh', enName: 'Tay Ninh', lat: 10.5359, lon: 106.4137 },
+  thainguyen: { name: 'Thái Nguyên', enName: 'Thai Nguyen', lat: 21.5942, lon: 105.8482 },
+  thanhhoa: { name: 'Thanh Hóa', enName: 'Thanh Hoa', lat: 19.8067, lon: 105.7852 },
+  tuyenquang: { name: 'Tuyên Quang', enName: 'Tuyen Quang', lat: 21.8236, lon: 105.2142 },
+  vinhlong: { name: 'Vĩnh Long', enName: 'Vinh Long', lat: 10.2537, lon: 105.9722 },
+};
+
+const CITY_ALIASES = {
+  dalat: 'lamdong',
 };
 
 const I18N = {
@@ -743,6 +775,22 @@ const I18N = {
     'slide.confirm': 'Trượt để xác nhận',
     'slide.done': 'Đã xác nhận',
     'chart.waterUsed': 'Thời gian tưới (Phút)',
+    'hist.pickRange': 'Chọn lịch',
+    'hist.last7d': '7 ngày gần nhất',
+    'hist.hasData': 'Có dữ liệu',
+    'hist.noData': 'Mất / chưa có dữ liệu',
+    'hist.clickBarHint': 'Bấm vào cột ngày để xem chi tiết độ ẩm 24h',
+    'hist.calHintIdle': 'Chọn tối đa 7 ngày liên tiếp (ngày đậm còn dữ liệu)',
+    'hist.calHintEnd': 'Chọn ngày kết thúc (tối đa 7 ngày)',
+    'hist.calClampedToast': 'Biểu đồ hiển thị tối đa 7 ngày (đã tự chọn 7 ngày).',
+    'hist.noMoistureForDay': 'Không có dữ liệu độ ẩm cho ngày',
+    'hist.noDataTooltip': 'Chưa có / đã mất dữ liệu',
+    'hist.waterRangeTitle': 'Tổng thời gian tưới',
+    'hist.daysUnit': 'ngày',
+    'hist.hourlySub': '1 giờ / lần (00h–23h)',
+    'hist.minUnit': 'phút',
+    'hist.mqttTopicHistory': 'ESP32 → Web (Lịch sử 31 ngày Retained)',
+    'hist.offlineBlockToast': 'ESP32 đang ngoại tuyến — không thể mở van khi mất kết nối.',
     'weather.clear': 'Trời quang đãng',
     'weather.partlyCloudy': 'Có mây rải rác',
     'weather.fog': 'Có sương mù nhẹ',
@@ -770,6 +818,10 @@ const I18N = {
     'valveModal.resetToPreset': 'Đặt lại theo cây',
     'valveModal.gapHint': 'Khoảng cách tối thiểu giữa Tự tưới và Tự ngắt là 10% (đồng bộ ESP32, chống nhiễu cảm biến).',
     'valveModal.gapMinToast': 'Ngưỡng Tự tưới và Tự ngắt phải chênh nhau tối thiểu 10%!',
+    'valveModal.tabCare': 'Cây trồng & Ngưỡng ẩm',
+    'valveModal.tabHardware': 'Phần cứng & Hiệu chuẩn',
+    'valveModal.hwCardTitle': 'Kết nối chân ESP32',
+    'valveModal.calDirectNote': 'Các nút đo gửi lệnh trực tiếp & lưu ngay vào NVS ESP32 (không cần bấm Áp dụng).',
     'valveModal.calTitle': '📏 Hiệu chuẩn cảm biến độ ẩm (2 điểm)',
     'valveModal.calHint': 'Bước 1: Để đầu dò khô ngoài không khí → Đo 0%. Bước 2: Nhúng vào cốc nước đến vạch trắng (tránh ướt mạch trên) → Đo 100%. Bỏ qua sẽ dùng mặc định 3200 / 1200.',
     'valveModal.calBadgeDefault': 'Mặc định',
@@ -1018,6 +1070,22 @@ const I18N = {
     'slide.confirm': 'Slide to confirm',
     'slide.done': 'Confirmed',
     'chart.waterUsed': 'Watering Time (Min)',
+    'hist.pickRange': 'Pick Dates',
+    'hist.last7d': 'Last 7 Days',
+    'hist.hasData': 'Has Data',
+    'hist.noData': 'Missing / No Data',
+    'hist.clickBarHint': 'Click a bar to inspect its 24h moisture curve',
+    'hist.calHintIdle': 'Select up to 7 consecutive days (bold = available)',
+    'hist.calHintEnd': 'Pick end date (max 7 days)',
+    'hist.calClampedToast': 'Charts show at most 7 days (clamped to 7 days).',
+    'hist.noMoistureForDay': 'No moisture data for',
+    'hist.noDataTooltip': 'Missing / no data',
+    'hist.waterRangeTitle': 'Total Watering Time',
+    'hist.daysUnit': 'days',
+    'hist.hourlySub': 'Hourly (00h–23h)',
+    'hist.minUnit': 'min',
+    'hist.mqttTopicHistory': 'ESP32 → Web (31-Day Retained History)',
+    'hist.offlineBlockToast': 'ESP32 is offline — cannot open valve while disconnected.',
     'weather.clear': 'Clear sky',
     'weather.partlyCloudy': 'Partly cloudy',
     'weather.fog': 'Light fog',
@@ -1045,6 +1113,10 @@ const I18N = {
     'valveModal.resetToPreset': 'Reset to preset',
     'valveModal.gapHint': 'Minimum gap between Auto-water and Auto-stop is 10% (synced with ESP32, filters sensor noise).',
     'valveModal.gapMinToast': 'Auto-water and Auto-stop thresholds must be at least 10% apart!',
+    'valveModal.tabCare': 'Plant & Thresholds',
+    'valveModal.tabHardware': 'Hardware & Calibration',
+    'valveModal.hwCardTitle': 'ESP32 Pin Mapping',
+    'valveModal.calDirectNote': 'Measure buttons save directly to ESP32 NVS immediately (no need to click Apply).',
     'valveModal.calTitle': '📏 Soil Sensor Calibration (2-Point)',
     'valveModal.calHint': 'Step 1: Hold probe dry in open air → Measure 0%. Step 2: Dip probe in water up to the white line only (keep electronics dry) → Measure 100%. Skip to use defaults 3200 / 1200.',
     'valveModal.calBadgeDefault': 'Default',
@@ -1098,8 +1170,6 @@ const PLANT_NAME_EN = {
 };
 
 const DAY_EN_MAP = { T2: 'Mon', T3: 'Tue', T4: 'Wed', T5: 'Thu', T6: 'Fri', T7: 'Sat', CN: 'Sun' };
-const CHART_DAYS_VI = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-const CHART_DAYS_EN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const GUIDE_GRID_EN_HTML = `
   <article class="card green-frame guide-card" data-guide-cat="timing">
@@ -1296,9 +1366,37 @@ function renderGuide() {
   lucide.createIcons();
 }
 
+function resolveCityKey(cityKey) {
+  const raw = String(cityKey || '').trim().toLowerCase();
+  const mapped = CITY_ALIASES[raw] || raw;
+  return CITIES[mapped] ? mapped : 'hanoi';
+}
+
 function getCityName(cityKey) {
-  const c = CITIES[cityKey] || CITIES.hanoi;
+  const c = CITIES[resolveCityKey(cityKey)] || CITIES.hanoi;
   return getLang() === 'en' && c.enName ? c.enName : c.name;
+}
+
+function getSortedCityEntries(lang = getLang()) {
+  const isEn = lang === 'en';
+  const sortKey = (entry) => (isEn ? entry[1].enName : entry[1].name.replace(/^TP\.\s*/i, ''));
+  return Object.entries(CITIES).sort((a, b) => sortKey(a).localeCompare(sortKey(b), isEn ? 'en' : 'vi'));
+}
+
+function renderCitySelectOptions() {
+  const sel = document.getElementById('citySelect');
+  if (!sel) return;
+  const lang = getLang();
+  const activeKey = resolveCityKey(state.city);
+  const entries = getSortedCityEntries(lang);
+  sel.innerHTML = '';
+  entries.forEach(([key, city]) => {
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = lang === 'en' && city.enName ? city.enName : city.name;
+    sel.appendChild(opt);
+  });
+  sel.value = activeKey;
 }
 
 function getZoneDisplayName(zone) {
@@ -1574,11 +1672,320 @@ let mqttClient = null;
 let mqttConnected = false;
 const WEB_SESSION_ID = 'web_' + Math.random().toString(16).slice(2, 10);
 let charts = {};
-let liveMoistureHistory = { labels: [], byZoneId: {} };
-let liveWaterUsage = [0, 0, 0, 0, 0, 0, 0];
+const HISTORY_REAL_STORAGE_KEY = 'ecogrow_history_real_v1';
+const HISTORY_RETENTION_DAYS = 31;
+const HISTORY_MAX_RANGE_DAYS = 7;
+const HOURS_24_LABELS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}h`);
+const CAL_WEEKDAYS_VI = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const CAL_WEEKDAYS_EN = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+
+function formatDateKey(dateObj = new Date()) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function parseDateKey(ymd) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (y < 2020 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  const dt = new Date(y, mo - 1, d, 12, 0, 0);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+  return dt;
+}
+
+function addDaysKey(ymd, delta) {
+  const dt = parseDateKey(ymd) || new Date();
+  dt.setDate(dt.getDate() + delta);
+  return formatDateKey(dt);
+}
+
+function diffDaysKey(a, b) {
+  const da = parseDateKey(a);
+  const db = parseDateKey(b);
+  if (!da || !db) return 0;
+  return Math.round((db.getTime() - da.getTime()) / 86400000);
+}
+
+function clampRangeMax7(anchorYmd, pickedYmd, todayYmd = formatDateKey()) {
+  let start = anchorYmd <= pickedYmd ? anchorYmd : pickedYmd;
+  let end = anchorYmd <= pickedYmd ? pickedYmd : anchorYmd;
+  let clamped = false;
+  if (end > todayYmd) end = todayYmd;
+  if (start > end) start = end;
+  const span = diffDaysKey(start, end);
+  if (span > HISTORY_MAX_RANGE_DAYS - 1) {
+    clamped = true;
+    if (pickedYmd >= anchorYmd) {
+      end = addDaysKey(anchorYmd, HISTORY_MAX_RANGE_DAYS - 1);
+      if (end > todayYmd) {
+        end = todayYmd;
+        start = addDaysKey(end, -(HISTORY_MAX_RANGE_DAYS - 1));
+      } else {
+        start = anchorYmd;
+      }
+    } else {
+      start = addDaysKey(anchorYmd, -(HISTORY_MAX_RANGE_DAYS - 1));
+      end = anchorYmd;
+    }
+  }
+  return { startDate: start, endDate: end, clamped };
+}
+
+function formatShortDateLabel(ymd) {
+  const dt = parseDateKey(ymd);
+  if (!dt) return ymd;
+  const dayNames = getLang() === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  const dd = String(dt.getDate()).padStart(2, '0');
+  const mm = String(dt.getMonth() + 1).padStart(2, '0');
+  return getLang() === 'en' ? `${dayNames[dt.getDay()]} ${mm}/${dd}` : `${dayNames[dt.getDay()]} ${dd}/${mm}`;
+}
+
+function formatDmyDate(ymd) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
+  if (!m) return String(ymd || '');
+  return getLang() === 'en' ? `${m[2]}/${m[3]}/${m[1]}` : `${m[3]}/${m[2]}/${m[1]}`;
+}
+
+function formatWaterDuration(totalSec) {
+  const sec = Math.max(0, Math.round(Number(totalSec) || 0));
+  const minsDec = Math.round((sec / 60) * 10) / 10;
+  const wholeMin = Math.floor(sec / 60);
+  const remSec = sec % 60;
+  return getLang() === 'en'
+    ? `${minsDec} min (${wholeMin}m ${remSec}s)`
+    : `${minsDec} phút (${wholeMin}p ${remSec}s)`;
+}
+
+function createEmptyDayRecord(ymd) {
+  return {
+    date: ymd,
+    waterSec: 0,
+    waterByZone: {},
+    hourlyMoisture: {},
+    hasWaterRecord: false,
+    hasMoistureRecord: false,
+  };
+}
+
+function pruneHistoryMap(mapObj, todayYmd = formatDateKey()) {
+  if (!mapObj || typeof mapObj !== 'object') return;
+  Object.keys(mapObj).forEach((k) => {
+    const age = diffDaysKey(k, todayYmd);
+    if (!parseDateKey(k) || age < 0 || age >= HISTORY_RETENTION_DAYS) {
+      delete mapObj[k];
+    }
+  });
+}
+
+function loadRealHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_REAL_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    pruneHistoryMap(parsed);
+    return parsed;
+  } catch {
+    return {};
+  }
+}
+
+function saveRealHistory() {
+  try {
+    pruneHistoryMap(realHistoryByDate);
+    localStorage.setItem(HISTORY_REAL_STORAGE_KEY, JSON.stringify(realHistoryByDate));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function seedSimHistoryIfNeeded() {
+  const todayYmd = formatDateKey();
+  const nowHour = new Date().getHours();
+  if (simHistorySeedDate === todayYmd && Object.keys(simHistoryByDate).length > 0) return;
+  simHistorySeedDate = todayYmd;
+  simHistoryByDate = {};
+  const gapOffsets = new Set([4, 11, 19]);
+  const baseCurves = [
+    [46, 45, 44, 43, 42, 42, 64, 61, 58, 55, 51, 47, 44, 42, 40, 41, 43, 56, 54, 52, 50, 49, 48, 47],
+    [55, 54, 53, 52, 51, 51, 71, 69, 66, 63, 59, 55, 52, 50, 49, 50, 52, 65, 62, 60, 58, 57, 56, 55],
+    [60, 59, 59, 58, 57, 57, 68, 66, 64, 62, 60, 58, 57, 56, 55, 56, 57, 64, 63, 62, 61, 60, 60, 59],
+  ];
+  for (let offset = HISTORY_RETENTION_DAYS - 2; offset >= 0; offset -= 1) {
+    const ymd = addDaysKey(todayYmd, -offset);
+    if (gapOffsets.has(offset)) continue;
+    const rec = createEmptyDayRecord(ymd);
+    const seed = (offset * 17 + Number(ymd.slice(8, 10))) % 7;
+    const isRainyDay = seed === 2;
+    const totalSec = isRainyDay ? 0 : (offset === 0 ? 480 : 600 + seed * 150);
+    rec.waterSec = totalSec;
+    rec.hasWaterRecord = true;
+    rec.hasMoistureRecord = true;
+    const zoneList = state.zones.length > 0 ? state.zones : DEFAULT_STATE.zones;
+    zoneList.forEach((z, idx) => {
+      rec.waterByZone[z.id] = Math.round(totalSec / Math.max(1, zoneList.length));
+      const base = baseCurves[idx % baseCurves.length];
+      const maxH = offset === 0 ? nowHour : 23;
+      const arr = new Array(24).fill(null);
+      for (let h = 0; h <= maxH; h += 1) {
+        const wave = ((seed + idx * 3 + h) % 5) - 2;
+        const rainBoost = isRainyDay && h >= 10 ? 8 : 0;
+        arr[h] = Math.max(15, Math.min(92, Math.round(base[h] + wave + rainBoost)));
+      }
+      rec.hourlyMoisture[z.id] = arr;
+    });
+    simHistoryByDate[ymd] = rec;
+  }
+}
+
+let realHistoryByDate = loadRealHistory();
+let simHistoryByDate = {};
+let simHistorySeedDate = '';
+let liveWaterInflightSec = 0;
+let lastWaterTickMs = Date.now();
+let lastChartRefreshMs = 0;
+const _initToday = formatDateKey();
+const _initNowDate = new Date();
+let historyViewState = {
+  startDate: addDaysKey(_initToday, -(HISTORY_MAX_RANGE_DAYS - 1)),
+  endDate: _initToday,
+  selectedDay: _initToday,
+  calYear: _initNowDate.getFullYear(),
+  calMonth: _initNowDate.getMonth(),
+  pendingStart: null,
+  popoverOpen: false,
+};
+
+function getActiveHistoryMap() {
+  if (state.simMode) {
+    seedSimHistoryIfNeeded();
+    return simHistoryByDate;
+  }
+  return realHistoryByDate;
+}
+
+function hasDayMoistureData(rec) {
+  if (!rec || !rec.hourlyMoisture || typeof rec.hourlyMoisture !== 'object') return false;
+  return Object.values(rec.hourlyMoisture).some(
+    (arr) => Array.isArray(arr) && arr.some((v) => typeof v === 'number' && !Number.isNaN(v))
+  );
+}
+
+function hasDayAnyData(ymd, mapObj = getActiveHistoryMap()) {
+  const rec = mapObj[ymd];
+  if (!rec) return false;
+  return Boolean(rec.hasWaterRecord || rec.hasMoistureRecord || rec.waterSec > 0 || hasDayMoistureData(rec));
+}
+
+function getSelectedDateKeys() {
+  const keys = [];
+  let cur = historyViewState.startDate;
+  const end = historyViewState.endDate;
+  for (let i = 0; i < HISTORY_MAX_RANGE_DAYS; i += 1) {
+    if (cur > end) break;
+    keys.push(cur);
+    cur = addDaysKey(cur, 1);
+  }
+  return keys;
+}
+
+function getZoneMoistureDayArray(rec, zoneId) {
+  const empty = new Array(24).fill(null);
+  if (!rec || !rec.hourlyMoisture || !Array.isArray(rec.hourlyMoisture[zoneId])) return empty;
+  return Array.from({ length: 24 }, (_, h) => {
+    const v = rec.hourlyMoisture[zoneId][h];
+    return typeof v === 'number' && !Number.isNaN(v) ? v : null;
+  });
+}
+
+function getRolling24hSeries() {
+  const mapObj = getActiveHistoryMap();
+  const now = new Date();
+  const todayYmd = formatDateKey(now);
+  const yestYmd = addDaysKey(todayYmd, -1);
+  const curH = now.getHours();
+  const labels = [];
+  const slots = [];
+  for (let offset = 23; offset >= 0; offset -= 1) {
+    const totalH = curH - offset;
+    if (totalH < 0) {
+      const h = 24 + totalH;
+      labels.push(`${String(h).padStart(2, '0')}h`);
+      slots.push({ ymd: yestYmd, h });
+    } else {
+      labels.push(`${String(totalH).padStart(2, '0')}h`);
+      slots.push({ ymd: todayYmd, h: totalH });
+    }
+  }
+  const byZoneId = {};
+  state.zones.forEach((z) => {
+    byZoneId[z.id] = slots.map(({ ymd, h }) => {
+      const rec = mapObj[ymd];
+      if (!rec || !rec.hourlyMoisture || !Array.isArray(rec.hourlyMoisture[z.id])) return null;
+      const v = rec.hourlyMoisture[z.id][h];
+      return typeof v === 'number' && !Number.isNaN(v) ? v : null;
+    });
+  });
+  return { labels, byZoneId };
+}
+
+function recordRealHourlyMoisture() {
+  const now = new Date();
+  const ymd = formatDateKey(now);
+  const h = now.getHours();
+  if (!realHistoryByDate[ymd]) {
+    realHistoryByDate[ymd] = createEmptyDayRecord(ymd);
+  }
+  const rec = realHistoryByDate[ymd];
+  let updated = false;
+  state.zones.forEach((z) => {
+    if (z.hasSensor === false || typeof z.soilMoisture !== 'number' || Number.isNaN(z.soilMoisture)) return;
+    if (!Array.isArray(rec.hourlyMoisture[z.id])) {
+      rec.hourlyMoisture[z.id] = new Array(24).fill(null);
+    }
+    rec.hourlyMoisture[z.id][h] = Math.round(z.soilMoisture);
+    rec.hasMoistureRecord = true;
+    updated = true;
+  });
+  if (updated) saveRealHistory();
+}
+
+function recordSimWateringSec(zoneId, dtSec) {
+  if (!state.simMode || !(dtSec > 0)) return;
+  seedSimHistoryIfNeeded();
+  const ymd = formatDateKey();
+  if (!simHistoryByDate[ymd]) simHistoryByDate[ymd] = createEmptyDayRecord(ymd);
+  const rec = simHistoryByDate[ymd];
+  rec.waterSec = (rec.waterSec || 0) + dtSec;
+  rec.waterByZone[zoneId] = (rec.waterByZone[zoneId] || 0) + dtSec;
+  rec.hasWaterRecord = true;
+}
+
+function recordSimHourlyMoisture() {
+  if (!state.simMode) return;
+  seedSimHistoryIfNeeded();
+  const now = new Date();
+  const ymd = formatDateKey(now);
+  const h = now.getHours();
+  if (!simHistoryByDate[ymd]) simHistoryByDate[ymd] = createEmptyDayRecord(ymd);
+  const rec = simHistoryByDate[ymd];
+  state.zones.forEach((z) => {
+    if (z.hasSensor === false || typeof z.soilMoisture !== 'number' || Number.isNaN(z.soilMoisture)) return;
+    if (!Array.isArray(rec.hourlyMoisture[z.id])) {
+      rec.hourlyMoisture[z.id] = new Array(24).fill(null);
+    }
+    rec.hourlyMoisture[z.id][h] = Math.round(z.soilMoisture);
+    rec.hasMoistureRecord = true;
+  });
+}
 let lastScheduleTriggerKey = '';
-let lastDefaultTriggerKey = '';
 let activeValveModalId = null;
+let activeValveModalTab = 'care';
 let editingScheduleId = null;
 let scheduleSortBy = 'time';
 let deferredInstallPrompt = null;
@@ -1651,6 +2058,7 @@ function loadState() {
       weather: { ...DEFAULT_STATE.weather, ...(parsed.weather || {}) },
       mqttConfig: { ...DEFAULT_STATE.mqttConfig, ...(parsed.mqttConfig || {}) },
     };
+    loaded.city = resolveCityKey(loaded.city);
     if (!parsed.rainThresholdMigrated70 && loaded.rules.rainThreshold === 60) {
       loaded.rules.rainThreshold = 70;
       loaded.rainThresholdMigrated70 = true;
@@ -1682,6 +2090,11 @@ function loadState() {
         z.rainDetected = false;
         z.simNoWaterFault = false;
       });
+    } else if (!parsed.simSchedulesSeeded && loaded.zones.length > 0 && loaded.schedules.length === 0) {
+      loaded.zones.forEach((z) => {
+        loaded.schedules.push(...buildDefaultSchedulesForZone(z, true));
+      });
+      loaded.simSchedulesSeeded = true;
     }
     loaded.zones.forEach((z) => {
       const gapFixed = enforceMinGap(z.minMoisture, z.maxMoisture);
@@ -1797,15 +2210,159 @@ function addLog(type, text, textEn = '') {
   renderLogs();
 }
 
-function showToast(msg) {
+function inferToastTone(text, explicitType) {
+  if (explicitType === 'success' || explicitType === 'warn' || explicitType === 'error' || explicitType === 'info') {
+    return explicitType;
+  }
+  const lower = String(text || '').toLowerCase();
+  const errorKeys = [
+    'lỗi', 'khóa', 'tắc van', 'đứt dây', 'không tải', 'từ chối', 'không hợp lệ', 'dừng khẩn cấp',
+    'error', 'fault', 'locked', 'invalid', 'rejected', 'emergency stop',
+  ];
+  if (errorKeys.some((k) => lower.includes(k))) return 'error';
+  const warnKeys = [
+    'chưa có', 'không thể', 'chặn', 'ngoại tuyến', 'tối đa', 'cần ', 'vui lòng', 'hãy ', 'chênh', 'nhỏ hơn', 'tối thiểu', 'cảnh báo',
+    'blocked', 'offline', 'maximum', 'please', 'gap', 'at least', 'clamped', 'warning',
+  ];
+  if (warnKeys.some((k) => lower.includes(k))) return 'warn';
+  const successKeys = [
+    'đã ', 'thành công', 'hoàn tất', 'lưu', 'áp dụng', 'đồng bộ',
+    'saved', 'added', 'applied', 'switched', 'synced', 'cleared', 'restored', 'entered', 'fast-forwarded', 'calibrated', 'resumed', 'installed',
+  ];
+  if (successKeys.some((k) => lower.includes(k))) return 'success';
+  return 'info';
+}
+
+function showToast(msg, opts = {}) {
   const container = document.getElementById('toastContainer');
+  if (!container) return;
+  const text = String(msg ?? '').trim();
+  if (!text) return;
+
+  const isMobile = window.innerWidth <= 860;
+  const maxVisible = isMobile ? 1 : 2;
+  const tone = inferToastTone(text, opts.type);
+  const duration =
+    opts.duration ||
+    (isMobile
+      ? (text.length > 65 || tone === 'error' ? 3100 : 2300)
+      : (text.length > 65 || tone === 'error' ? 3800 : 2800));
+
+  const activeToasts = Array.from(container.children).filter((child) => !child.classList.contains('is-leaving'));
+  const existing = activeToasts.find((child) => child.dataset.toastKey === text);
+  if (existing) {
+    existing._repeatCount = (existing._repeatCount || 1) + 1;
+    const countEl = existing.querySelector('.toast-count');
+    if (countEl) {
+      countEl.textContent = `×${existing._repeatCount}`;
+      countEl.hidden = false;
+    }
+    if (typeof existing._resetTimer === 'function') existing._resetTimer(duration);
+    existing.classList.remove('toast-bump');
+    void existing.offsetWidth;
+    existing.classList.add('toast-bump');
+    return;
+  }
+
+  while (activeToasts.length >= maxVisible) {
+    const oldest = activeToasts.shift();
+    if (oldest && typeof oldest._dismiss === 'function') {
+      oldest._dismiss(true);
+    } else if (oldest) {
+      oldest.remove();
+    }
+  }
+
   const el = document.createElement('div');
-  el.className = 'toast';
-  el.textContent = msg;
+  el.className = `toast toast--${tone}${text.length > 52 ? ' is-multiline' : ''}`;
+  el.dataset.toastKey = text;
+  el.setAttribute('role', tone === 'error' ? 'alert' : 'status');
+  el._repeatCount = 1;
+
+  const dot = document.createElement('span');
+  dot.className = 'toast-dot';
+  dot.setAttribute('aria-hidden', 'true');
+
+  const textEl = document.createElement('span');
+  textEl.className = 'toast-text';
+  textEl.textContent = text;
+
+  const countEl = document.createElement('span');
+  countEl.className = 'toast-count';
+  countEl.hidden = true;
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'toast-close';
+  closeBtn.setAttribute('aria-label', getLang() === 'en' ? 'Dismiss notification' : 'Đóng thông báo');
+  closeBtn.textContent = '×';
+
+  el.appendChild(dot);
+  el.appendChild(textEl);
+  el.appendChild(countEl);
+  el.appendChild(closeBtn);
+
+  let timerId = null;
+  let leaving = false;
+  let touchStartY = null;
+
+  const dismiss = (immediate = false) => {
+    if (leaving) return;
+    leaving = true;
+    clearTimeout(timerId);
+    if (immediate) {
+      el.remove();
+      return;
+    }
+    el.classList.add('is-leaving');
+    setTimeout(() => {
+      el.remove();
+    }, 180);
+  };
+
+  const resetTimer = (ms = duration) => {
+    if (leaving) return;
+    clearTimeout(timerId);
+    timerId = setTimeout(() => dismiss(false), ms);
+  };
+
+  el._dismiss = dismiss;
+  el._resetTimer = resetTimer;
+
+  el.addEventListener('click', () => dismiss(false));
+  closeBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dismiss(false);
+  });
+  el.addEventListener('mouseenter', () => {
+    if (!isMobile) clearTimeout(timerId);
+  });
+  el.addEventListener('mouseleave', () => {
+    if (!isMobile) resetTimer(1300);
+  });
+  el.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches && e.touches.length === 1) {
+        touchStartY = e.touches[0].clientY;
+      }
+    },
+    { passive: true }
+  );
+  el.addEventListener(
+    'touchmove',
+    (e) => {
+      if (touchStartY == null || !e.touches || e.touches.length !== 1) return;
+      if (e.touches[0].clientY - touchStartY < -22) {
+        touchStartY = null;
+        dismiss(false);
+      }
+    },
+    { passive: true }
+  );
+
   container.appendChild(el);
-  setTimeout(() => {
-    el.remove();
-  }, 3400);
+  resetTimer(duration);
 }
 
 function logMqttConsole(dir, topic, payload) {
@@ -2399,9 +2956,7 @@ function applyLanguageStatic(animate = false) {
     op.setAttribute('aria-selected', String(on));
   });
 
-  document.querySelectorAll('#citySelect option').forEach((opt) => {
-    opt.textContent = getCityName(opt.value);
-  });
+  renderCitySelectOptions();
 
   document.querySelectorAll('#schedDays .day-pill').forEach((pill) => {
     const day = pill.dataset.day;
@@ -2416,7 +2971,9 @@ function applyLanguageStatic(animate = false) {
 
   const pageTitle = document.getElementById('pageTitle');
   if (pageTitle) {
-    pageTitle.textContent = t(`views.${getCurrentViewId()}`);
+    const titleText = t(`views.${getCurrentViewId()}`);
+    pageTitle.textContent = titleText;
+    pageTitle.title = titleText;
   }
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2426,6 +2983,8 @@ function applyLanguageStatic(animate = false) {
   if (!animate || reduced) {
     targets.forEach((el) => setI18nContent(el, el.dataset.i18n));
     updateEmergencyStopBtnDom();
+    renderHistoryToolbarAndPills();
+    if (historyViewState.popoverOpen) renderHistoryCalendar();
     return;
   }
 
@@ -2480,6 +3039,10 @@ function applyLanguageStatic(animate = false) {
       }, 220);
     }, delay);
   });
+
+  renderHistoryToolbarAndPills();
+  updateChartsData();
+  if (historyViewState.popoverOpen) renderHistoryCalendar();
 }
 
 function initLanguageSwitcher() {
@@ -2648,11 +3211,20 @@ function switchView(viewId) {
 
   positionNavActivePill(false);
 
-  document.getElementById('pageTitle').textContent = t(`views.${viewId}`);
+  const pageTitle = document.getElementById('pageTitle');
+  if (pageTitle) {
+    const titleText = t(`views.${viewId}`);
+    pageTitle.textContent = titleText;
+    pageTitle.title = titleText;
+  }
   document.querySelector('.topbar')?.classList.remove('topbar-hidden');
   closeMobileSidebar();
 
   if (viewId === 'analytics' || viewId === 'overview') {
+    updateChartsData();
+    if (viewId === 'analytics') {
+      renderHistoryToolbarAndPills();
+    }
     setTimeout(() => Object.values(charts).forEach((c) => c && c.resize()), 60);
   }
 }
@@ -3171,8 +3743,12 @@ function buildFallbackForecast() {
   return days;
 }
 
+let weatherFetchSeq = 0;
+
 async function fetchWeather() {
-  const city = CITIES[state.city] || CITIES.hanoi;
+  const cityKey = resolveCityKey(state.city);
+  const city = CITIES[cityKey];
+  const reqSeq = ++weatherFetchSeq;
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FBangkok&forecast_days=5`;
   const locale = getLang() === 'en' ? 'en-US' : 'vi-VN';
 
@@ -3180,6 +3756,7 @@ async function fetchWeather() {
     const res = await fetch(url);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
+    if (reqSeq !== weatherFetchSeq) return;
     const cur = data.current;
     const daily = data.daily;
     const info = weatherCodeToVi(cur.weather_code);
@@ -3207,6 +3784,7 @@ async function fetchWeather() {
     renderWeather();
     renderOverview();
   } catch {
+    if (reqSeq !== weatherFetchSeq) return;
     if (!state.weather.forecast || state.weather.forecast.length === 0) {
       state.weather.forecast = buildFallbackForecast();
     }
@@ -3223,6 +3801,11 @@ function toggleValve(zoneId, forceOpen = null, customDuration = null, source = '
   if (!zone) return;
 
   const targetOpen = forceOpen !== null ? forceOpen : !zone.isOpen;
+  if (!state.simMode && targetOpen && (!mqttConnected || !state.esp.online)) {
+    showToast(t('hist.offlineBlockToast'));
+    renderAll();
+    return;
+  }
   if (targetOpen && isEmergencyStopActive()) {
     showToast(t('estop.blockedToast'));
     renderAll();
@@ -3526,6 +4109,7 @@ function connectMqtt() {
     mqttClient.subscribe(`${prefix}/state`);
     mqttClient.subscribe(`${prefix}/alert`);
     mqttClient.subscribe(`${prefix}/app/config`);
+    mqttClient.subscribe(`${prefix}/history/d/+`);
     saveState();
     hideAuthOverlay();
     addLog('mqtt', `Đã kết nối MQTT Broker (${cfg.brokerUrl}), đang chờ gói tin từ ESP32.`);
@@ -3549,7 +4133,7 @@ function connectMqtt() {
         if (Array.isArray(data.soil)) {
           let hasNumeric = false;
           data.soil.forEach((val, idx) => {
-            const z = state.zones[idx];
+            const z = state.zones.find((item) => item.id === idx + 1);
             if (!z) return;
             if (z.hasSensor === false || val === null) {
               z.soilMoisture = null;
@@ -3559,29 +4143,15 @@ function connectMqtt() {
             }
           });
           if (hasNumeric && !state.simMode) {
-            const now = new Date();
-            const lbl = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-            liveMoistureHistory.labels.push(lbl);
-            state.zones.forEach((z) => {
-              if (!Array.isArray(liveMoistureHistory.byZoneId[z.id])) {
-                liveMoistureHistory.byZoneId[z.id] = new Array(liveMoistureHistory.labels.length - 1).fill(null);
-              }
-              const v = z.hasSensor !== false && typeof z.soilMoisture === 'number' ? z.soilMoisture : null;
-              liveMoistureHistory.byZoneId[z.id].push(v);
-              if (liveMoistureHistory.byZoneId[z.id].length > 24) {
-                liveMoistureHistory.byZoneId[z.id].shift();
-              }
-            });
-            if (liveMoistureHistory.labels.length > 24) {
-              liveMoistureHistory.labels.shift();
-            }
-            if (charts.overview) charts.overview.update('none');
-            if (charts.zones) charts.zones.update('none');
+            recordRealHourlyMoisture();
+            updateChartsData();
+            renderHistoryToolbarAndPills();
+            if (historyViewState.popoverOpen) renderHistoryCalendar();
           }
         }
         if (Array.isArray(data.soilRaw)) {
           data.soilRaw.forEach((rv, idx) => {
-            const z = state.zones[idx];
+            const z = state.zones.find((item) => item.id === idx + 1);
             if (!z) return;
             z.soilRaw = z.hasSensor === false || rv === null || typeof rv !== 'number' || Number.isNaN(rv)
               ? null
@@ -3596,6 +4166,41 @@ function connectMqtt() {
           }
         }
         renderAll();
+      } else if (topic.includes('/history/d/')) {
+        if (!data || typeof data.d !== 'string' || !parseDateKey(data.d)) return;
+        const todayYmd = formatDateKey();
+        const age = diffDaysKey(data.d, todayYmd);
+        if (age < 0 || age >= HISTORY_RETENTION_DAYS) return;
+        const rec = createEmptyDayRecord(data.d);
+        rec.waterSec = Math.max(0, Math.round(Number(data.w) || 0));
+        rec.hasWaterRecord = true;
+        if (Array.isArray(data.wz)) {
+          data.wz.forEach((secVal, idx) => {
+            const zid = idx + 1;
+            rec.waterByZone[zid] = Math.max(0, Math.round(Number(secVal) || 0));
+          });
+        }
+        if (Array.isArray(data.m)) {
+          data.m.forEach((arr, idx) => {
+            const zid = idx + 1;
+            if (!Array.isArray(arr)) return;
+            rec.hourlyMoisture[zid] = Array.from({ length: 24 }, (_, h) => {
+              const v = arr[h];
+              return typeof v === 'number' && !Number.isNaN(v) ? v : null;
+            });
+          });
+          rec.hasMoistureRecord = hasDayMoistureData(rec);
+        }
+        realHistoryByDate[data.d] = rec;
+        if (data.d === todayYmd) {
+          liveWaterInflightSec = 0;
+        }
+        saveRealHistory();
+        if (!state.simMode) {
+          updateChartsData();
+          renderHistoryToolbarAndPills();
+          if (historyViewState.popoverOpen) renderHistoryCalendar();
+        }
       } else if (topic.endsWith('/state')) {
         state.esp.online = true;
         if (typeof data.emergencyStop === 'boolean') {
@@ -3714,7 +4319,12 @@ function connectMqtt() {
           state.v2Config = { ...state.v2Config, ...data.v2Config };
         }
         if (typeof data.mode === 'string') state.mode = data.mode;
-        if (typeof data.city === 'string') state.city = data.city;
+        if (typeof data.city === 'string') {
+          const nextCity = resolveCityKey(data.city);
+          const cityChanged = nextCity !== state.city;
+          state.city = nextCity;
+          if (cityChanged) fetchWeather();
+        }
         saveState();
         rebuildCharts();
         renderAll();
@@ -3750,7 +4360,12 @@ function connectMqtt() {
     const wasConnected = mqttConnected;
     mqttConnected = false;
     state.esp.online = false;
+    liveWaterInflightSec = 0;
     if (!state.simMode) {
+      state.zones.forEach((z) => {
+        z.isOpen = false;
+        z.remainingSec = 0;
+      });
       statusEl.textContent = 'Đã ngắt kết nối';
     }
     const overlay = document.getElementById('authLoginOverlay');
@@ -3772,6 +4387,13 @@ function disconnectMqtt() {
   }
   mqttConnected = false;
   state.esp.online = false;
+  liveWaterInflightSec = 0;
+  if (!state.simMode) {
+    state.zones.forEach((z) => {
+      z.isOpen = false;
+      z.remainingSec = 0;
+    });
+  }
   document.getElementById('mqttConnState').textContent = state.simMode
     ? t('mqtt.simState')
     : t('mqtt.disconnectedState');
@@ -3848,10 +4470,9 @@ function resetFaults(zoneId = null) {
   showToast(isEn ? 'Faults cleared!' : 'Đã reset lỗi hệ thống!');
 }
 
-function syncV2ConfigToEsp() {
-  const isEn = getLang() === 'en';
-  const city = CITIES[state.city] || CITIES.hanoi;
-  const payload = {
+function buildSystemConfigPayload() {
+  const city = CITIES[resolveCityKey(state.city)] || CITIES.hanoi;
+  return {
     infiltrationDelayMin: state.v2Config.infiltrationDelayMin,
     minMoistureDelta: state.v2Config.minMoistureDelta,
     waitRainMin: state.v2Config.waitRainMin,
@@ -3864,6 +4485,11 @@ function syncV2ConfigToEsp() {
     lat: city.lat,
     lon: city.lon,
   };
+}
+
+function syncV2ConfigToEsp() {
+  const isEn = getLang() === 'en';
+  const payload = buildSystemConfigPayload();
   publishMqtt('system/config', payload);
   syncAppConfigToCloud();
   addLog(
@@ -3947,25 +4573,40 @@ function advanceZoneV2BySeconds(z, dtSec) {
     z.remainingSec = Math.max(0, z.remainingSec - dtSec);
     z.phaseRemainingSec = z.remainingSec;
 
-    if (state.simMode && !z.simNoWaterFault) {
-      const gain = Math.min(25, dtSec * 0.14);
-      z.soilMoisture = Math.min(95, Math.round((z.soilMoisture + gain) * 10) / 10);
-      state.sensors.dailyLiters = Math.round((state.sensors.dailyLiters + (z.flowLpm / 60) * dtSec) * 100) / 100;
+    if (state.simMode) {
+      recordSimWateringSec(z.id, dtSec);
+      if (!z.simNoWaterFault) {
+        if (z.hasSensor !== false && typeof z.soilMoisture === 'number') {
+          const gain = Math.min(25, dtSec * 0.14);
+          z.soilMoisture = Math.min(95, Math.round((z.soilMoisture + gain) * 10) / 10);
+        }
+        state.sensors.dailyLiters = Math.round((state.sensors.dailyLiters + (z.flowLpm / 60) * dtSec) * 100) / 100;
+      }
     }
 
-    const hitMax = state.mode !== 'manual' && z.smartMode && z.soilMoisture >= z.maxMoisture;
+    const hitMax =
+      state.mode !== 'manual' &&
+      z.hasSensor !== false &&
+      z.smartMode &&
+      typeof z.soilMoisture === 'number' &&
+      z.soilMoisture >= z.maxMoisture;
     if (z.remainingSec <= 0 || hitMax) {
       const prevPhase = z.phase;
       z.isOpen = false;
       z.remainingSec = 0;
 
-      if (prevPhase === 'WATER_REMAIN') {
+      if (prevPhase === 'WATER_REMAIN' || z.hasSensor === false) {
         z.phase = 'IDLE';
         z.phaseRemainingSec = 0;
         z.remainingTwoThirdsSec = 0;
         z.faultCount = 0;
         z.faultCode = 'NONE';
-        addLog('valve', `Van ${z.id} hoàn tất xả nốt 2/3 chu kỳ.`);
+        addLog(
+          'valve',
+          z.hasSensor === false
+            ? `Van ${z.id} hoàn tất chu kỳ theo lịch.`
+            : `Van ${z.id} hoàn tất xả nốt 2/3 chu kỳ.`
+        );
       } else {
         z.infiltrationFromPrime = prevPhase === 'WATER_PRIME';
         z.phase = 'CHECK_INFILTRATION';
@@ -4118,16 +4759,22 @@ function fastForwardSim(minutes) {
     state.zones.forEach((z) => advanceZoneV2BySeconds(z, stepSec));
     dispatchQueuedZonesV2();
   }
+  recordSimHourlyMoisture();
   recalcFlow();
   saveState();
+  updateChartsData();
+  renderHistoryToolbarAndPills();
   renderAll();
   showToast(getLang() === 'en' ? `Fast-forwarded +${minutes} min` : `Đã tua nhanh giả lập +${minutes} phút`);
 }
 
 function runTick() {
+  const nowMs = Date.now();
+  const dtSec = Math.max(0.2, Math.min(10, (nowMs - lastWaterTickMs) / 1000));
+  lastWaterTickMs = nowMs;
   state.esp.uptimeSec += 1;
 
-  if (state.emergencyStopUntil > 0 && Date.now() >= state.emergencyStopUntil) {
+  if (state.emergencyStopUntil > 0 && nowMs >= state.emergencyStopUntil) {
     clearEmergencyStop(true);
   }
 
@@ -4142,11 +4789,11 @@ function runTick() {
 
   if (state.simMode) {
     state.zones.forEach((z) => {
-      advanceZoneV2BySeconds(z, 1);
-      if (!z.isOpen && z.phase === 'IDLE' && Math.random() < 0.06) {
+      advanceZoneV2BySeconds(z, dtSec);
+      if (z.hasSensor !== false && typeof z.soilMoisture === 'number' && !z.isOpen && z.phase === 'IDLE' && Math.random() < 0.06) {
         z.soilMoisture = Math.max(15, Math.round((z.soilMoisture - 0.1) * 10) / 10);
       }
-      if (z.rainDetected && z.soilMoisture < z.minMoisture) {
+      if (z.rainDetected && typeof z.soilMoisture === 'number' && z.soilMoisture < z.minMoisture) {
         z.rainDetected = false;
       }
     });
@@ -4155,7 +4802,7 @@ function runTick() {
       // Outside schedules: emergency dry rescue (<= 25%) bypasses midday guard to save roots immediately
       state.zones.forEach((z) => {
         if (z.phase === 'IDLE' && !z.isOpen && !z.rainDetected) {
-          if (z.soilMoisture <= state.v2Config.emergencyDryPct) {
+          if (hasValidSoilReading(z) && z.soilMoisture <= state.v2Config.emergencyDryPct) {
             requestZoneCycleV2(z, z.selectedDuration, 'Khô khẩn cấp', {
               bypassTimeGuard: true,
               fixedSchedule: !z.smartMode,
@@ -4184,33 +4831,30 @@ function runTick() {
           }
         });
       }
-      if (key !== lastDefaultTriggerKey) {
-        lastDefaultTriggerKey = key;
-        state.zones.forEach((z) => {
-          const hasUserSched = state.schedules.some((s) => s.enabled && s.zoneId === z.id);
-          if (!hasUserSched && z.defaultTime === hhmm) {
-            requestZoneCycleV2(
-              z,
-              z.selectedDuration,
-              z.smartMode ? 'Lịch Thông minh mặc định' : 'Lịch mặc định cố định',
-              { fixedSchedule: !z.smartMode }
-            );
-          }
-        });
-      }
     }
 
     dispatchQueuedZonesV2();
+    if (nowMs - lastChartRefreshMs >= 5000) {
+      lastChartRefreshMs = nowMs;
+      recordSimHourlyMoisture();
+      updateChartsData();
+    }
   } else {
-    // Connected to real ESP32: keep local countdown display smooth between telemetry updates
-    const d = new Date().getDay();
-    const todayIdx = d === 0 ? 6 : d - 1;
+    // Connected to real ESP32: track smooth inflight seconds without rounding drift (authoritative total comes from /history/d/<DD>)
+    let anyOpen = false;
     state.zones.forEach((z) => {
       if (z.isOpen) {
-        if (z.remainingSec > 0) z.remainingSec -= 1;
-        liveWaterUsage[todayIdx] = Math.round((liveWaterUsage[todayIdx] + 1 / 60) * 100) / 100;
+        if (z.remainingSec > 0) z.remainingSec = Math.max(0, z.remainingSec - Math.round(dtSec));
+        if (mqttConnected && state.esp.online) {
+          liveWaterInflightSec += dtSec;
+          anyOpen = true;
+        }
       }
     });
+    if (anyOpen && nowMs - lastChartRefreshMs >= 5000) {
+      lastChartRefreshMs = nowMs;
+      updateChartsData();
+    }
   }
 
   recalcFlow();
@@ -4228,9 +4872,15 @@ function resetLiveTelemetryForRealMode(clearZones = false) {
   state.sensors.flowRate = 0;
   state.sensors.dailyLiters = 0;
   state.alerts = [];
-  liveMoistureHistory = { labels: [], byZoneId: {} };
-  liveWaterUsage = [0, 0, 0, 0, 0, 0, 0];
+  liveWaterInflightSec = 0;
+  lastWaterTickMs = Date.now();
   if (clearZones) {
+    realHistoryByDate = {};
+    try {
+      localStorage.removeItem(HISTORY_REAL_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
     state.zones = [];
     state.schedules = [];
     return;
@@ -4588,15 +5238,7 @@ function getGlobalModeDisplayLabel() {
   return t('mode.custom');
 }
 
-function ensureDefaultSchedulesForZone(zone) {
-  const existing = state.schedules.filter((s) => s.zoneId === zone.id);
-  if (existing.length > 0) {
-    if (!existing.some((s) => s.enabled)) {
-      existing[0].enabled = true;
-    }
-    return 0;
-  }
-
+function buildDefaultSchedulesForZone(zone, fromSim = false) {
   const preset = getPresetById(zone.plantPresetId);
   const slots =
     preset && Array.isArray(preset.schedules) && preset.schedules.length > 0
@@ -4610,21 +5252,43 @@ function ensureDefaultSchedulesForZone(zone) {
         ];
 
   const baseTs = Date.now();
-  slots.forEach((slot, idx) => {
-    state.schedules.push({
-      id: `s_def_${zone.id}_${idx}_${baseTs}`,
-      zoneId: zone.id,
-      time: slot.time,
-      duration: slot.duration,
-      days: [...slot.days],
-      smartSkip: true,
-      enabled: true,
-      autoGenerated: true,
-      isDefault: true,
-      plantName: zone.plantType,
-    });
+  return slots.map((slot, idx) => ({
+    id: `s_def_${zone.id}_${idx}_${baseTs}`,
+    zoneId: zone.id,
+    time: slot.time,
+    duration: slot.duration,
+    days: [...slot.days],
+    smartSkip: true,
+    enabled: true,
+    autoGenerated: true,
+    isDefault: true,
+    fromSim: Boolean(fromSim),
+    plantName: zone.plantType,
+  }));
+}
+
+function ensureDefaultSchedulesForZone(zone) {
+  const existing = state.schedules.filter((s) => s.zoneId === zone.id);
+  if (existing.length > 0) {
+    if (!existing.some((s) => s.enabled)) {
+      existing[0].enabled = true;
+    }
+    return 0;
+  }
+
+  const created = buildDefaultSchedulesForZone(zone, Boolean(state.simMode));
+  state.schedules.push(...created);
+  return created.length;
+}
+
+function seedDefaultSchedulesForZones(zones) {
+  let added = 0;
+  (zones || []).forEach((z) => {
+    if (!state.schedules.some((s) => s.zoneId === z.id)) {
+      added += ensureDefaultSchedulesForZone(z);
+    }
   });
-  return slots.length;
+  return added;
 }
 
 function setValveSmartMode(zone, targetSmart, onDone) {
@@ -4870,7 +5534,6 @@ function deleteValveById(zoneId) {
       state.zones.splice(idx, 1);
       state.schedules = state.schedules.filter((s) => s.zoneId !== zoneId);
       delete plantUiDrafts[zoneId];
-      delete liveMoistureHistory.byZoneId[zoneId];
       publishSchedulesToEsp();
       addLog('valve', `Đã xóa Van ${z.id} (${z.name}).`, `Deleted Valve ${z.id} (${z.name}).`);
       showToast(isEn ? `Deleted "${z.name}"` : `Đã xóa "${z.name}"`);
@@ -4888,6 +5551,7 @@ function openValveSettingsModal(zoneId) {
   if (!modal) return;
   delete plantUiDrafts[zoneId];
   activeValveModalId = zoneId;
+  activeValveModalTab = 'care';
   renderValveSettingsModalBody();
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
@@ -4915,6 +5579,7 @@ function renderValveSettingsModalBody() {
   const previewProfile = resolveDraftProfile(draft);
   const mText = formatSoilPct(z);
   const barPct = getSoilBarPct(z);
+  const isCareTab = activeValveModalTab !== 'hardware';
 
   if (titleEl) titleEl.textContent = `${getLang() === 'en' ? 'Valve' : 'Cài đặt Van'} ${z.id}: ${getZoneDisplayName(z)}`;
   if (subEl) subEl.textContent = `${getZonePlantDisplayName(z)} • ${formatZonePinLabel(z.relayGpio, z.hasSensor !== false, z.sensorGpio)}`;
@@ -4923,151 +5588,183 @@ function renderValveSettingsModalBody() {
   const usedSensors = state.zones.filter((item) => item.id !== z.id && item.hasSensor !== false).map((item) => item.sensorGpio);
 
   body.innerHTML = `
-    <div class="valve-mode-row">
-      <div class="valve-mode-info">
-        <span class="valve-mode-title">${t('valveModal.toggleLabel')}</span>
-        <span class="valve-mode-sub" id="modalValveTimer-${z.id}">${z.isOpen ? t('status.remaining') + ' ' + formatCountdown(z.remainingSec) : t('status.closed')}</span>
-      </div>
-      <label class="switch">
-        <input type="checkbox" ${z.isOpen ? 'checked' : ''} data-modal-valve-toggle="${z.id}" />
-        <span class="slider"></span>
-      </label>
+    <div class="modal-tabs valve-modal-tabs" role="tablist">
+      <button type="button" class="modal-tab ${isCareTab ? 'active' : ''}" data-valve-tab="care" role="tab" aria-selected="${isCareTab}">
+        <i data-lucide="sprout"></i>
+        <span>${t('valveModal.tabCare')}</span>
+      </button>
+      <button type="button" class="modal-tab ${!isCareTab ? 'active' : ''}" data-valve-tab="hardware" role="tab" aria-selected="${!isCareTab}">
+        <i data-lucide="cpu"></i>
+        <span>${t('valveModal.tabHardware')}</span>
+      </button>
     </div>
 
-    <div class="valve-mode-row">
-      <div class="valve-mode-info">
-        <span class="valve-mode-title">${t('valveModal.modePrefix')} ${z.hasSensor === false ? (getLang() === 'en' ? 'Scheduled (No sensor)' : 'Theo lịch (Không cảm biến)') : (z.smartMode ? t('mode.auto') : t('mode.schedule'))}</span>
-        <span class="valve-mode-sub">${z.hasSensor === false ? (getLang() === 'en' ? 'Attach a soil sensor below and apply to enable Smart Auto' : 'Gắn cảm biến ẩm bên dưới và Áp dụng để bật Chế độ thông minh') : (z.smartMode ? t('valveModal.smartHint') : t('valveModal.schedHint'))}</span>
+    <div class="valve-tab-panel ${isCareTab ? 'active' : ''}" id="valveTabCare" role="tabpanel">
+      <div class="valve-mode-row">
+        <div class="valve-mode-info">
+          <span class="valve-mode-title">${t('valveModal.toggleLabel')}</span>
+          <span class="valve-mode-sub" id="modalValveTimer-${z.id}">${z.isOpen ? t('status.remaining') + ' ' + formatCountdown(z.remainingSec) : t('status.closed')}</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" ${z.isOpen ? 'checked' : ''} data-modal-valve-toggle="${z.id}" />
+          <span class="slider"></span>
+        </label>
       </div>
-      <label class="switch">
-        <input type="checkbox" ${z.smartMode ? 'checked' : ''} ${z.hasSensor === false ? 'disabled' : ''} data-modal-valve-mode="${z.id}" />
-        <span class="slider"></span>
-      </label>
-    </div>
 
-    <div class="form-stack" style="margin:0.75rem 0;padding:0.85rem;border:1px solid var(--border);border-radius:12px">
+      <div class="valve-mode-row">
+        <div class="valve-mode-info">
+          <span class="valve-mode-title">${t('valveModal.modePrefix')} ${z.hasSensor === false ? (getLang() === 'en' ? 'Scheduled (No sensor)' : 'Theo lịch (Không cảm biến)') : (z.smartMode ? t('mode.auto') : t('mode.schedule'))}</span>
+          <span class="valve-mode-sub">${z.hasSensor === false ? (getLang() === 'en' ? 'Attach a soil sensor in the Hardware tab and apply to enable Smart Auto' : 'Gắn cảm biến ẩm ở tab Phần cứng & Áp dụng để bật Chế độ thông minh') : (z.smartMode ? t('valveModal.smartHint') : t('valveModal.schedHint'))}</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" ${z.smartMode ? 'checked' : ''} ${z.hasSensor === false ? 'disabled' : ''} data-modal-valve-mode="${z.id}" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="moisture-meter">
+        <div class="moisture-row">
+          <span>${t('valveModal.currentMoisture')}</span>
+          <span class="moisture-val" id="modalValveMoist-${z.id}">${mText}</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="modalValveBar-${z.id}" style="width:${barPct}%"></div>
+        </div>
+      </div>
+
       <div class="form-group">
         <label for="modalZoneName">${t('valveModal.nameLabel')}</label>
         <input type="text" id="modalZoneName" maxlength="40" value="${escapeHtml(draft.name)}" />
       </div>
-      <div class="form-group">
-        <label for="modalRelayGpio">${t('valveModal.relayLabel')}</label>
-        <select id="modalRelayGpio">${buildGpioOptionsHtml(ESP32_RELAY_GPIOS, draft.relayGpio, usedRelays)}</select>
-      </div>
-      <label class="checkbox-row">
-        <input type="checkbox" id="modalHasSensor" ${draft.hasSensor ? 'checked' : ''} />
-        <span>${t('valveModal.hasSensorLabel')}</span>
-      </label>
-      <div class="form-group" id="modalSensorWrap" ${draft.hasSensor ? '' : 'hidden'}>
-        <label for="modalSensorGpio">${t('valveModal.sensorLabel')}</label>
-        <select id="modalSensorGpio">${buildGpioOptionsHtml(ESP32_SENSOR_ADC1_GPIOS, draft.sensorGpio, usedSensors)}</select>
-      </div>
-      <p class="muted" id="modalNoSensorNote" style="margin:0;font-size:0.82rem" ${draft.hasSensor ? 'hidden' : ''}>${t('valveModal.noSensorNote')}</p>
-    </div>
 
-    <div class="moisture-meter">
-      <div class="moisture-row">
-        <span>${t('valveModal.currentMoisture')}</span>
-        <span class="moisture-val" id="modalValveMoist-${z.id}">${mText}</span>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="modalValveBar-${z.id}" style="width:${barPct}%"></div>
-      </div>
-    </div>
-
-    <div class="plant-profile-box">
-      <div class="plant-box-title">
-        <span>${t('valveModal.plantBoxTitle')}</span>
-      </div>
-      <select id="modalPlantSelect">
-        ${buildPlantSelectOptionsHtml(draft.selectedPreset)}
-      </select>
-
-      <div class="custom-plant-panel" ${isCustom ? '' : 'hidden'}>
-        <div class="custom-plant-row">
-          <input
-            type="text"
-            id="modalCustomPlantInput"
-            value="${escapeHtml(draft.customName)}"
-            placeholder="${t('valveModal.customPlaceholder')}"
-          />
-          <button type="button" class="btn btn-secondary" id="modalIdentifyBtn">${t('valveModal.identifyBtn')}</button>
+      <div class="plant-profile-box">
+        <div class="plant-box-title">
+          <span>${t('valveModal.plantBoxTitle')}</span>
         </div>
-        <select id="modalArchetypeSelect">
-          ${buildArchetypeOptionsHtml(draft.archetypeKey)}
+        <select id="modalPlantSelect">
+          ${buildPlantSelectOptionsHtml(draft.selectedPreset)}
         </select>
-      </div>
 
-      <div class="plant-preview-card" id="modalPlantPreview">
-        ${renderPlantPreviewHtml(previewProfile, draft.loading)}
-      </div>
-
-      <label class="checkbox-row">
-        <input type="checkbox" id="modalAutoSchedChk" ${draft.autoSched ? 'checked' : ''} />
-        <span>${t('valveModal.autoSchedChk')}</span>
-      </label>
-    </div>
-
-    <div>
-      <div class="muted" style="margin-bottom:0.4rem">${t('valveModal.quickDur')}</div>
-      <div class="duration-chips" id="modalDurationChips"></div>
-    </div>
-
-    <div class="threshold-box">
-      <div class="threshold-head">
-        <strong>${t('valveModal.thresholdTitle')}</strong>
-        <div class="threshold-head-actions">
-          <span class="badge badge-green" id="modalThresholdBadge"></span>
-          <button type="button" class="btn btn-secondary btn-reset-mini" id="modalResetThresholdBtn" hidden>${t('valveModal.resetToPreset')}</button>
+        <div class="custom-plant-panel" ${isCustom ? '' : 'hidden'}>
+          <div class="custom-plant-row">
+            <input
+              type="text"
+              id="modalCustomPlantInput"
+              value="${escapeHtml(draft.customName)}"
+              placeholder="${t('valveModal.customPlaceholder')}"
+            />
+            <button type="button" class="btn btn-secondary" id="modalIdentifyBtn">${t('valveModal.identifyBtn')}</button>
+          </div>
+          <select id="modalArchetypeSelect">
+            ${buildArchetypeOptionsHtml(draft.archetypeKey)}
+          </select>
         </div>
-      </div>
-      <p class="threshold-hint">${t('valveModal.gapHint')}</p>
-      <div class="threshold-row">
-        <label><span>${t('valveModal.autoWaterBelow')}</span> <strong id="modalMinVal">${draft.minMoisture}%</strong></label>
-        <input type="range" min="15" max="65" value="${draft.minMoisture}" id="modalMinSlider" />
-      </div>
-      <div class="threshold-row">
-        <label><span>${t('valveModal.autoStopAt')}</span> <strong id="modalMaxVal">${draft.maxMoisture}%</strong></label>
-        <input type="range" min="45" max="90" value="${draft.maxMoisture}" id="modalMaxSlider" />
-      </div>
-    </div>
 
-    <div class="calibration-box" id="modalCalibrationBox" ${draft.hasSensor ? '' : 'hidden'}>
-      <div class="cal-head">
-        <strong>${t('valveModal.calTitle')}</strong>
-        <span class="badge ${z.soilDryRaw !== DEFAULT_SOIL_DRY_RAW || z.soilWetRaw !== DEFAULT_SOIL_WET_RAW ? 'badge-green' : ''}" id="modalCalBadge">${z.soilDryRaw !== DEFAULT_SOIL_DRY_RAW || z.soilWetRaw !== DEFAULT_SOIL_WET_RAW ? t('valveModal.calBadgeCalibrated') : t('valveModal.calBadgeDefault')}</span>
+        <div class="plant-preview-card" id="modalPlantPreview">
+          ${renderPlantPreviewHtml(previewProfile, draft.loading)}
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="modalAutoSchedChk" ${draft.autoSched ? 'checked' : ''} />
+          <span>${t('valveModal.autoSchedChk')}</span>
+        </label>
       </div>
-      <p class="cal-hint">${t('valveModal.calHint')}</p>
-      <div class="cal-stats-grid">
-        <div class="cal-stat">
-          <span>${t('valveModal.calRawLabel')}</span>
-          <strong id="modalCalRawVal">${z.soilRaw != null ? z.soilRaw : (state.simMode ? simRawFromZone(z) : '--')}</strong>
-        </div>
-        <div class="cal-stat">
-          <span>${t('valveModal.calDryLabel')}</span>
-          <strong id="modalCalDryVal">${z.soilDryRaw}</strong>
-        </div>
-        <div class="cal-stat">
-          <span>${t('valveModal.calWetLabel')}</span>
-          <strong id="modalCalWetVal">${z.soilWetRaw}</strong>
-        </div>
+
+      <div>
+        <div class="muted" style="margin-bottom:0.4rem">${t('valveModal.quickDur')}</div>
+        <div class="duration-chips" id="modalDurationChips"></div>
       </div>
-      <div class="cal-actions">
-        <button type="button" class="btn btn-secondary" id="modalCalDryBtn">${t('valveModal.calDryBtn')}</button>
-        <button type="button" class="btn btn-secondary" id="modalCalWetBtn">${t('valveModal.calWetBtn')}</button>
-        <button type="button" class="btn btn-secondary" id="modalCalResetBtn">${t('valveModal.calResetBtn')}</button>
+
+      <div class="threshold-box">
+        <div class="threshold-head">
+          <strong>${t('valveModal.thresholdTitle')}</strong>
+          <div class="threshold-head-actions">
+            <span class="badge badge-green" id="modalThresholdBadge"></span>
+            <button type="button" class="btn btn-secondary btn-reset-mini" id="modalResetThresholdBtn" hidden>${t('valveModal.resetToPreset')}</button>
+          </div>
+        </div>
+        <p class="threshold-hint">${t('valveModal.gapHint')}</p>
+        <div class="threshold-row">
+          <label><span>${t('valveModal.autoWaterBelow')}</span> <strong id="modalMinVal">${draft.minMoisture}%</strong></label>
+          <input type="range" min="15" max="65" value="${draft.minMoisture}" id="modalMinSlider" />
+        </div>
+        <div class="threshold-row">
+          <label><span>${t('valveModal.autoStopAt')}</span> <strong id="modalMaxVal">${draft.maxMoisture}%</strong></label>
+          <input type="range" min="45" max="90" value="${draft.maxMoisture}" id="modalMaxSlider" />
+        </div>
       </div>
     </div>
 
-    <div class="form-stack" style="margin-top:0.25rem;gap:0.5rem">
-      <button type="button" class="btn btn-primary btn-full" id="modalApplyPlantBtn">
+    <div class="valve-tab-panel ${!isCareTab ? 'active' : ''}" id="valveTabHardware" role="tabpanel">
+      <div class="form-stack valve-hw-card">
+        <strong>${t('valveModal.hwCardTitle')}</strong>
+        <div class="form-group">
+          <label for="modalRelayGpio">${t('valveModal.relayLabel')}</label>
+          <select id="modalRelayGpio">${buildGpioOptionsHtml(ESP32_RELAY_GPIOS, draft.relayGpio, usedRelays)}</select>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="modalHasSensor" ${draft.hasSensor ? 'checked' : ''} />
+          <span>${t('valveModal.hasSensorLabel')}</span>
+        </label>
+        <div class="form-group" id="modalSensorWrap" ${draft.hasSensor ? '' : 'hidden'}>
+          <label for="modalSensorGpio">${t('valveModal.sensorLabel')}</label>
+          <select id="modalSensorGpio">${buildGpioOptionsHtml(ESP32_SENSOR_ADC1_GPIOS, draft.sensorGpio, usedSensors)}</select>
+        </div>
+        <p class="muted" id="modalNoSensorNote" style="margin:0;font-size:0.82rem" ${draft.hasSensor ? 'hidden' : ''}>${t('valveModal.noSensorNote')}</p>
+      </div>
+
+      <div class="calibration-box" id="modalCalibrationBox" ${draft.hasSensor ? '' : 'hidden'}>
+        <div class="cal-head">
+          <strong>${t('valveModal.calTitle')}</strong>
+          <span class="badge ${z.soilDryRaw !== DEFAULT_SOIL_DRY_RAW || z.soilWetRaw !== DEFAULT_SOIL_WET_RAW ? 'badge-green' : ''}" id="modalCalBadge">${z.soilDryRaw !== DEFAULT_SOIL_DRY_RAW || z.soilWetRaw !== DEFAULT_SOIL_WET_RAW ? t('valveModal.calBadgeCalibrated') : t('valveModal.calBadgeDefault')}</span>
+        </div>
+        <p class="cal-hint">${t('valveModal.calHint')}</p>
+        <p class="cal-direct-note">${t('valveModal.calDirectNote')}</p>
+        <div class="cal-stats-grid">
+          <div class="cal-stat">
+            <span>${t('valveModal.calRawLabel')}</span>
+            <strong id="modalCalRawVal">${z.soilRaw != null ? z.soilRaw : (state.simMode ? simRawFromZone(z) : '--')}</strong>
+          </div>
+          <div class="cal-stat">
+            <span>${t('valveModal.calDryLabel')}</span>
+            <strong id="modalCalDryVal">${z.soilDryRaw}</strong>
+          </div>
+          <div class="cal-stat">
+            <span>${t('valveModal.calWetLabel')}</span>
+            <strong id="modalCalWetVal">${z.soilWetRaw}</strong>
+          </div>
+        </div>
+        <div class="cal-actions">
+          <button type="button" class="btn btn-secondary" id="modalCalDryBtn">${t('valveModal.calDryBtn')}</button>
+          <button type="button" class="btn btn-secondary" id="modalCalWetBtn">${t('valveModal.calWetBtn')}</button>
+          <button type="button" class="btn btn-secondary" id="modalCalResetBtn">${t('valveModal.calResetBtn')}</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="valve-modal-footer">
+      <button type="button" class="btn btn-primary" id="modalApplyPlantBtn">
         ${t('valveModal.applyBtn')}
       </button>
-      <button type="button" class="btn btn-emergency btn-full" id="modalDeleteValveBtn">
+      <button type="button" class="btn btn-emergency" id="modalDeleteValveBtn">
         ${t('valveModal.deleteBtn')}
       </button>
     </div>
   `;
+
+  body.querySelectorAll('[data-valve-tab]').forEach((tabBtn) => {
+    tabBtn.addEventListener('click', () => {
+      const nextTab = tabBtn.dataset.valveTab === 'hardware' ? 'hardware' : 'care';
+      activeValveModalTab = nextTab;
+      body.querySelectorAll('[data-valve-tab]').forEach((btn) => {
+        const active = btn.dataset.valveTab === nextTab;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+      body.querySelector('#valveTabCare')?.classList.toggle('active', nextTab === 'care');
+      body.querySelector('#valveTabHardware')?.classList.toggle('active', nextTab === 'hardware');
+    });
+  });
 
   body.querySelector(`[data-modal-valve-toggle="${z.id}"]`)?.addEventListener('change', (e) => {
     toggleValve(z.id, e.target.checked, null, 'Thủ công');
@@ -5766,7 +6463,13 @@ function renderSchedules() {
 }
 
 function renderWeather() {
-  document.getElementById('citySelect').value = state.city;
+  const citySel = document.getElementById('citySelect');
+  if (citySel) {
+    if (citySel.options.length < Object.keys(CITIES).length) {
+      renderCitySelectOptions();
+    }
+    citySel.value = resolveCityKey(state.city);
+  }
   const offlineSuffix = state.weather.isOffline ? ` ${t('weather.offline')}` : '';
   document.getElementById('weatherLastSync').textContent = state.weather.lastSync
     ? `${t('weather.updatedAt')} ${state.weather.lastSync}${offlineSuffix}`
@@ -5899,6 +6602,7 @@ function renderMqttView() {
   const prefix = state.mqttConfig.topicPrefix.replace(/\/+$/, '');
   const topics = [
     { role: t('mqtt.topicSensors'), topic: `${prefix}/sensors` },
+    { role: t('hist.mqttTopicHistory'), topic: `${prefix}/history/d/{01..31}` },
     { role: 'ESP32 → Web (State Machine v2)', topic: `${prefix}/state` },
     { role: 'ESP32 → Web (Cảnh báo & Lỗi)', topic: `${prefix}/alert` },
     { role: t('mqtt.topicStatus'), topic: `${prefix}/status` },
@@ -5936,6 +6640,360 @@ function renderAll() {
 }
 
 // ---------------- Charts ----------------
+function getChartPalette() {
+  const styles = getComputedStyle(document.documentElement);
+  return {
+    gridColor: styles.getPropertyValue('--chart-grid').trim(),
+    textColor: styles.getPropertyValue('--chart-text').trim(),
+    mutedColor: styles.getPropertyValue('--text-muted').trim(),
+    green: styles.getPropertyValue('--accent').trim(),
+    amber: styles.getPropertyValue('--amber').trim(),
+    cyan: styles.getPropertyValue('--cyan').trim(),
+    isDark: document.documentElement.getAttribute('data-theme') === 'dark',
+  };
+}
+
+function getBarColorsForDates(dateKeys, mapObj, pal) {
+  const missingBg = pal.isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(100, 116, 139, 0.18)';
+  const selectedStroke = pal.isDark ? '#ecf7f1' : '#0f291a';
+  const bg = [];
+  const border = [];
+  const borderWidth = [];
+  dateKeys.forEach((ymd) => {
+    const ok = hasDayAnyData(ymd, mapObj);
+    bg.push(ok ? pal.green : missingBg);
+    const isSel = ymd === historyViewState.selectedDay;
+    border.push(isSel ? selectedStroke : (ok ? pal.green : missingBg));
+    borderWidth.push(isSel ? 2 : 0);
+  });
+  return { bg, border, borderWidth };
+}
+
+function getUsageChartDataPack() {
+  const mapObj = getActiveHistoryMap();
+  const dateKeys = getSelectedDateKeys();
+  const todayYmd = formatDateKey();
+  const labels = dateKeys.map((ymd) => formatShortDateLabel(ymd));
+  const secValues = [];
+  const minValues = [];
+  const hasFlags = [];
+  dateKeys.forEach((ymd) => {
+    const rec = mapObj[ymd];
+    const ok = hasDayAnyData(ymd, mapObj);
+    hasFlags.push(ok);
+    let sec = rec ? Math.max(0, Number(rec.waterSec) || 0) : 0;
+    if (!state.simMode && ymd === todayYmd) {
+      sec += Math.max(0, liveWaterInflightSec);
+    }
+    secValues.push(sec);
+    minValues.push(ok || sec > 0 ? Math.round((sec / 60) * 10) / 10 : 0);
+  });
+  return { dateKeys, labels, secValues, minValues, hasFlags };
+}
+
+function ensureSelectedDayInRange() {
+  const keys = getSelectedDateKeys();
+  if (keys.length === 0) return;
+  if (!keys.includes(historyViewState.selectedDay)) {
+    historyViewState.selectedDay = keys[keys.length - 1];
+  }
+}
+
+function selectMoistureDate(ymd) {
+  if (!parseDateKey(ymd)) return;
+  historyViewState.selectedDay = ymd;
+  updateChartsData();
+  renderHistoryToolbarAndPills();
+}
+
+function renderHistoryToolbarAndPills() {
+  ensureSelectedDayInRange();
+  const mapObj = getActiveHistoryMap();
+  const keys = getSelectedDateKeys();
+  const count = keys.length;
+  const rangeLabel = document.getElementById('historyRangeLabel');
+  if (rangeLabel && count > 0) {
+    rangeLabel.textContent =
+      count === 1
+        ? `${formatDmyDate(keys[0])} (1 ${t('hist.daysUnit')})`
+        : `${formatDmyDate(keys[0])} – ${formatDmyDate(keys[count - 1])} (${count} ${t('hist.daysUnit')})`;
+  }
+
+  const waterTitle = document.getElementById('waterUsageChartTitle');
+  if (waterTitle) {
+    waterTitle.textContent =
+      count === 7 && historyViewState.endDate === formatDateKey()
+        ? t('card.waterUsage7d')
+        : `${t('hist.waterRangeTitle')} (${count} ${t('hist.daysUnit')} — ${t('hist.minUnit')})`;
+  }
+
+  const mSub = document.getElementById('moistureSelectedDateSubtitle');
+  if (mSub) {
+    mSub.textContent = `${formatShortDateLabel(historyViewState.selectedDay)} (${formatDmyDate(historyViewState.selectedDay)}) • ${t('hist.hourlySub')}`;
+  }
+
+  const pillsWrap = document.getElementById('moistureDayPills');
+  if (pillsWrap) {
+    pillsWrap.innerHTML = keys
+      .map((ymd) => {
+        const has = hasDayMoistureData(mapObj[ymd]);
+        const active = ymd === historyViewState.selectedDay;
+        const cls = `day-select-pill ${has ? 'has-data' : 'no-data'} ${active ? 'active' : ''}`.trim();
+        const titleTxt = has ? `${formatDmyDate(ymd)} — ${t('hist.hasData')}` : `${formatDmyDate(ymd)} — ${t('hist.noData')}`;
+        return `<button type="button" class="${cls}" data-moisture-day="${ymd}" title="${escapeHtml(titleTxt)}"><span class="pill-dot"></span><span>${escapeHtml(formatShortDateLabel(ymd))}</span></button>`;
+      })
+      .join('');
+    pillsWrap.querySelectorAll('[data-moisture-day]').forEach((btn) => {
+      btn.addEventListener('click', () => selectMoistureDate(btn.dataset.moistureDay));
+    });
+  }
+
+  const emptyEl = document.getElementById('moistureNoDataHint');
+  if (emptyEl) {
+    const rec = mapObj[historyViewState.selectedDay];
+    const hasM = hasDayMoistureData(rec);
+    emptyEl.hidden = hasM;
+    if (!hasM) {
+      emptyEl.textContent = `${t('hist.noMoistureForDay')} ${formatDmyDate(historyViewState.selectedDay)}`;
+    }
+  }
+}
+
+function renderHistoryCalendar() {
+  const titleEl = document.getElementById('calMonthTitle');
+  const wkEl = document.getElementById('calWeekdays');
+  const gridEl = document.getElementById('calDaysGrid');
+  const hintEl = document.getElementById('calHintText');
+  const nextBtn = document.getElementById('calNextMonthBtn');
+  if (!titleEl || !wkEl || !gridEl) return;
+
+  const isEn = getLang() === 'en';
+  const y = historyViewState.calYear;
+  const m = historyViewState.calMonth;
+  const today = new Date();
+  const todayYmd = formatDateKey(today);
+  const mapObj = getActiveHistoryMap();
+
+  const monthNamesEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  titleEl.textContent = isEn ? `${monthNamesEn[m]} ${y}` : `Tháng ${m + 1}, ${y}`;
+
+  if (nextBtn) {
+    const atCurrentMonth = y > today.getFullYear() || (y === today.getFullYear() && m >= today.getMonth());
+    nextBtn.disabled = atCurrentMonth;
+  }
+
+  const wkDays = isEn ? CAL_WEEKDAYS_EN : CAL_WEEKDAYS_VI;
+  wkEl.innerHTML = wkDays.map((d) => `<div class="cal-weekday">${d}</div>`).join('');
+
+  const firstDay = new Date(y, m, 1, 12, 0, 0);
+  const leadingBlanks = (firstDay.getDay() + 6) % 7; // Monday = 0
+  const daysInMonth = new Date(y, m + 1, 0, 12, 0, 0).getDate();
+  const pStart = historyViewState.pendingStart;
+
+  const cells = [];
+  for (let i = 0; i < leadingBlanks; i += 1) {
+    cells.push('<div class="cal-day-spacer"></div>');
+  }
+  for (let d = 1; d <= daysInMonth; d += 1) {
+    const ymd = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const isFuture = ymd > todayYmd;
+    const isToday = ymd === todayYmd;
+    const hasData = !isFuture && hasDayAnyData(ymd, mapObj);
+    const inRange = !pStart && ymd >= historyViewState.startDate && ymd <= historyViewState.endDate;
+    const isStart = pStart ? ymd === pStart : ymd === historyViewState.startDate;
+    const isEnd = !pStart && ymd === historyViewState.endDate;
+
+    const cls = [
+      'cal-day',
+      isFuture ? 'is-future' : (hasData ? 'has-data' : 'no-data'),
+      isToday ? 'is-today' : '',
+      inRange ? 'in-range' : '',
+      isStart ? 'range-start' : '',
+      isEnd ? 'range-end' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const tip = isFuture
+      ? ''
+      : `${formatDmyDate(ymd)} — ${hasData ? t('hist.hasData') : t('hist.noData')}`;
+    cells.push(
+      `<button type="button" class="${cls}" data-cal-date="${ymd}" ${isFuture ? 'disabled' : ''} title="${escapeHtml(tip)}"><span>${d}</span>${hasData ? '<span class="cal-dot"></span>' : ''}</button>`
+    );
+  }
+  gridEl.innerHTML = cells.join('');
+
+  if (hintEl) {
+    hintEl.textContent = pStart ? t('hist.calHintEnd') : t('hist.calHintIdle');
+  }
+
+  gridEl.querySelectorAll('[data-cal-date]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const picked = btn.dataset.calDate;
+      if (!picked || picked > todayYmd) return;
+      if (!historyViewState.pendingStart) {
+        historyViewState.pendingStart = picked;
+        renderHistoryCalendar();
+        return;
+      }
+      const res = clampRangeMax7(historyViewState.pendingStart, picked, todayYmd);
+      historyViewState.pendingStart = null;
+      historyViewState.startDate = res.startDate;
+      historyViewState.endDate = res.endDate;
+      const keys = getSelectedDateKeys();
+      const mapCur = getActiveHistoryMap();
+      // Prefer the latest day with moisture data inside the newly picked range
+      const withData = keys.slice().reverse().find((k) => hasDayMoistureData(mapCur[k]));
+      historyViewState.selectedDay = withData || keys[keys.length - 1] || picked;
+      if (res.clamped) showToast(t('hist.calClampedToast'));
+      setHistoryPopoverOpen(false);
+      updateChartsData();
+      renderHistoryToolbarAndPills();
+    });
+  });
+}
+
+function setHistoryPopoverOpen(open) {
+  const pop = document.getElementById('historyCalPopover');
+  const btn = document.getElementById('historyCalToggleBtn');
+  historyViewState.popoverOpen = Boolean(open);
+  if (pop) pop.hidden = !historyViewState.popoverOpen;
+  if (btn) btn.setAttribute('aria-expanded', String(historyViewState.popoverOpen));
+  if (historyViewState.popoverOpen) {
+    renderHistoryCalendar();
+  } else {
+    historyViewState.pendingStart = null;
+  }
+}
+
+function resetHistoryRangeToLast7() {
+  const todayYmd = formatDateKey();
+  const now = new Date();
+  historyViewState.startDate = addDaysKey(todayYmd, -(HISTORY_MAX_RANGE_DAYS - 1));
+  historyViewState.endDate = todayYmd;
+  historyViewState.selectedDay = todayYmd;
+  historyViewState.calYear = now.getFullYear();
+  historyViewState.calMonth = now.getMonth();
+  historyViewState.pendingStart = null;
+  updateChartsData();
+  renderHistoryToolbarAndPills();
+  if (historyViewState.popoverOpen) renderHistoryCalendar();
+}
+
+function initHistoryCalendarEvents() {
+  const toggleBtn = document.getElementById('historyCalToggleBtn');
+  const pop = document.getElementById('historyCalPopover');
+  const prevBtn = document.getElementById('calPrevMonthBtn');
+  const nextBtn = document.getElementById('calNextMonthBtn');
+  const resetBtn = document.getElementById('historyReset7dBtn');
+
+  toggleBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setHistoryPopoverOpen(!historyViewState.popoverOpen);
+  });
+
+  pop?.addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
+
+  prevBtn?.addEventListener('click', () => {
+    let m = historyViewState.calMonth - 1;
+    let y = historyViewState.calYear;
+    if (m < 0) {
+      m = 11;
+      y -= 1;
+    }
+    historyViewState.calMonth = m;
+    historyViewState.calYear = y;
+    renderHistoryCalendar();
+  });
+
+  nextBtn?.addEventListener('click', () => {
+    const today = new Date();
+    let m = historyViewState.calMonth + 1;
+    let y = historyViewState.calYear;
+    if (m > 11) {
+      m = 0;
+      y += 1;
+    }
+    if (y > today.getFullYear() || (y === today.getFullYear() && m > today.getMonth())) return;
+    historyViewState.calMonth = m;
+    historyViewState.calYear = y;
+    renderHistoryCalendar();
+  });
+
+  resetBtn?.addEventListener('click', resetHistoryRangeToLast7);
+
+  document.addEventListener('click', (e) => {
+    if (!historyViewState.popoverOpen) return;
+    if (pop && !pop.contains(e.target) && toggleBtn && !toggleBtn.contains(e.target)) {
+      setHistoryPopoverOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && historyViewState.popoverOpen) {
+      setHistoryPopoverOpen(false);
+    }
+  });
+}
+
+function updateChartsData() {
+  if (typeof Chart === 'undefined') return;
+  if (!charts.overview && !charts.usage && !charts.zones) {
+    rebuildCharts();
+    return;
+  }
+  const pal = getChartPalette();
+  const palette = [pal.green, pal.cyan, pal.amber, '#8b5cf6', '#ec4899', '#14b8a6'];
+  const mapObj = getActiveHistoryMap();
+  ensureSelectedDayInRange();
+
+  if (charts.overview) {
+    const rolling = getRolling24hSeries();
+    charts.overview.data.labels = rolling.labels;
+    charts.overview.data.datasets = state.zones.map((z, idx) => ({
+      label: `${getZoneDisplayName(z)} (%)`,
+      data: rolling.byZoneId[z.id] || new Array(24).fill(null),
+      borderColor: palette[idx % palette.length],
+      backgroundColor: palette[idx % palette.length],
+      tension: 0.3,
+      spanGaps: false,
+      pointRadius: 2,
+    }));
+    charts.overview.update('none');
+  }
+
+  if (charts.usage) {
+    const pack = getUsageChartDataPack();
+    const barColors = getBarColorsForDates(pack.dateKeys, mapObj, pal);
+    charts.usage._ecoDateKeys = pack.dateKeys;
+    charts.usage._ecoSecValues = pack.secValues;
+    charts.usage._ecoHasFlags = pack.hasFlags;
+    charts.usage.data.labels = pack.labels;
+    charts.usage.data.datasets[0].label = t('chart.waterUsed');
+    charts.usage.data.datasets[0].data = pack.minValues;
+    charts.usage.data.datasets[0].backgroundColor = barColors.bg;
+    charts.usage.data.datasets[0].borderColor = barColors.border;
+    charts.usage.data.datasets[0].borderWidth = barColors.borderWidth;
+    charts.usage.update('none');
+  }
+
+  if (charts.zones) {
+    const dayRec = mapObj[historyViewState.selectedDay];
+    charts.zones.data.labels = HOURS_24_LABELS;
+    charts.zones.data.datasets = state.zones.map((z, idx) => ({
+      label: getZoneDisplayName(z),
+      data: getZoneMoistureDayArray(dayRec, z.id),
+      borderColor: palette[idx % palette.length],
+      backgroundColor: palette[idx % palette.length],
+      tension: 0.3,
+      spanGaps: false,
+      pointRadius: 2.5,
+    }));
+    charts.zones.update('none');
+  }
+}
+
 function updateChartThemeColors() {
   if (typeof Chart === 'undefined') return;
   const list = Object.values(charts).filter(Boolean);
@@ -5944,38 +7002,39 @@ function updateChartThemeColors() {
     return;
   }
 
-  const styles = getComputedStyle(document.documentElement);
-  const gridColor = styles.getPropertyValue('--chart-grid').trim();
-  const textColor = styles.getPropertyValue('--chart-text').trim();
-  const green = styles.getPropertyValue('--accent').trim();
-  const amber = styles.getPropertyValue('--amber').trim();
-  const cyan = styles.getPropertyValue('--cyan').trim();
-
-  const palette = [green, cyan, amber, '#8b5cf6', '#ec4899', '#14b8a6'];
+  const pal = getChartPalette();
+  const palette = [pal.green, pal.cyan, pal.amber, '#8b5cf6', '#ec4899', '#14b8a6'];
+  const mapObj = getActiveHistoryMap();
 
   if (charts.overview) {
     charts.overview.data.datasets.forEach((ds, i) => {
       ds.borderColor = palette[i % palette.length];
+      ds.backgroundColor = palette[i % palette.length];
     });
   }
   if (charts.usage) {
-    charts.usage.data.datasets[0].backgroundColor = green;
+    const keys = charts.usage._ecoDateKeys || getSelectedDateKeys();
+    const barColors = getBarColorsForDates(keys, mapObj, pal);
+    charts.usage.data.datasets[0].backgroundColor = barColors.bg;
+    charts.usage.data.datasets[0].borderColor = barColors.border;
+    charts.usage.data.datasets[0].borderWidth = barColors.borderWidth;
   }
   if (charts.zones) {
     charts.zones.data.datasets.forEach((ds, i) => {
       ds.borderColor = palette[i % palette.length];
+      ds.backgroundColor = palette[i % palette.length];
     });
   }
 
   list.forEach((c) => {
-    if (c.options.plugins?.legend?.labels) c.options.plugins.legend.labels.color = textColor;
+    if (c.options.plugins?.legend?.labels) c.options.plugins.legend.labels.color = pal.textColor;
     if (c.options.scales?.x) {
-      c.options.scales.x.ticks.color = textColor;
-      c.options.scales.x.grid.color = gridColor;
+      c.options.scales.x.ticks.color = pal.textColor;
+      c.options.scales.x.grid.color = pal.gridColor;
     }
     if (c.options.scales?.y) {
-      c.options.scales.y.ticks.color = textColor;
-      c.options.scales.y.grid.color = gridColor;
+      c.options.scales.y.ticks.color = pal.textColor;
+      c.options.scales.y.grid.color = pal.gridColor;
     }
     c.update('none');
   });
@@ -5983,61 +7042,42 @@ function updateChartThemeColors() {
 
 function rebuildCharts() {
   if (typeof Chart === 'undefined') return;
-  const styles = getComputedStyle(document.documentElement);
-  const gridColor = styles.getPropertyValue('--chart-grid').trim();
-  const textColor = styles.getPropertyValue('--chart-text').trim();
-  const green = styles.getPropertyValue('--accent').trim();
-  const amber = styles.getPropertyValue('--amber').trim();
-  const cyan = styles.getPropertyValue('--cyan').trim();
+  const pal = getChartPalette();
+  const palette = [pal.green, pal.cyan, pal.amber, '#8b5cf6', '#ec4899', '#14b8a6'];
 
   Object.values(charts).forEach((c) => c && c.destroy());
   charts = {};
 
-  const hours = ['00h', '03h', '06h', '09h', '12h', '15h', '18h', '21h'];
-  const palette = [green, cyan, amber, '#8b5cf6', '#ec4899', '#14b8a6'];
-  const simSeries = [
-    [46, 44, 62, 57, 49, 43, 52, 48],
-    [54, 52, 68, 64, 56, 51, 61, 55],
-    [58, 57, 65, 62, 59, 56, 62, 60],
-  ];
-  const weekLabels = getLang() === 'en' ? CHART_DAYS_EN : CHART_DAYS_VI;
-  const isSim = Boolean(state.simMode);
-  const mLabels = isSim ? hours : liveMoistureHistory.labels;
-  const yMin = isSim ? 20 : 0;
-  const yMax = isSim ? 90 : 100;
-
-  const makeDatasets = (withPct) =>
-    state.zones.map((z, idx) => {
-      if (!isSim && !Array.isArray(liveMoistureHistory.byZoneId[z.id])) {
-        liveMoistureHistory.byZoneId[z.id] = [];
-      }
-      const dataArr = isSim
-        ? simSeries[idx % simSeries.length]
-        : liveMoistureHistory.byZoneId[z.id];
-      const name = getZoneDisplayName(z);
-      return {
-        label: withPct ? `${name} (%)` : name,
-        data: dataArr,
-        borderColor: palette[idx % palette.length],
-        tension: 0.35,
-      };
-    });
+  ensureSelectedDayInRange();
+  const mapObj = getActiveHistoryMap();
+  const rolling = getRolling24hSeries();
+  const dayRec = mapObj[historyViewState.selectedDay];
+  const usagePack = getUsageChartDataPack();
+  const barColors = getBarColorsForDates(usagePack.dateKeys, mapObj, pal);
 
   const ctx1 = document.getElementById('overviewChart');
   if (ctx1) {
     charts.overview = new Chart(ctx1, {
       type: 'line',
       data: {
-        labels: mLabels,
-        datasets: makeDatasets(true),
+        labels: rolling.labels,
+        datasets: state.zones.map((z, idx) => ({
+          label: `${getZoneDisplayName(z)} (%)`,
+          data: rolling.byZoneId[z.id] || new Array(24).fill(null),
+          borderColor: palette[idx % palette.length],
+          backgroundColor: palette[idx % palette.length],
+          tension: 0.3,
+          spanGaps: false,
+          pointRadius: 2,
+        })),
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { labels: { color: textColor } } },
+        plugins: { legend: { labels: { color: pal.textColor } } },
         scales: {
-          x: { ticks: { color: textColor }, grid: { color: gridColor } },
-          y: { ticks: { color: textColor }, grid: { color: gridColor }, min: yMin, max: yMax },
+          x: { ticks: { color: pal.textColor }, grid: { color: pal.gridColor } },
+          y: { ticks: { color: pal.textColor }, grid: { color: pal.gridColor }, min: 0, max: 100 },
         },
       },
     });
@@ -6048,12 +7088,14 @@ function rebuildCharts() {
     charts.usage = new Chart(ctx2, {
       type: 'bar',
       data: {
-        labels: weekLabels,
+        labels: usagePack.labels,
         datasets: [
           {
             label: t('chart.waterUsed'),
-            data: isSim ? [18, 16, 0, 20, 22, 14, 15] : liveWaterUsage,
-            backgroundColor: green,
+            data: usagePack.minValues,
+            backgroundColor: barColors.bg,
+            borderColor: barColors.border,
+            borderWidth: barColors.borderWidth,
             borderRadius: 8,
           },
         ],
@@ -6061,13 +7103,50 @@ function rebuildCharts() {
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { labels: { color: textColor } } },
+        onClick: (_evt, elements) => {
+          if (!elements || elements.length === 0) return;
+          const idx = elements[0].index;
+          const keys = charts.usage?._ecoDateKeys || [];
+          if (keys[idx]) selectMoistureDate(keys[idx]);
+        },
+        plugins: {
+          legend: { labels: { color: pal.textColor } },
+          tooltip: {
+            callbacks: {
+              title: (items) => {
+                const idx = items?.[0]?.dataIndex ?? 0;
+                const keys = charts.usage?._ecoDateKeys || [];
+                return keys[idx] ? `${formatShortDateLabel(keys[idx])} (${formatDmyDate(keys[idx])})` : '';
+              },
+              label: (ctx) => {
+                const idx = ctx.dataIndex;
+                const flags = charts.usage?._ecoHasFlags || [];
+                const secs = charts.usage?._ecoSecValues || [];
+                if (!flags[idx] && !(secs[idx] > 0)) {
+                  return t('hist.noDataTooltip');
+                }
+                return `${t('chart.waterUsed')}: ${formatWaterDuration(secs[idx])}`;
+              },
+            },
+          },
+        },
         scales: {
-          x: { ticks: { color: textColor }, grid: { color: gridColor } },
-          y: { ticks: { color: textColor }, grid: { color: gridColor }, beginAtZero: true },
+          x: {
+            ticks: {
+              color: (ctx) => {
+                const flags = charts.usage?._ecoHasFlags || [];
+                return flags[ctx.index] === false ? pal.mutedColor : pal.textColor;
+              },
+            },
+            grid: { color: pal.gridColor },
+          },
+          y: { ticks: { color: pal.textColor }, grid: { color: pal.gridColor }, beginAtZero: true },
         },
       },
     });
+    charts.usage._ecoDateKeys = usagePack.dateKeys;
+    charts.usage._ecoSecValues = usagePack.secValues;
+    charts.usage._ecoHasFlags = usagePack.hasFlags;
   }
 
   const ctx3 = document.getElementById('zonesMoistureChart');
@@ -6075,20 +7154,30 @@ function rebuildCharts() {
     charts.zones = new Chart(ctx3, {
       type: 'line',
       data: {
-        labels: mLabels,
-        datasets: makeDatasets(false),
+        labels: HOURS_24_LABELS,
+        datasets: state.zones.map((z, idx) => ({
+          label: getZoneDisplayName(z),
+          data: getZoneMoistureDayArray(dayRec, z.id),
+          borderColor: palette[idx % palette.length],
+          backgroundColor: palette[idx % palette.length],
+          tension: 0.3,
+          spanGaps: false,
+          pointRadius: 2.5,
+        })),
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { labels: { color: textColor } } },
+        plugins: { legend: { labels: { color: pal.textColor } } },
         scales: {
-          x: { ticks: { color: textColor }, grid: { color: gridColor } },
-          y: { ticks: { color: textColor }, grid: { color: gridColor }, min: yMin, max: yMax },
+          x: { ticks: { color: pal.textColor }, grid: { color: pal.gridColor } },
+          y: { ticks: { color: pal.textColor }, grid: { color: pal.gridColor }, min: 0, max: 100 },
         },
       },
     });
   }
+
+  renderHistoryToolbarAndPills();
 }
 
 // ---------------- Event Bindings ----------------
@@ -6146,6 +7235,7 @@ function initEvents() {
   });
 
   document.getElementById('emergencyStopBtn').addEventListener('click', emergencyStopAll);
+  initHistoryCalendarEvents();
 
   // Confirm modal, Slide-to-Confirm & Undo Pill
   slideConfirmCtrl = initSlideConfirmController();
@@ -6184,12 +7274,16 @@ function initEvents() {
     const sensorGpio = hasSensor ? Number(document.getElementById('addValveSensorGpio').value) : null;
     const durationMin = Math.max(1, Math.min(120, Number(document.getElementById('addValveDuration').value) || 10));
     const nextId = state.zones.reduce((mx, z) => Math.max(mx, Number(z.id) || 0), 0) + 1;
+    const minsOffset = ((nextId - 1) % 6) * 15;
+    const defHh = String(6 + Math.floor(minsOffset / 60)).padStart(2, '0');
+    const defMm = String(minsOffset % 60).padStart(2, '0');
+    const defaultTime = `${defHh}:${defMm}`;
 
     const newZone = {
       id: nextId,
       name,
       plantType: isEn ? 'Custom Zone' : 'Cây trồng tùy chỉnh',
-      plantPresetId: 'zoysia_grass',
+      plantPresetId: 'custom',
       plantCategory: isEn ? 'Custom' : 'Tùy chỉnh',
       plantCareTip: '',
       gpioPin: `GPIO ${relayGpio}`,
@@ -6201,7 +7295,7 @@ function initEvents() {
       maxMoisture: 72,
       isOpen: false,
       smartMode: hasSensor,
-      defaultTime: '06:00',
+      defaultTime,
       selectedDuration: durationMin,
       remainingSec: 0,
       flowLpm: 5.0,
@@ -6220,10 +7314,8 @@ function initEvents() {
     };
 
     state.zones.push(newZone);
-    if (!hasSensor) {
-      ensureDefaultSchedulesForZone(newZone);
-      publishSchedulesToEsp();
-    }
+    ensureDefaultSchedulesForZone(newZone);
+    publishSchedulesToEsp();
     publishMqtt(`zone/${newZone.id}/config`, {
       name: newZone.name,
       plantType: newZone.plantType,
@@ -6241,7 +7333,11 @@ function initEvents() {
       `Đã thêm Van ${newZone.id} (${newZone.name}) — ${formatZonePinLabel(relayGpio, hasSensor, sensorGpio)}.`,
       `Added Valve ${newZone.id} (${newZone.name}) — ${formatZonePinLabel(relayGpio, hasSensor, sensorGpio)}.`
     );
-    showToast(isEn ? `Added valve "${name}"!` : `Đã thêm van "${name}"!`);
+    showToast(
+      isEn
+        ? `Added valve "${name}" & default schedule (${defaultTime})!`
+        : `Đã thêm van "${name}" & lịch mặc định (${defaultTime})!`
+    );
     saveState();
     syncAppConfigToCloud();
     closeAddValveModal();
@@ -6286,9 +7382,26 @@ function initEvents() {
       confirmText: t('action.reset'),
       onConfirm: () => {
         const keepLang = getLang();
+        const keepSim = state.simMode;
+        const keepLoggedIn = state.loggedIn;
+        const keepMqtt = structuredClone(state.mqttConfig);
         localStorage.removeItem(STORAGE_KEY);
         state = structuredClone(DEFAULT_STATE);
         state.lang = keepLang;
+        state.simMode = keepSim;
+        state.loggedIn = keepLoggedIn;
+        state.mqttConfig = keepMqtt;
+        seedDefaultSchedulesForZones(state.zones);
+        if (keepSim) {
+          state.simSchedulesSeeded = true;
+          simHistorySeedDate = '';
+          seedSimHistoryIfNeeded();
+          resetHistoryRangeToLast7();
+        } else {
+          resetLiveTelemetryForRealMode(false);
+          publishSchedulesToEsp();
+          syncAppConfigToCloud();
+        }
         applyLanguageStatic(false);
         applyTheme(state.theme);
         applySidebarCollapsed(state.sidebarCollapsed);
@@ -6579,14 +7692,23 @@ function initEvents() {
 
   // Weather controls
   document.getElementById('citySelect').addEventListener('change', (e) => {
-    state.city = e.target.value;
+    state.city = resolveCityKey(e.target.value);
     saveState();
+    renderOverview();
+    syncAppConfigToCloud();
+    if (!state.simMode && mqttConnected) {
+      publishMqtt('system/config', buildSystemConfigPayload());
+    }
     fetchWeather();
   });
 
   document.getElementById('refreshWeatherBtn').addEventListener('click', () => {
     fetchWeather();
-    showToast('Đang cập nhật dữ liệu thời tiết...');
+    showToast(
+      getLang() === 'en'
+        ? `Updating weather for ${getCityName(state.city)}...`
+        : `Đang cập nhật thời tiết ${getCityName(state.city)}...`
+    );
   });
 
   document.getElementById('rainThreshSlider').addEventListener('input', (e) => {
@@ -6685,8 +7807,14 @@ function initEvents() {
       state.zones = structuredClone(DEFAULT_STATE.zones);
       state.schedules = [];
       restoreSimDefaultsIfEmpty();
+      seedDefaultSchedulesForZones(state.zones);
+      state.simSchedulesSeeded = true;
+      simHistorySeedDate = '';
+      seedSimHistoryIfNeeded();
+      resetHistoryRangeToLast7();
     } else {
       resetLiveTelemetryForRealMode(true);
+      resetHistoryRangeToLast7();
       saveState();
       rebuildCharts();
       renderAll();
@@ -6855,6 +7983,11 @@ function initEvents() {
     state.zones = structuredClone(DEFAULT_STATE.zones);
     state.schedules = [];
     restoreSimDefaultsIfEmpty();
+    seedDefaultSchedulesForZones(state.zones);
+    state.simSchedulesSeeded = true;
+    simHistorySeedDate = '';
+    seedSimHistoryIfNeeded();
+    resetHistoryRangeToLast7();
     saveState();
     rebuildCharts();
     renderAll();
@@ -6915,6 +8048,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initPwaSupport();
   initEvents();
   initMobileTopbarAutoHide();
+  renderCitySelectOptions();
   renderAll();
   fetchWeather();
   if (!state.simMode) {

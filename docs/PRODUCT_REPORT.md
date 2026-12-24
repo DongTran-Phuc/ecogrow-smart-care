@@ -98,16 +98,16 @@ flowchart LR
 
 ### 4.1. Web Dashboard PWA (`dashboard/` — Live trên Netlify HTTPS)
 - **Trang đăng nhập EMQX tách riêng & mặc định Chế độ Thực tế:** Mở Web vào thẳng màn hình đăng nhập EMQX tối giản (giữ nguyên không sửa khi làm gọn dashboard; không lưu sẵn tài khoản/mật khẩu), kèm nút **Dùng thử Chế độ Giả lập** và nút **Đăng xuất** tại 3 vị trí.
-- **Giao diện tối giản nền trắng / đen tinh + giữ nguyên Liquid Glass:** Nền trang Sáng `#ffffff`, nền trang Tối `#000000`, giữ trọn vẹn hiệu ứng kính lỏng (`Liquid Glass`) và màu xanh thương hiệu EcoGrow; thanh bên thu gọn căn giữa chính xác; song ngữ Việt–Anh; PWA Service Worker **`ecogrow-v25`**.
+- **Giao diện tối giản nền trắng / đen tinh + giữ nguyên Liquid Glass:** Nền trang Sáng `#ffffff`, nền trang Tối `#000000`, giữ trọn vẹn hiệu ứng kính lỏng (`Liquid Glass`) và màu xanh thương hiệu EcoGrow; thanh bên thu gọn căn giữa chính xác; song ngữ Việt–Anh; PWA Service Worker **`ecogrow-v26`**.
 - **Quản lý 0–6 van linh hoạt & Đồng bộ đa thiết bị:**
   - Thêm/sửa/xóa van, chọn chân **Relay GPIO** (10 chân an toàn) và tùy chọn gắn/bỏ **cảm biến ADC1** (van không cảm biến tự khóa về chế độ Theo lịch).
   - Đồng bộ cấu hình đa thiết bị qua `app/config` (`retain: true`, bao gồm `soilDryRaw`/`soilWetRaw`), đẩy bản đồ chân xuống ESP32 qua `hardware/config`, đồng bộ lịch chuẩn hóa `{zone, hour, minute, daysMask, durationMin, enabled}` (`schedule/set`) và chế độ từng van (`zone/{1..6}/mode`).
   - Thao tác **Dừng tất cả (`15p`)**, áp dụng cài đặt van hoặc xóa van đều yêu cầu kéo trượt **Slide-to-Confirm** chống bấm nhầm.
-- **8 màn hình đầy đủ:** *Trang chủ*, *Điều khiển van*, *Lịch tưới*, *Thời tiết (Open-Meteo, mưa mặc định `70%`)*, *Biểu đồ & Nhật ký (độ ẩm 24h + Phút tưới 7 ngày)*, *Chế độ Giả lập (kèm nút `+15p` test dừng khẩn cấp)*, *Cài đặt*, *Cẩm nang chăm sóc*.
+- **8 màn hình đầy đủ:** *Trang chủ* (biểu đồ độ ẩm 24h trượt gần nhất), *Điều khiển van*, *Lịch tưới*, *Thời tiết (Open-Meteo, mưa mặc định `70%`)*, *Biểu đồ & Nhật ký (Lịch truy ngược 31 ngày trên EMQX Retained, hiển thị tối đa 7 ngày, phân biệt rõ/mờ ngày còn/mất dữ liệu, độ ẩm 1 giờ/lần `00h–23h`)*, *Chế độ Giả lập (kèm nút `+15p` test dừng khẩn cấp & dữ liệu mẫu 30 ngày)*, *Cài đặt*, *Cẩm nang chăm sóc*.
 
 ### 4.2. Firmware nhúng chuẩn công nghiệp (`firmware/`)
-- **Lõi điều khiển thuần v2 C99 chuẩn MISRA-C:2012 & Ganssle Standard (`irrigation_ctrl.h` / `.c`):** Không cấp phát động, kiểm tra `NULL`/biên chặt chẽ (bao gồm toàn bộ biên `system/config`), **1 điểm `return` duy nhất** mỗi hàm, chống tràn `uint32_t millis()`, đã dọn sạch API cũ v1 (`irrigation_evaluate_auto_zone`) và trường/macro `night_guard` thừa.
-- **Adapter ESP32 (`esp32_firmware_sample.ino`):** Wi-Fi/MQTT non-blocking, **Captive Portal `EcoGrow-Setup` (`192.168.4.1`)** + giữ **`BOOT` (`GPIO 0`) 3 giây** lưu Wi-Fi & EMQX TLS (`8883`) vào NVS, nhận động chân GPIO (`hardware/config`), `zone/{1..6}/mode`, `zone/{1..6}/calibrate`, `emergency/stop`, tương thích ngược cả 2 định dạng `schedule/set`, buffer tĩnh `1536` bytes, gửi `soilRaw` + `soil` (`null` khi chưa cắm cảm biến), Hardware Watchdog `8s`, NTP và hàng đợi log offline.
+- **Lõi điều khiển thuần v2 C99 chuẩn MISRA-C:2012 & Ganssle Standard (`irrigation_ctrl.h` / `.c`):** Không cấp phát động, kiểm tra `NULL`/biên chặt chẽ (bao gồm toàn bộ biên `system/config`), **1 điểm `return` duy nhất** mỗi hàm, chống tràn `uint32_t millis()`, đã dọn sạch API cũ v1 (`irrigation_evaluate_auto_zone`) và trường/macro `night_guard` thừa; tích hợp thêm **lõi lịch sử telemetry 7 ngày** (`1.288 B` NVS, tích lũy giây mở van chính xác + phần dư ms, trung bình độ ẩm mỗi giờ, xuất JSON tĩnh `≤ 781 B`).
+- **Adapter ESP32 (`esp32_firmware_sample.ino`):** Wi-Fi/MQTT non-blocking, **Captive Portal `EcoGrow-Setup` (`192.168.4.1`)** + giữ **`BOOT` (`GPIO 0`) 3 giây** lưu Wi-Fi & EMQX TLS (`8883`) vào NVS, nhận động chân GPIO (`hardware/config`), `zone/{1..6}/mode`, `zone/{1..6}/calibrate`, `emergency/stop`, tương thích ngược cả 2 định dạng `schedule/set`, buffer tĩnh `1536` bytes dùng chung, rút gọn **`30 → 8` wildcard MQTT subscriptions** (đạt trần `≤ 10` của EMQX Cloud Serverless), chuyển serializer sang `snprintf` giảm RAM tĩnh **ròng ~1.9 KB** dù đã thêm lịch sử 7 ngày, gửi `soilRaw` + `soil` (`null` khi chưa cắm cảm biến), Hardware Watchdog `8s`, NTP và hàng đợi log offline.
 - **Sketch kiểm thử phần cứng 6 kênh (`esp32_hardware_test.ino`):** Đã sửa triệt để lỗi thiếu phần tử mảng `RELAY_PINS`/`SOIL_PINS`, hỗ trợ lệnh động `R1..R6 ON/OFF`, `SWEEP`, `ADC`.
 
 ### 4.3. Các cơ chế vận hành cốt lõi & Lưu ý kỹ thuật quan trọng
@@ -140,13 +140,22 @@ flowchart LR
   3. Bấm **`Bỏ qua / Mặc định`** → chạy mốc chuẩn `3200 / 1200`.
 - **Kiểm tra an toàn & lưu trữ:** Bắt buộc trong biên `100..4000` và **`dryRaw ≥ wetRaw + 300`** (`SOIL_CAL_MIN_SPAN_RAW = 300U`), lưu bền vào NVS (`zX_dry` / `zX_wet`), đồng bộ giữa Web và ESP32 qua `zone/{id}/calibrate`, `sensors.soilRaw`, `state.zones[].dryRaw/wetRaw` và `app/config`.
 
-#### E. Các lưu ý vận hành & kỹ thuật nhanh (Tư liệu phản biện)
+#### E. Lưu trữ lịch sử 3 tầng (31 ngày EMQX Retained + Lấy mẫu 1 giờ/lần + Lịch tối đa 7 ngày)
+*(Tài liệu đặc tả chi tiết xem tại [telemetry_history_spec.md](telemetry_history_spec.md).)*
+- **Khắc phục triệt để 5 lỗi của biểu đồ cũ:** (1) `24 điểm × 5s = 2 phút` giả danh `(24h)`, (2) sai số làm tròn `+20%` (`1/60 → +0.02p/s`), (3) thiếu `charts.usage.update()` làm biểu đồ cột đứng im ở `0`, (4) map sai `state.zones[idx]` và đếm ảo khi offline, (5) ESP32 đăng ký `30` topic vượt trần `10` của EMQX Cloud Serverless.
+- **Kiến trúc 3 tầng không tốn database ngoài:**
+  1. **ESP32 NVS (`ecogrow_hist`):** đệm **7 ngày** (`1.288` bytes nhị phân, ~30–40 lần ghi/ngày bảo vệ Flash), tích lũy **giây mở van chính xác** qua tràn `millis()` và chốt **độ ẩm trung bình mỗi giờ (`00h–23h`)**.
+  2. **EMQX Cloud Serverless (`ecogrow/esp32/history/d/01..31`, Retained):** xoay vòng **31 ngày gần nhất** (`≤ 781` B/gói, tổng ~21–24 KB, chiếm `1,65%` hạn mức `2.000` bản tin Retained).
+  3. **Web Dashboard PWA (`ecogrow_history_real_v1`):** cache `localStorage`, bộ chọn lịch tương tác **tối đa 7 ngày** (**ngày còn dữ liệu sáng rõ + chấm xanh**, **ngày mất dữ liệu mờ hơn**), click cột ngày trên biểu đồ tưới chuyển thẳng sang đường cong độ ẩm `00h–23h` tương ứng.
+
+#### F. Các lưu ý vận hành & kỹ thuật nhanh (Tư liệu phản biện)
 | Lưu ý | Giải thích kỹ thuật |
 |---|---|
 | **Nhiễu quanh mốc `45%` (vd tụt `44%`)** | Không gây bật/tắt van liên tục vì ngoài lịch hệ thống chỉ cứu hạn ở `≤ 25%`, cộng trung bình `5` mẫu ADC mỗi chu kỳ đọc. |
 | **Giới hạn `6` van tối đa** | Khi ESP32 bật Wi-Fi, chỉ `ADC1` hoạt động ổn định và có đúng `6` chân (`GPIO 34, 35, 32, 33, 36, 39`). |
 | **Van không có cảm biến** | Tự khóa về *Theo lịch*, trả `null` trên `sensors`, bỏ qua kiểm tra $\Delta Moisture$ và không báo lỗi giả. |
 | **Hiệu chuẩn không ảnh hưởng dây khác** | Mỗi van có cặp `dryRaw`/`wetRaw` riêng trong NVS, xử lý sai lệch từng cảm biến và chiều dài dây. |
+| **Giới hạn lịch sử 1 tháng không cần DB** | `31` slot Retained giữ tải Web `< 1s`; nếu nâng cấp lên lưu nhiều năm sẽ bổ sung xuất CSV hoặc database cloud (Supabase/InfluxDB). |
 
 ---
 
@@ -156,8 +165,8 @@ flowchart LR
 2. **Offline-first thực thụ & An toàn đa lớp:** Mất Wi-Fi không gián đoạn tưới lẫn dừng khẩn cấp `15p`; kết hợp **Hysteresis $\ge 10\%$**, **Slide-to-Confirm**, giới hạn cứng `MAX_VALVE_ON_TIME` (`30p`), van thường đóng (NC) và Watchdog `8s`.
 3. **Thuật toán tưới mồi `1/3` & *Rain Headroom*:** Giải bài toán dự báo mưa cao (`>= 70%`) nhưng đất đang khô — cứu cây không héo nếu dự báo sai, nhưng chừa khoảng trống đất chống úng rễ nếu mưa ập xuống sau đó.
 4. **Cảm biến "ảo" & Hiệu chuẩn 2 điểm từng van:** Tự phát hiện mưa (độ ẩm tăng $\ge 4\%$ lúc van đóng), tự phát hiện tắc van/hết nước/vỡ ống qua ADC biên + $\Delta Moisture$ 2 nấc, và hiệu chuẩn 2 điểm (Không khí `0%` / Cốc nước `100%` / Bỏ qua mặc định `3200/1200`).
-5. **Tùy biến phần cứng 0–6 van & Nhận diện cây 3 lớp:** Thêm/bớt van, đổi chân Relay/ADC1 ngay trên Web (tự đồng bộ NVS), hỗ trợ van không cảm biến, gõ tên cây bất kỳ (`16` preset + `206` từ khóa + Wikipedia) tự đồng bộ ngưỡng ẩm.
-6. **Chất lượng kỹ thuật nhúng & Bảo mật chuẩn sản phẩm:** Lõi C99 thuần v2 đạt **MISRA-C:2012** (1 điểm `return`, `0` warnings GCC nghiêm ngặt), giao tiếp **EMQX Cloud TLS (`8883`/`8084`)**, cấp phát mạng qua **Captive Portal + NVS**.
+5. **Tùy biến phần cứng 0–6 van & Lịch sử 31 ngày không cần Database:** Thêm/bớt van, đổi chân Relay/ADC1 ngay trên Web (tự đồng bộ NVS), nhận diện cây 3 lớp (`16` preset + `206` từ khóa + Wikipedia), kèm **31 slot Retained EMQX** cho biểu đồ độ ẩm 1 giờ/lần & thời gian tưới chính xác từng giây với bộ chọn lịch tối đa 7 ngày (rõ/mờ).
+6. **Chất lượng kỹ thuật nhúng & Bảo mật chuẩn sản phẩm:** Lõi C99 thuần v2 đạt **MISRA-C:2012** (1 điểm `return`, `0` warnings GCC nghiêm ngặt, tối ưu RAM/JSON & `8/10` wildcard MQTT), giao tiếp **EMQX Cloud TLS (`8883`/`8084`)**, cấp phát mạng qua **Captive Portal + NVS**.
 
 ---
 
@@ -165,10 +174,11 @@ flowchart LR
 
 | Hạng mục kiểm thử | Công cụ / Môi trường | Kết quả thực tế đã xác thực |
 |---|---|---|
-| **Unit Test lõi điều khiển C99** | `gcc -std=c99 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes` | **`ALL MISRA-C v2 IRRIGATION TESTS PASSED (6 zones).`** — **`0` warnings / `0` errors** (bao gồm Emergency Stop `15p`, gap `≥ 10%`, bounds, calibration 2 điểm, `smartMode`/sensorless) |
-| **Biên dịch Firmware ESP32** | `Arduino CLI 1.6.0` (ESP32 Core `3.3.8`, `PubSubClient 2.8.0`, `ArduinoJson 7.4.3`) | **`1.125.116` bytes Flash (`85%` / 1.31MB)**, **`62.584` bytes RAM (`19%` / 327KB)** *(trước đợt cập nhật dừng `15p`/hiệu chuẩn)* |
+| **Unit Test lõi điều khiển & lịch sử C99** | `gcc -std=c99 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes` | **`ALL MISRA-C v2 IRRIGATION TESTS PASSED (6 zones).`** — **`0` warnings / `0` errors** (bao gồm Emergency Stop `15p`, gap `≥ 10%`, bounds, calibration 2 điểm, `smartMode`/sensorless, **ring buffer 7 ngày, tích lũy giây qua tràn `millis()`, TB ẩm theo giờ, JSON tĩnh**) |
+| **Kích thước lịch sử & Tối ưu RAM ESP32** | `sizeof` C99 + kiểm tra tĩnh `esp32_firmware_sample.ino` | **`days[7] = 1.288 B` NVS**, **`irrigation_history_t = 1.392 B` RAM**, JSON worst-case **`781 B`** (`<< 1.536 B`); dùng chung buffer TX/Portal **giảm ròng ~1,9 KB static RAM**; tối ưu **`30 → 8` subscriptions** |
+| **Biên dịch Firmware ESP32 (mốc v2.1 trước tối ưu)** | `Arduino CLI 1.6.0` (ESP32 Core `3.3.8`, `PubSubClient 2.8.0`, `ArduinoJson 7.4.3`) | **`1.125.116` bytes Flash (`85%` / 1.31MB)**, **`62.584` bytes RAM (`19%` / 327KB)** *(khuyến nghị biên dịch lại với `PartitionScheme=min_spiffs` mở rộng APP lên `1.9MB`)* |
 | **Nạp & chạy trên mạch thật** | `ESP32-D0WD-V3 (rev v3.1)`, cổng `COM3`, `115200` baud | Nạp thành công (`Hash verified`), kết nối Wi-Fi qua Captive Portal NVS & **EMQX Cloud TLS `8883`** thành công |
-| **Triển khai Web PWA & Tối ưu CI** | Netlify (`HTTPS`), Service Worker `ecogrow-v25`, `netlify.toml ignore` | Hoạt động trên PC, Tablet, Điện thoại (cài được App PWA qua `HTTPS`), đồng bộ đa thiết bị tức thì |
+| **Triển khai Web PWA & Tối ưu CI** | Netlify (`HTTPS`), Service Worker `ecogrow-v26`, `netlify.toml ignore` | Hoạt động trên PC, Tablet, Điện thoại (cài được App PWA qua `HTTPS`), đồng bộ đa thiết bị & lịch sử 31 ngày Retained (`6/10` subscriptions) |
 
 ---
 
@@ -179,13 +189,13 @@ flowchart LR
 | Trạng thái | Hạng mục công việc | Chi tiết đã / sẽ thực hiện |
 |---|---|---|
 | **Hoàn thành** | Khảo sát thị trường & chốt kiến trúc | Phân tích các dòng Tuya/RainPoint/LinkTap/Gardena, chọn kiến trúc 1 trung tâm ESP32 cắm điện + cảm biến điện dung có dây + Offline-first |
-| **Hoàn thành** | Xây dựng Web Dashboard PWA | 8 màn hình Liquid Glass trên nền trắng/đen tối giản (Light/Dark, Việt–Anh), Open-Meteo API, nhận diện cây 3 lớp (`16` preset + `206` từ khóa + Wikipedia), cài App PWA (`ecogrow-v25`) |
+| **Hoàn thành** | Xây dựng Web Dashboard PWA | 8 màn hình Liquid Glass trên nền trắng/đen tối giản (Light/Dark, Việt–Anh), Open-Meteo API, nhận diện cây 3 lớp (`16` preset + `206` từ khóa + Wikipedia), cài App PWA (`ecogrow-v26`) |
 | **Hoàn thành** | Lõi điều khiển thuần v2 MISRA-C:2012 | Dừng khẩn cấp `15p` offline, hàng đợi tuần tự 1 van/lúc, tưới mồi `1/3` + *Rain Headroom* (`>= 70%`), lỗi 2 tầng, khóa chênh `≥ 10%`, hiệu chuẩn 2 điểm từng van, pass GCC `0` warnings (`6 zones`) |
 | **Hoàn thành** | Tích hợp Wi-Fi Captive Portal & EMQX TLS | Điểm phát `EcoGrow-Setup` (`192.168.4.1`) + nút `BOOT` `3s` lưu Wi-Fi & EMQX Cloud (`8883`/`8084`) vào NVS, Watchdog `8s` |
-| **Hoàn thành** | Đồng bộ 0–6 van động & Hợp đồng MQTT | Đồng bộ 14 MQTT topic (gồm `schedule/set` chuẩn hóa, `zone/{id}/mode`, `zone/{id}/calibrate`, `emergency/stop`), sửa sketch test phần cứng đủ `6` kênh |
-| **Hiện tại** | Cập nhật tài liệu & review PR #3 | Đồng bộ toàn bộ `.md` báo cáo/kỹ thuật và hoàn thiện nhánh `feat/dashboard-sidebar-bg-cleanup` trước khi gộp `main` |
+| **Hoàn thành** | Đồng bộ 0–6 van động & Hợp đồng MQTT | Đồng bộ 15 MQTT topic (gồm `schedule/set`, `zone/{id}/mode`, `zone/{id}/calibrate`, `emergency/stop`, `history/d/{01..31}`), gom `8/10` wildcard ESP32 & `6/10` Web |
+| **Hiện tại** | Lịch sử 31 ngày Retained, Bộ chọn 7 ngày & Tối ưu ESP32 | Hoàn thiện nhánh `fix/charts-telemetry-sync`: sửa 5 lỗi biểu đồ, lấy mẫu 1 giờ/lần + giây tưới chính xác, lịch rõ/mờ tối đa 7 ngày, tối ưu RAM/JSON ESP32, viết `telemetry_history_spec.md` |
 | **Chưa làm** | Thi công lắp đặt phần cứng ngoài vườn | Đấu dây hoàn chỉnh Module Relay, Van điện từ 12V và Cảm biến độ ẩm đất vào hộp chống nước IP65 kèm ống bảo vệ HDPE & drip-loop |
-| **Chưa làm** | Hiệu chuẩn thực địa & biên dịch nạp bản mới | Đo 2 mốc `dryRaw` / `wetRaw` trên cảm biến thật ngoài vườn, biên dịch & nạp firmware mới lên ESP32 (`COM3`), đánh giá dài ngày |
+| **Chưa làm** | Hiệu chuẩn thực địa & biên dịch nạp bản mới | Đo 2 mốc `dryRaw` / `wetRaw` trên cảm biến thật ngoài vườn, biên dịch (`PartitionScheme=min_spiffs`) & nạp firmware mới lên ESP32 (`COM3`), đánh giá dài ngày |
 | **Chưa làm** *(Mở rộng)* | Thương mại hóa nhiều người dùng (Multi-tenant) | Định danh `Device ID` theo eFuse MAC + ghép nối mã QR + backend phân quyền EMQX ACL |
 
 ### Kiến trúc mở rộng thương mại nhiều người dùng (Multi-tenant IoT)
@@ -204,8 +214,8 @@ flowchart LR
 | **3** | **Khảo sát thị trường & Định vị** | Tóm tắt 3 nhóm sản phẩm (Tuya, RainPoint, LinkTap, Gardena) & bảng so sánh cho thấy mức tiết kiệm **5–10x** | Bảng so sánh rút gọn từ Mục 2 |
 | **4** | **Kiến trúc tổng thể & Phần cứng** | 1 trung tâm ESP32 cắm điện gần nhà + cảm biến điện dung có dây (ADC1, tối đa 6 van) + Relay 5V + Van 12V NC + EMQX TLS + Open-Meteo | Sơ đồ Mermaid kiến trúc (Mục 3.1) + ảnh bộ mạch thật |
 | **5** | **Độ bền ngoài trời & Hiệu chuẩn 2 điểm** | 4 kỹ thuật thi công (RC, epoxy, IP65 drip-loop, HDPE) + Hiệu chuẩn từng cảm biến (Không khí `0%` / Cốc nước `100%` / Bỏ qua mặc định `3200/1200`) | Sơ đồ hộp IP65 + minh họa nhúng nước đến vạch trắng |
-| **6** | **Web Dashboard PWA & Nhận diện cây 3 lớp** | Nền trắng/đen tối giản giữ Liquid Glass, 0–6 van động, nhận diện cây (`16` preset + `206` từ khóa + Wikipedia → `5` hồ sơ ẩm), đồng nhất thanh trượt `≥ 10%` | Ảnh chụp màn hình Web trên máy tính & điện thoại |
+| **6** | **Web PWA, Nhận diện cây 3 lớp & Lịch sử 31 ngày** | Liquid Glass trắng/đen, 0–6 van động, nhận diện cây (`16` preset + `206` từ khóa + Wikipedia), **31 slot Retained EMQX (1 giờ/lần + giây thực) + lịch chọn tối đa 7 ngày (rõ/mờ)** | Ảnh chụp màn hình Web & popover lịch chọn 7 ngày |
 | **7** | **Thứ tự ưu tiên & Tưới mồi 1/3 (*Rain Headroom*)** | 6 cấp ưu tiên (Dừng khẩn cấp `15p` offline #1 → Lỗi → Cứu hạn `≤ 25%` → Trưa nắng/Mưa → Mồi `1/3` → Hàng đợi) + 3 kết cục chờ mưa `60p` | Sơ đồ 6 cấp ưu tiên + nhánh chờ mưa 60 phút |
 | **8** | **Cảm biến "ảo" thay phần cứng đắt tiền** | Phát hiện mưa (ẩm tăng $\ge 4\%$ khi van đóng) + Phát hiện tắc van/hết nước/vỡ ống (ADC biên + $\Delta Moisture$ 2 nấc Retry 30p → `FAULT_LOCKED`) | Biểu đồ minh họa $\Delta Moisture$ đạt vs lỗi |
-| **9** | **Chất lượng kỹ thuật & Kết quả kiểm thử** | Lõi C99 thuần v2 **MISRA-C:2012**, Captive Portal `EcoGrow-Setup` + NVS, Watchdog 8s, 14 MQTT topic đồng bộ; pass GCC **`0` warnings (6 zones)** | Ảnh terminal GCC pass + log kết nối EMQX TLS từ `COM3` |
-| **10** | **Demo thực tế & Hướng phát triển** | Demo trực tiếp Web PWA (`ecogrow-smart-care.netlify.app`) + mạch ESP32; lộ trình hiệu chuẩn thực địa & Multi-tenant (`Device ID` + QR + EMQX ACL) | Mã QR truy cập `https://ecogrow-smart-care.netlify.app` |
+| **9** | **Chất lượng kỹ thuật & Tối ưu bộ nhớ ESP32** | Lõi C99 thuần v2 **MISRA-C:2012**, Captive Portal + NVS (`ecogrow_hist` `1.288 B`), **JSON tĩnh `781 B`**, **gom `30 → 8` subscriptions**, giảm ròng ~`1.9 KB` static RAM; pass GCC **`0` warnings (6 zones)** | Ảnh terminal GCC pass + sơ đồ 3 tầng NVS → EMQX → Web |
+| **10** | **Demo thực tế & Hướng phát triển** | Demo trực tiếp Web PWA (`ecogrow-smart-care.netlify.app`) + mạch ESP32; lộ trình hiệu chuẩn thực địa (`min_spiffs`) & Multi-tenant (`Device ID` + QR + EMQX ACL) | Mã QR truy cập `https://ecogrow-smart-care.netlify.app` |

@@ -37,6 +37,7 @@ Hệ thống vận hành theo mô hình **ESP32 là nguồn thực thi chuẩn (
 | `ecogrow_mqtt` | `host`, `port`, `user`, `pass` | Thông số kết nối EMQX Cloud TLS |
 | `ecogrow_cfg` | Tham số an toàn v2 (`mid_grd`, ...), tọa độ `lat`/`lon`, ngưỡng từng van, chế độ `zX_smt`, mốc hiệu chuẩn cảm biến `zX_dry`/`zX_wet`, bản đồ chân động (`zX_en`, `zX_rel`, `zX_hsen`, `zX_sen`) | Khởi động lại vẫn giữ đúng cấu hình chân GPIO, hiệu chuẩn, chế độ từng van & thông số v2 đã cài từ Web |
 | `ecogrow_sch` | Danh sách lịch tưới (`s_schedule_count`, mảng `local_schedule_t`) | Chạy lịch tưới độc lập kể cả khi mất Internet |
+| `ecogrow_hist` | `magic` (`EGH1`) + mảng `days[7]` (`1.288` bytes: giây tưới từng vùng & độ ẩm TB mỗi giờ `00h..23h`) | Bộ đệm offline 7 ngày chống mất lịch sử khi cúp điện hoặc mất Wi-Fi; chỉ ghi khi đóng van hoặc sang giờ mới để bảo vệ Flash |
 
 ---
 
@@ -50,6 +51,8 @@ Hệ thống vận hành theo mô hình **ESP32 là nguồn thực thi chuẩn (
    - ESP32 đóng toàn bộ van đang mở về trạng thái an toàn (`RELAY_INACTIVE_LEVEL`), kiểm tra chân gửi xuống có nằm trong **Allowlist hợp lệ** (10 chân Relay an toàn `26, 27, 14, 25, 13, 18, 19, 21, 22, 23`; 6 chân ADC1 `34, 35, 32, 33, 36, 39`), đồng bộ cờ `has_sensor` vào lõi `irrigation_ctrl` cho đủ 6 vùng, chạy `pinMode(..., OUTPUT)` cho các chân mới và lưu ngay xuống `ecogrow_cfg`.
    - Với các van bị bỏ chọn cảm biến (`s = 0`), ESP32 không đọc ADC, trả giá trị `null` trong `sensors.soil` & `sensors.soilRaw` (tránh báo lỗi `ADC_LOW`/`ADC_HIGH` giả), bỏ qua kiểm tra $\Delta Moisture$ và trên Web khóa van đó ở chế độ **Theo lịch cố định**.
 3. **Các hợp đồng MQTT đồng nhất Web ↔ ESP32 (Buffer cố định `1536` bytes):**
+   - **Tối ưu trần EMQX Serverless (`≤ 10` subscription/client):** ESP32 gom `30` topic từng vùng xuống còn **`8` wildcard/system subscriptions** (`valve/+/set`, `zone/+/+` + 6 topic hệ thống); Web dùng **`6/10`** (thêm `history/d/+`).
+   - **`ecogrow/esp32/history/d/{01..31}`** *(ESP32 → Web, `retain: true`)*: `{"d":"YYYY-MM-DD","w":1260,"wz":[...],"m":[[...24...],...]}` — lưu xoay vòng **31 ngày gần nhất** trên EMQX (tối đa `781` B/ngày, xem chi tiết tại [telemetry_history_spec.md](telemetry_history_spec.md)).
    - **`ecogrow/esp32/emergency/stop`** *(Web → ESP32)*: `{"active":true|false,"durationSec":900}` — khóa dừng khẩn cấp `15` phút ưu tiên cao nhất; ESP32 tự đếm ngược offline bằng `millis()` và phản hồi `emergencyStop`, `emergencyRemainingSec` qua topic `state`.
    - **`ecogrow/esp32/zone/{1..6}/mode`** *(Web → ESP32)*: `{"smartMode":true|false}` — chuyển chế độ *Tự động thông minh / Theo lịch* từng van, lưu bền vào `ecogrow_cfg` (`zX_smt`) và phản hồi qua `state.zones[].smart`.
    - **`ecogrow/esp32/zone/{1..6}/calibrate`** *(Web → ESP32)*: `{"action":"capture_dry"|"capture_wet"|"reset"|"set","dryRaw":3200,"wetRaw":1200}` — hiệu chuẩn 2 điểm cảm biến đất theo từng van (`dryRaw - wetRaw ≥ 300`, trong biên `100..4000`), lưu NVS (`zX_dry`/`zX_wet`), trả `dryRaw`/`wetRaw` qua `state` và `soilRaw` qua `sensors`.

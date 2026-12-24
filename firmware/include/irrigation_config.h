@@ -147,6 +147,28 @@
 #define OFFLINE_ALERT_QUEUE_SIZE        (16U)
 
 /* -------------------------------------------------------------------------- */
+/* Telemetry History Storage Constants (1h Soil + Exact Watering Seconds)     */
+/* -------------------------------------------------------------------------- */
+
+/** @brief Number of hourly soil moisture buckets per calendar day (00h..23h). */
+#define HISTORY_HOURS_PER_DAY           (24U)
+
+/** @brief Number of recent days kept locally in ESP32 NVS ring buffer. */
+#define HISTORY_LOCAL_DAYS              (7U)
+
+/** @brief Number of rotating daily retained slots on MQTT broker (d/01..d/31). */
+#define HISTORY_BROKER_SLOTS            (31U)
+
+/** @brief Sentinel value indicating missing/disabled/invalid hourly soil reading. */
+#define HISTORY_SOIL_UNSET              (-1)
+
+/** @brief Interval for live MQTT history progress publish while a valve is open (ms). */
+#define HISTORY_LIVE_PUBLISH_MS         (60000UL)
+
+/** @brief Magic marker validating persisted NVS history layout ("EGH1"). */
+#define HISTORY_NVS_MAGIC               (0x45474831UL)
+
+/* -------------------------------------------------------------------------- */
 /* ESP32 GPIO Pin Assignments                                                 */
 /* -------------------------------------------------------------------------- */
 

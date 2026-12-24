@@ -346,11 +346,6 @@
               <label for="citySelect"><i data-lucide="map-pin"></i> <span data-i18n="weather.areaLabel">Khu vực dự báo thời tiết:</span></label>
               <select id="citySelect">
                 <option value="hanoi">Hà Nội</option>
-                <option value="hcm">TP. Hồ Chí Minh</option>
-                <option value="danang">Đà Nẵng</option>
-                <option value="dalat">Đà Lạt</option>
-                <option value="cantho">Cần Thơ</option>
-                <option value="haiphong">Hải Phòng</option>
               </select>
             </div>
             <div class="weather-actions">
@@ -385,11 +380,47 @@
 
         <!-- VIEW 5: BIỂU ĐỒ & NHẬT KÝ -->
         <section class="view" id="view-analytics">
+          <div class="card green-frame analytics-toolbar">
+            <div class="analytics-toolbar-left">
+              <div class="analytics-range-wrap">
+                <button type="button" class="btn btn-secondary history-cal-btn" id="historyCalToggleBtn" aria-expanded="false" aria-controls="historyCalPopover">
+                  <i data-lucide="calendar-days"></i>
+                  <span data-i18n="hist.pickRange">Chọn lịch</span>
+                </button>
+                <div class="history-cal-popover" id="historyCalPopover" hidden role="dialog" aria-label="Chọn khoảng ngày (tối đa 7 ngày)">
+                  <div class="cal-header">
+                    <button type="button" class="icon-btn cal-nav-btn" id="calPrevMonthBtn" aria-label="Tháng trước">
+                      <i data-lucide="chevron-left"></i>
+                    </button>
+                    <strong class="cal-month-title" id="calMonthTitle">Tháng 12, 2026</strong>
+                    <button type="button" class="icon-btn cal-nav-btn" id="calNextMonthBtn" aria-label="Tháng sau">
+                      <i data-lucide="chevron-right"></i>
+                    </button>
+                  </div>
+                  <div class="cal-weekdays" id="calWeekdays"></div>
+                  <div class="cal-grid" id="calDaysGrid"></div>
+                  <div class="cal-hint" id="calHintText">Chọn tối đa 7 ngày liên tiếp</div>
+                  <div class="cal-legend">
+                    <span><i class="cal-legend-dot has"></i> <span data-i18n="hist.hasData">Có dữ liệu</span></span>
+                    <span><i class="cal-legend-dot none"></i> <span data-i18n="hist.noData">Mất / chưa có dữ liệu</span></span>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="btn btn-ghost" id="historyReset7dBtn" data-i18n="hist.last7d">7 ngày gần nhất</button>
+              <span class="badge badge-green" id="historyRangeLabel">--</span>
+            </div>
+            <div class="analytics-toolbar-right">
+              <span class="analytics-legend-inline"><i class="cal-legend-dot has"></i> <span data-i18n="hist.hasData">Có dữ liệu</span></span>
+              <span class="analytics-legend-inline muted"><i class="cal-legend-dot none"></i> <span data-i18n="hist.noData">Mất / chưa có dữ liệu</span></span>
+            </div>
+          </div>
+
           <div class="analytics-charts">
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title" data-i18n="card.waterUsage7d">Tổng thời gian tưới 7 ngày qua (Phút)</h2>
+                  <h2 class="card-title" id="waterUsageChartTitle" data-i18n="card.waterUsage7d">Tổng thời gian tưới 7 ngày qua (Phút)</h2>
+                  <p class="card-subtitle muted" data-i18n="hist.clickBarHint">Bấm vào cột ngày để xem chi tiết độ ẩm 24h</p>
                 </div>
               </div>
               <div class="chart-box-tall">
@@ -400,11 +431,14 @@
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title" data-i18n="card.moistureZones24h">Độ ẩm đất theo từng khu vực (24h)</h2>
+                  <h2 class="card-title" id="zonesMoistureChartTitle" data-i18n="card.moistureZones24h">Độ ẩm đất theo từng khu vực (24h)</h2>
+                  <p class="card-subtitle muted" id="moistureSelectedDateSubtitle">1 giờ / lần (00h–23h)</p>
                 </div>
               </div>
-              <div class="chart-box-tall">
+              <div class="moisture-day-pills" id="moistureDayPills"></div>
+              <div class="chart-box-tall chart-box-rel">
                 <canvas id="zonesMoistureChart"></canvas>
+                <div class="chart-empty-overlay" id="moistureNoDataHint" hidden></div>
               </div>
             </div>
           </div>
@@ -1165,7 +1199,7 @@
   <p class="sc-live" id="undoLive" role="status"></p>
 
   <!-- Toast Container -->
-  <div class="toast-container" id="toastContainer"></div>
+  <div class="toast-container" id="toastContainer" role="status" aria-live="polite" aria-atomic="false"></div>
 
   <script src="app.js"></script>
 </body>

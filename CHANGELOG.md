@@ -1,6 +1,22 @@
 # Nhật ký phiên bản (CHANGELOG) — EcoGrow Smart Care
 
-Tài liệu này ghi lại các mốc phiên bản chính của dự án **EcoGrow Smart Care** bằng tiếng Việt, tương ứng với các **Git Tag** (`v1.0.0` → `v2.2.0`).
+Tài liệu này ghi lại các mốc phiên bản chính của dự án **EcoGrow Smart Care** bằng tiếng Việt, tương ứng với các **Git Tag** (`v1.0.0` → `v2.3.0`).
+
+---
+
+## `v2.3.0` — 2026-12-24 *(đang phát triển trên nhánh `fix/charts-telemetry-sync`)*
+**Chủ đề:** Lịch sử 31 ngày trên EMQX Retained, lấy mẫu độ ẩm 1 giờ/lần, bộ chọn lịch tối đa 7 ngày (rõ/mờ) & tối ưu bộ nhớ ESP32.
+
+- **Khắc phục triệt để 5 lỗi biểu đồ cũ:** (1) Đổi từ push `5s` (~2 phút) sang lấy mẫu **1 giờ/lần (`00h..23h`)**; (2) sửa sai số làm tròn `+20%` thời gian tưới (`1/60 → +0.02p/s`) bằng tích lũy giây nguyên + phần dư ms; (3) bổ sung cập nhật live `charts.usage.update('none')`; (4) sửa ánh xạ `/sensors` theo `id` thay vì chỉ số mảng và chặn đếm ảo khi offline; (5) hỗ trợ cập nhật sống ở chế độ Giả lập.
+- **Lịch sử 3 tầng không cần database ngoài ([docs/telemetry_history_spec.md](docs/telemetry_history_spec.md)):**
+  - **ESP32 NVS (`ecogrow_hist`):** đệm 7 ngày (`1.288 B`), chống tràn `millis()`, chỉ ghi khi đóng van hoặc sang giờ mới để bảo vệ Flash.
+  - **EMQX Cloud Serverless (`history/d/01..31`, Retained):** xoay vòng 31 ngày gần nhất (`≤ 781 B/gói`, tổng ~21–24 KB).
+  - **Web Dashboard (`ecogrow-v26`):** cache `localStorage`, bộ chọn lịch tương tác **tối đa 7 ngày** (**ngày còn dữ liệu sáng rõ + chấm xanh**, **ngày mất dữ liệu mờ hơn**), liên kết 2 chiều giữa cột ngày và đường cong độ ẩm `00h–23h`, trang chủ hiển thị 24h trượt gần nhất.
+- **Tối ưu RAM, Flash & hạn mức EMQX trên ESP32:** Gom **`30 → 8` wildcard MQTT subscriptions** (dưới trần `10` của EMQX Serverless), dùng chung buffer TX/Captive Portal (giảm ròng ~`1.9 KB` static RAM dù thêm `1.392 B` `s_history`), loại bỏ `StaticJsonDocument` ở các luồng xuất JSON (`snprintf`) và hỗ trợ `JsonDocument` cho ArduinoJson v7+.
+- **Chuẩn hóa lịch tưới & thông báo gọn chống che màn hình:** Tự động tạo lịch tưới mặc định hiển thị rõ trong **Lịch tưới** khi vào Chế độ Giả lập (`4` lịch cho `3` van mẫu), khi **Đặt lại mặc định** và khi thêm bất kỳ van mới nào (giờ lệch nhau mỗi `15p`); bỏ cơ chế tự chạy ngầm `defaultTime` để `state.schedules` là nguồn sự thật duy nhất (kèm chặn lỗi `null` cho van không cảm biến). Nâng cấp `showToast()` theo phong cách **Liquid Glass**: giới hạn tối đa `1` pill gọn ở mép trên trên điện thoại (`≤ 860px`) / `2` thẻ góc dưới phải trên máy tính, tự gộp trùng lặp (`×N`), phân màu trạng thái và chạm/vuốt lên để đóng ngay.
+- **Topbar 1 dòng trên laptop & thời tiết 34 tỉnh/thành (A–Z):** Giữ `#pageTitle` luôn nằm gọn trên 1 dòng ở mọi độ rộng laptop/desktop (`861px–1920px`) kèm thu gọn dần nút trên thanh tiêu đề và tooltip khi rút gọn; mở rộng dự báo thời tiết đủ **34 tỉnh/thành phố Việt Nam** (theo Nghị quyết 202/2025/QH15), sắp xếp tự động A–Z theo VI/EN, tự chuyển mã cũ `dalat → lamdong` và chống ghi đè kết quả fetch cũ.
+- **Tách 2 tab trong cửa sổ Cài đặt van:** Chia modal thành **Cây trồng & Ngưỡng ẩm** và **Phần cứng & Hiệu chuẩn** (đưa khối hiệu chuẩn 2 điểm ngay dưới chân cảm biến `ADC1`, không cần cuộn trên laptop, ghi chú lưu trực tiếp NVS ESP32, tách hàng 2 nút đo chính trên laptop và giữ dạng xếp dọc gọn đẹp trên điện thoại).
+- **Tài liệu & kiểm thử:** Thêm `docs/telemetry_history_spec.md`, cập nhật báo cáo & hướng dẫn vận hành; bổ sung 4 bộ Unit Test GCC C99 cho lịch sử (`0` warning, `0` error).
 
 ---
 

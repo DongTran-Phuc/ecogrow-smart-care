@@ -12,6 +12,7 @@
 #define IRRIGATION_CTRL_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include "irrigation_config.h"
 
@@ -129,6 +130,34 @@ typedef struct
     uint32_t                emergency_stop_start_ms;
     uint32_t                emergency_stop_duration_ms;
 } irrigation_ctrl_t;
+
+/** @brief Fixed-size record storing one day of watering seconds and hourly soil moisture. */
+typedef struct
+{
+    uint32_t date_ymd;
+    uint32_t water_sec_total;
+    uint32_t water_sec_zone[IRRIGATION_ZONE_COUNT];
+    int8_t   soil_hourly[IRRIGATION_ZONE_COUNT][HISTORY_HOURS_PER_DAY];
+    uint32_t hour_sampled_mask;
+    uint8_t  dirty_sync;
+} history_day_record_t;
+
+/** @brief 7-day NVS ring buffer and runtime accumulators for telemetry history. */
+typedef struct
+{
+    uint32_t             magic;
+    history_day_record_t days[HISTORY_LOCAL_DAYS];
+    uint32_t             active_date_ymd;
+    uint8_t              active_hour;
+    bool                 active_hour_valid;
+    uint32_t             hour_soil_sum[IRRIGATION_ZONE_COUNT];
+    uint16_t             hour_soil_cnt[IRRIGATION_ZONE_COUNT];
+    uint32_t             last_water_tick_ms;
+    bool                 water_tick_init;
+    uint8_t              prev_open_mask;
+    uint32_t             water_ms_rem[IRRIGATION_ZONE_COUNT];
+    uint32_t             pending_water_sec[IRRIGATION_ZONE_COUNT];
+} irrigation_history_t;
 
 /**
  * @brief  Initialize all irrigation zones and v2 system defaults safely.
@@ -422,6 +451,81 @@ irrigation_status_t irrigation_update_emergency_stop(irrigation_ctrl_t * const c
  */
 uint32_t irrigation_get_emergency_remaining_sec(const irrigation_ctrl_t * const ctrl,
                                                 uint32_t now_ms);
+
+/* -------------------------------------------------------------------------- */
+/* Telemetry History API (Exact Watering Seconds + Hourly Soil Moisture)      */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * @brief  Initialize 7-day local history ring buffer and runtime accumulators.
+ * @param  hist Pointer to history instance.
+ * @return IRRIGATION_OK on success, or IRRIGATION_ERR_NULL_PTR.
+ */
+irrigation_status_t irrigation_history_init(irrigation_history_t * const hist);
+
+/**
+ * @brief  Locate an existing day slot or allocate/evict the oldest slot for date_ymd.
+ * @param  hist     Pointer to history instance.
+ * @param  date_ymd Calendar date formatted as YYYYMMDD (year >= 2020).
+ * @param  out_idx  Output pointer receiving zero-based slot index (0..HISTORY_LOCAL_DAYS-1).
+ * @return IRRIGATION_OK on success, or error code if arguments are invalid.
+ */
+irrigation_status_t irrigation_history_find_or_create_day(irrigation_history_t * const hist,
+                                                          uint32_t date_ymd,
+                                                          uint8_t * const out_idx);
+
+/**
+ * @brief  Accumulate exact open-valve seconds across millis() wraparound.
+ *         Sub-second remainders are preserved to eliminate rounding drift.
+ *         If NTP is not yet synced, seconds are buffered and flushed later.
+ * @param  hist             Pointer to history instance.
+ * @param  ctrl             Pointer to irrigation controller instance.
+ * @param  now_ms           Current monotonic timestamp in milliseconds.
+ * @param  time_synced      True when local date_ymd from NTP/RTC is valid.
+ * @param  date_ymd         Current local calendar date (YYYYMMDD).
+ * @param  closed_event_out Optional flag set true when a valve closes or pending time flushes.
+ * @param  any_open_out     Optional flag set true when at least one valve is currently open.
+ * @return IRRIGATION_OK on success, or IRRIGATION_ERR_NULL_PTR.
+ */
+irrigation_status_t irrigation_history_tick_watering(irrigation_history_t * const hist,
+                                                     const irrigation_ctrl_t * const ctrl,
+                                                     uint32_t now_ms,
+                                                     bool time_synced,
+                                                     uint32_t date_ymd,
+                                                     bool * const closed_event_out,
+                                                     bool * const any_open_out);
+
+/**
+ * @brief  Record a soil moisture sample into the hourly accumulator and update
+ *         the corresponding hour slot (flushing rounded mean on hour rollover).
+ * @param  hist               Pointer to history instance.
+ * @param  date_ymd           Current local calendar date (YYYYMMDD).
+ * @param  hour               Current local hour (0..23).
+ * @param  soils              Array of IRRIGATION_ZONE_COUNT soil moisture percentages.
+ * @param  valid_mask         Array indicating which zones have valid sensor readings.
+ * @param  should_persist_out Optional flag set true when NVS persistence is recommended.
+ * @return IRRIGATION_OK on success, or error code on invalid arguments.
+ */
+irrigation_status_t irrigation_history_record_soil(irrigation_history_t * const hist,
+                                                   uint32_t date_ymd,
+                                                   uint8_t hour,
+                                                   const uint8_t * const soils,
+                                                   const bool * const valid_mask,
+                                                   bool * const should_persist_out);
+
+/**
+ * @brief  Format one daily history record as compact MQTT JSON without heap allocation.
+ *         Schema: {"d":"YYYY-MM-DD","w":sec,"wz":[...],"m":[[...],...]}
+ * @param  day      Pointer to daily history record.
+ * @param  buf      Destination character buffer.
+ * @param  buf_size Total destination buffer size in bytes.
+ * @param  out_len  Optional output receiving formatted string length (excluding NUL).
+ * @return IRRIGATION_OK on success, or error code if buffer is invalid/too small.
+ */
+irrigation_status_t irrigation_history_format_day_json(const history_day_record_t * const day,
+                                                       char * const buf,
+                                                       size_t buf_size,
+                                                       size_t * const out_len);
 
 #ifdef __cplusplus
 }

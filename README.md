@@ -6,6 +6,7 @@
 - **Báo cáo tổng quan sản phẩm:** [docs/PRODUCT_REPORT.md](docs/PRODUCT_REPORT.md)
 - **Tài liệu luồng vận hành & thuật toán:** [docs/WORKFLOW_GUIDE.md](docs/WORKFLOW_GUIDE.md)
 - **Đặc tả thuật toán an toàn v2:** [docs/smart_irrigation_v2_spec.md](docs/smart_irrigation_v2_spec.md)
+- **Đặc tả lịch sử độ ẩm & tưới (31 ngày EMQX):** [docs/telemetry_history_spec.md](docs/telemetry_history_spec.md)
 - **Kiến trúc & Bản đồ MQTT:** [docs/architecture.md](docs/architecture.md)
 - **Quy trình phát triển & chuẩn MISRA-C:** [docs/development_workflow.md](docs/development_workflow.md)
 
@@ -81,9 +82,10 @@ ecogrow-smart-care/
 - **Dừng khẩn cấp `15` phút (ưu tiên cao nhất):** Nút đỏ chữ trắng đếm ngược trên giao diện, yêu cầu **Slide-to-Confirm** khi bật và khi hủy sớm, khóa toàn bộ van (kể cả bật tay/cứu hạn `≤ 25%`), ESP32 tự đếm ngược offline và kiểm tra lại độ ẩm/mưa trước khi tiếp tục hàng đợi.
 - **Tự chỉnh theo thời tiết thực (Open-Meteo API):**
   - Ngưỡng xác suất mưa mặc định **`70%`** (hoãn hoặc chuyển sang tưới mồi `1/3`), tăng `+25%` khi nắng nóng (`> 34°C`), giảm `-30%` khi trời mát ẩm, tránh tưới giữa trưa nắng gắt (`11h–14h > 33°C`).
-- **Biểu đồ trung thực & Giao diện tối giản trên di động:**
-  - Biểu đồ độ ẩm đất 24h trực tiếp và **Tổng thời gian tưới 7 ngày qua (Phút)** dựa trên thời gian đóng/mở van thực tế (không dùng giá trị lưu lượng giả định).
-  - Giao diện **Liquid Glass** giữ nguyên hiệu ứng và màu thương hiệu xanh EcoGrow trên nền tối giản **trắng tinh (`#ffffff`, Sáng) / đen tinh (`#000000`, Tối)**, thanh bên thu gọn căn giữa, song ngữ Việt–Anh, cài **PWA** (`ecogrow-v25`) lên màn hình chính.
+- **Biểu đồ trung thực & Lịch sử 31 ngày trên EMQX (chọn lịch tối đa 7 ngày):**
+  - Lấy mẫu độ ẩm **1 giờ/lần (`00h–23h`)**, lưu **31 slot Retained** (`history/d/01..31`) trên EMQX kết hợp bộ đệm **7 ngày trong NVS ESP32** (`ecogrow_hist`, `1.288 B`).
+  - Trang chủ vẽ **24h trượt gần nhất**; trang *Biểu đồ & Nhật ký* cho phép **chọn lịch tối đa 7 ngày** (**ngày còn dữ liệu sáng rõ + chấm xanh**, **ngày mất dữ liệu mờ hơn**), tích lũy **giây mở van thực tế** (0% sai số làm tròn) và click cột ngày để xem chi tiết độ ẩm 24h.
+  - Giao diện **Liquid Glass** giữ nguyên hiệu ứng và màu thương hiệu xanh EcoGrow trên nền tối giản **trắng tinh (`#ffffff`, Sáng) / đen tinh (`#000000`, Tối)**, thanh bên thu gọn căn giữa, song ngữ Việt–Anh, cài **PWA** (`ecogrow-v26`) lên màn hình chính.
 
 ### B. Firmware nhúng ESP32 (`firmware/`)
 - **Lõi điều khiển thuần v2 chuẩn MISRA-C:2012 (`irrigation_ctrl.c`):**
@@ -93,6 +95,7 @@ ecogrow-smart-care/
   - **Giám sát lỗi 2 tầng (không cần cảm biến lưu lượng):** Phát hiện đứt/chập dây cảm biến ở hai biên ADC (`< 100` hoặc `> 4000`, báo `null` lên Web khi chưa cắm dây), và kiểm tra độ tăng ẩm $\Delta Moisture$ sau thời gian chờ ngấm (cảnh báo → tự thử lại sau `30` phút → khóa lỗi `FAULT_LOCKED` nếu lặp lại lần 2).
   - **Phát hiện mưa phần mềm & Cứu hạn khẩn cấp:** Tự nhận biết trời mưa khi độ ẩm tăng $\ge 4\%$ lúc van đang đóng; tự mở van ngắn cứu rễ nếu độ ẩm tụt sâu $\le 25\%$ (vượt khóa trưa nắng).
   - **Chế độ riêng từng van & Van không cảm biến:** Hỗ trợ `smartMode` / `Scheduled` và `hasSensor = false` (bỏ qua kiểm tra $\Delta Moisture$, không báo lỗi giả), kèm hiệu chuẩn 2 điểm lưu NVS (`zX_dry` / `zX_wet`).
+  - **Lịch sử 7 ngày NVS & Tối ưu bộ nhớ ESP32:** Tích lũy giây tưới chính xác + TB độ ẩm mỗi giờ (`1.288 B` NVS, JSON worst-case `781 B`), dùng chung buffer TX/Portal (giảm ròng ~`1.9 KB` static RAM) và gom **`30 → 8` wildcard MQTT subscriptions** đạt trần EMQX Serverless.
 - **Cấu hình Wi-Fi & MQTT một lần qua Captive Portal:**
   - Khi chưa có Wi-Fi hoặc khi người dùng **nhấn giữ nút `BOOT` (`GPIO 0`) 3 giây**, ESP32 mở điểm phát **`EcoGrow-Setup`** (`http://192.168.4.1`) cho phép chọn Wi-Fi `2.4GHz` và nhập thông tin EMQX Cloud một lần, lưu bền vững vào bộ nhớ **NVS (`Preferences`)** — không hardcode mật khẩu Wi-Fi/EMQX trong mã nguồn.
 - **Vận hành bền bỉ (Offline-first):** Đồng bộ giờ **NTP**, tự lưu lịch tưới và ngưỡng từng vùng vào NVS, duy trì **Hardware Watchdog 8 giây** và hàng đợi cảnh báo ngoại tuyến khi mất kết nối tạm thời.
@@ -121,11 +124,12 @@ Hệ thống hỗ trợ **tối đa 6 van độc lập** vì khi bật Wi-Fi tr�
 
 ---
 
-## 5. Bản đồ MQTT Topic (`TOPIC_PREFIX = ecogrow/esp32`, 14 kênh đồng bộ)
+## 5. Bản đồ MQTT Topic (`TOPIC_PREFIX = ecogrow/esp32`, 15 kênh đồng bộ)
 
 | Topic | Chiều truyền | Nội dung / Chức năng |
 |---|---|---|
 | `ecogrow/esp32/sensors` | ESP32 → Web | Mảng độ ẩm `soil` (%) và giá trị ADC thô `soilRaw` (`null` nếu chưa gắn cảm biến) |
+| `ecogrow/esp32/history/d/{01..31}` | ESP32 → Web | *(Retained)* Lịch sử xoay vòng 31 ngày (`d`, `w` giây tưới, `wz[6]`, `m[6][24]` TB giờ `00h..23h`, `≤ 781 B`) |
 | `ecogrow/esp32/state` | ESP32 → Web | Trạng thái van, pha v2, lỗi, `rainProb`, `activeQueueZone`, `emergencyStop`, `emergencyRemainingSec`, `smart`, `dryRaw`, `wetRaw` |
 | `ecogrow/esp32/status` | ESP32 → Web | Tín hiệu trực tuyến `online`, cường độ Wi-Fi `rssi`, thời gian chạy `uptime` |
 | `ecogrow/esp32/alert` | ESP32 → Web | Cảnh báo lỗi/hiệu chuẩn/biên (`WARN`, `LOCKED`, `INFO`) kèm hàng đợi lưu bù khi rớt mạng |
@@ -152,7 +156,7 @@ gcc -std=c99 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow -Wstrict-pro
 ```
 
 ### 2. Đồng bộ thư mục build, biên dịch & nạp lên ESP32 (`Arduino CLI`)
-*(Thay `COM3` bằng cổng COM thực tế của mạch ESP32 trên máy bạn; hạ `UploadSpeed=115200` giúp nạp ổn định trên các cáp CP210x nhạy nhiễu).*
+*(Thay `COM3` bằng cổng COM thực tế của mạch ESP32 trên máy bạn; hạ `UploadSpeed=115200` giúp nạp ổn định trên các cáp CP210x nhạy nhiễu; `PartitionScheme=min_spiffs` mở rộng vùng APP lên `1.9MB` trên Flash `4MB`).*
 
 ```powershell
 Copy-Item firmware/esp32_firmware_sample.ino firmware/build/esp32_firmware_sample/esp32_firmware_sample.ino -Force
@@ -162,8 +166,8 @@ Copy-Item firmware/include/irrigation_ctrl.h firmware/build/esp32_firmware_sampl
 Copy-Item firmware/include/irrigation_ctrl.h firmware/build/esp32_firmware_sample/include/irrigation_ctrl.h -Force
 Copy-Item firmware/src/irrigation_ctrl.c firmware/build/esp32_firmware_sample/irrigation_ctrl.c -Force
 
-arduino-cli compile --fqbn esp32:esp32:esp32 firmware/build/esp32_firmware_sample
-arduino-cli upload -p COM3 --fqbn esp32:esp32:esp32:UploadSpeed=115200 firmware/build/esp32_firmware_sample
+arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs firmware/build/esp32_firmware_sample
+arduino-cli upload -p COM3 --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs,UploadSpeed=115200 firmware/build/esp32_firmware_sample
 ```
 
 ### 3. Cấu hình Wi-Fi & EMQX lần đầu trên ESP32
