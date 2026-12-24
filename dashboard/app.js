@@ -2186,8 +2186,9 @@ function nowTimeStr() {
 }
 
 function formatCountdown(sec) {
-  const m = String(Math.floor(sec / 60)).padStart(2, '0');
-  const s = String(sec % 60).padStart(2, '0');
+  const total = Math.max(0, Math.ceil(Number(sec) || 0));
+  const m = String(Math.floor(total / 60)).padStart(2, '0');
+  const s = String(total % 60).padStart(2, '0');
   return `${m}:${s}`;
 }
 
@@ -5350,7 +5351,6 @@ function renderOverview() {
   const stripEl = document.getElementById('bannerHourlyStrip');
   if (stripEl) {
     const hourly = getEffectiveHourlyWeather().slice(0, 12);
-    const hasAnyBannerRain = hourly.some((h) => (Number(h.rainProb) || 0) >= 20);
     stripEl.innerHTML = hourly
       .map(
         (h, idx) => `
@@ -5358,7 +5358,7 @@ function renderOverview() {
         <span class="banner-hour-time">${idx === 0 ? t('weather.now') : escapeHtml(h.hourLabel)}</span>
         <span class="banner-hour-glyph">${renderWeatherGlyphSvg(h.code, h.isDay === false, 24)}</span>
         <strong class="banner-hour-temp">${h.temp}°</strong>
-        ${hasAnyBannerRain ? `<span class="banner-hour-rain${h.rainProb >= 20 ? '' : ' is-empty'}">${h.rainProb >= 20 ? `${h.rainProb}%` : ''}</span>` : ''}
+        ${(Number(h.rainProb) || 0) >= 20 ? `<span class="banner-hour-rain">${Math.round(h.rainProb)}%</span>` : ''}
       </div>`
       )
       .join('');
@@ -6709,8 +6709,6 @@ function renderWeather() {
   const hourly = getEffectiveHourlyWeather();
   const hourlyEl = document.getElementById('weatherHourlyStrip');
   if (hourlyEl) {
-    // Only reserve a rain row when at least one hour has a meaningful rain chance.
-    const hasAnyHourlyRain = hourly.some((h) => (Number(h.rainProb) || 0) >= 20);
     hourlyEl.innerHTML = hourly
       .map(
         (h, idx) => `
@@ -6718,7 +6716,7 @@ function renderWeather() {
         <span class="oppo-hour-time">${idx === 0 ? t('weather.now') : escapeHtml(h.hourLabel)}</span>
         <span class="oppo-hour-glyph">${renderWeatherGlyphSvg(h.code, h.isDay === false, 26)}</span>
         <strong class="oppo-hour-temp">${h.temp}°</strong>
-        ${hasAnyHourlyRain ? `<span class="oppo-hour-rain${h.rainProb >= 20 ? '' : ' is-empty'}">${h.rainProb >= 20 ? `${h.rainProb}%` : ''}</span>` : ''}
+        ${(Number(h.rainProb) || 0) >= 20 ? `<span class="oppo-hour-rain">${Math.round(h.rainProb)}%</span>` : ''}
       </div>`
       )
       .join('');
