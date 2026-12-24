@@ -3123,6 +3123,36 @@ input[type="range"] {
   animation: sc-ring 0.8s var(--sc-ease) 0.3s;
 }
 
+.modal-overlay.is-danger-modal .confirm-icon {
+  background: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+}
+
+[data-theme="dark"] .modal-overlay.is-danger-modal .confirm-icon {
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+}
+
+.slide-confirm.is-danger .sc-tr {
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.14), inset 0 0 0 1.5px rgba(220, 38, 38, 0.48);
+}
+
+.slide-confirm.is-danger .sc-sh {
+  color: #b91c1c;
+  background: linear-gradient(100deg, rgba(185, 28, 28, 0.72) 40%, #dc2626 50%, rgba(185, 28, 28, 0.72) 60%) 0 0 / 300% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-theme="dark"] .slide-confirm.is-danger .sc-sh {
+  color: #f87171;
+  background: linear-gradient(100deg, rgba(248, 113, 113, 0.78) 40%, #fecaca 50%, rgba(248, 113, 113, 0.78) 60%) 0 0 / 300% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
 .slide-confirm.is-danger .sc-fill {
   background: rgba(220, 38, 38, 0.14);
 }
@@ -4727,39 +4757,6 @@ body.auth-locked .mobile-bottom-nav {
   white-space: nowrap;
 }
 
-.oppo-refresh-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  background: rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: background 0.18s ease, transform 0.18s ease;
-}
-
-.oppo-refresh-btn:hover {
-  background: rgba(255, 255, 255, 0.26);
-}
-
-.oppo-refresh-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-.oppo-refresh-btn.is-spinning svg {
-  animation: oppoSpin 0.7s cubic-bezier(0.3, 0.8, 0.4, 1);
-}
-
-@keyframes oppoSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
 .oppo-hero {
   display: flex;
   flex-direction: column;
@@ -4914,34 +4911,6 @@ body.auth-locked .mobile-bottom-nav {
   color: rgba(255, 255, 255, 0.92);
 }
 
-.oppo-view-toggle {
-  display: inline-flex;
-  align-items: center;
-  background: rgba(0, 0, 0, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  padding: 0.18rem;
-  gap: 0.15rem;
-}
-
-.oppo-toggle-btn {
-  border: none;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 0.74rem;
-  font-weight: 600;
-  padding: 0.3rem 0.72rem;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease;
-  white-space: nowrap;
-}
-
-.oppo-toggle-btn.active {
-  background: rgba(255, 255, 255, 0.28);
-  color: #ffffff;
-}
-
 .oppo-daily-scroll {
   overflow-x: auto;
   scroll-snap-type: x proximity;
@@ -5089,84 +5058,6 @@ body.auth-locked .mobile-bottom-nav {
   height: 10px;
 }
 
-/* List Mode with Gradient Range Bars */
-.oppo-daily-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.oppo-list-row {
-  display: grid;
-  grid-template-columns: 88px 30px 42px 34px minmax(64px, 1fr) 34px;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.52rem 0.65rem;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.oppo-list-day {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
-}
-
-.oppo-list-day strong {
-  font-size: 0.82rem;
-  color: #ffffff;
-}
-
-.oppo-list-day span {
-  font-size: 0.68rem;
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.oppo-list-glyph {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.oppo-list-rain {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: #bae6fd;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.oppo-list-min {
-  font-size: 0.84rem;
-  color: rgba(255, 255, 255, 0.78);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.oppo-list-max {
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: #ffffff;
-  text-align: left;
-  font-variant-numeric: tabular-nums;
-}
-
-.oppo-range-track {
-  position: relative;
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  overflow: hidden;
-}
-
-.oppo-range-fill {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #93c5fd 0%, #fde68a 58%, #fbbf24 100%);
-}
-
 /* 3 Frosted Metric Pills inside Sky Stage */
 .oppo-metrics-row {
   display: grid;
@@ -5239,26 +5130,11 @@ body.auth-locked .mobile-bottom-nav {
     border-radius: 24px;
     gap: 0.8rem;
   }
-  .oppo-sync-text {
-    display: none;
-  }
   .oppo-hero {
     padding: 0.65rem 0 0.45rem;
   }
-  .oppo-list-row {
-    grid-template-columns: minmax(62px, 0.9fr) 24px 32px 26px minmax(42px, 1.1fr) 30px;
-    gap: 0.28rem;
-    padding: 0.5rem 0.55rem;
-  }
-  .oppo-list-max {
-    text-align: right;
-  }
   .oppo-daily-title {
     font-size: 0.82rem;
-  }
-  .oppo-toggle-btn {
-    font-size: 0.7rem;
-    padding: 0.24rem 0.58rem;
   }
   .oppo-day-name {
     font-size: 0.74rem;

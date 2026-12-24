@@ -656,8 +656,6 @@ const I18N = {
     'weather.tomorrow': 'Ngày mai',
     'weather.multiDay': 'Dự báo 7 ngày',
     'weather.rainShort': 'Tỉ lệ mưa',
-    'weather.viewChart': 'Biểu đồ',
-    'weather.viewList': 'Danh sách',
     'weather.shortClear': 'Quang',
     'weather.shortCloudy': 'Có mây',
     'weather.shortOvercast': 'U ám',
@@ -965,8 +963,6 @@ const I18N = {
     'weather.tomorrow': 'Tomorrow',
     'weather.multiDay': '7-day forecast',
     'weather.rainShort': 'Rain',
-    'weather.viewChart': 'Chart',
-    'weather.viewList': 'List',
     'weather.shortClear': 'Clear',
     'weather.shortCloudy': 'Cloudy',
     'weather.shortOvercast': 'Overcast',
@@ -3258,6 +3254,10 @@ function switchView(viewId) {
   document.querySelector('.topbar')?.classList.remove('topbar-hidden');
   closeMobileSidebar();
 
+  if (viewId === 'weather' || viewId === 'overview') {
+    maybeRefreshWeather(false);
+  }
+
   if (viewId === 'analytics' || viewId === 'overview') {
     updateChartsData();
     if (viewId === 'analytics') {
@@ -3564,7 +3564,9 @@ function openConfirmModal({ title, message, confirmText = '', requireSlide = fal
   if (requireSlide && slideRoot && slideConfirmCtrl) {
     okBtn.hidden = true;
     slideRoot.hidden = false;
-    slideRoot.classList.toggle('is-danger', Boolean(dangerSlide));
+    const isDanger = Boolean(dangerSlide);
+    slideRoot.classList.toggle('is-danger', isDanger);
+    modal.classList.toggle('is-danger-modal', isDanger);
     slideConfirmCtrl.resetInstant();
     slideConfirmCtrl.setLabels(confirmText || t('slide.confirm'), t('slide.done'));
   } else {
@@ -3572,6 +3574,7 @@ function openConfirmModal({ title, message, confirmText = '', requireSlide = fal
       slideRoot.hidden = true;
       slideRoot.classList.remove('is-danger');
     }
+    modal.classList.remove('is-danger-modal');
     okBtn.hidden = false;
     okBtn.textContent = confirmText || t('action.confirmSwitch');
   }
@@ -3753,7 +3756,6 @@ function computeSmartAdjustment() {
 
 // ---------------- Weather Fetch (Open-Meteo) ----------------
 const WEATHER_SKY_CLASSES = ['sky-clear', 'sky-partly', 'sky-cloudy', 'sky-rain', 'sky-storm', 'sky-night'];
-let weatherForecastViewMode = 'chart';
 
 function weatherCodeToVi(code) {
   if (code === 0) return { text: t('weather.clear'), icon: 'sun' };
@@ -3926,6 +3928,14 @@ function formatOppoDayMeta(d, idx) {
 }
 
 let weatherFetchSeq = 0;
+const WEATHER_AUTO_REFRESH_MS = 15 * 60 * 1000;
+let lastWeatherFetchAt = 0;
+
+function maybeRefreshWeather(force = false) {
+  if (force || state.weather.isOffline || !lastWeatherFetchAt || Date.now() - lastWeatherFetchAt >= WEATHER_AUTO_REFRESH_MS) {
+    fetchWeather();
+  }
+}
 
 async function fetchWeather() {
   const cityKey = resolveCityKey(state.city);
@@ -3952,6 +3962,7 @@ async function fetchWeather() {
     state.weather.rainProb = daily.precipitation_probability_max?.[0] ?? 15;
     state.weather.lastSync = nowTimeStr();
     state.weather.isOffline = false;
+    lastWeatherFetchAt = Date.now();
     state.weather.forecast = (daily.time || []).map((iso, idx) => ({
       isoDate: iso,
       date: new Date(iso).toLocaleDateString(locale, { weekday: 'short', day: '2-digit', month: '2-digit' }),
@@ -5762,6 +5773,7 @@ function deleteValveById(zoneId) {
       : `Bạn có chắc muốn xóa "${z.name}" và các lịch tưới của van này không?`,
     confirmText: isEn ? 'Slide to delete valve' : 'Trượt để xóa van',
     requireSlide: true,
+    dangerSlide: true,
     onConfirm: () => {
       state.zones.splice(idx, 1);
       state.schedules = state.schedules.filter((s) => s.zoneId !== zoneId);
@@ -6708,6 +6720,7 @@ function renderWeather() {
     lastSyncEl.textContent = state.weather.lastSync
       ? `${state.weather.lastSync}${offlineSuffix}`
       : t('weather.defaultData');
+    lastSyncEl.title = getLang() === 'en' ? 'Auto-updates every 15 minutes' : 'Tự động cập nhật mỗi 15 phút';
   }
 
   const isNightNow = state.weather.isDay === false;
@@ -6749,12 +6762,6 @@ function renderWeather() {
       .join('');
   }
 
-  document.querySelectorAll('[data-weather-mode]').forEach((btn) => {
-    const active = btn.dataset.weatherMode === weatherForecastViewMode;
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-selected', String(active));
-  });
-
   const forecastGrid = document.getElementById('forecastGrid');
   if (forecastGrid) {
     const n = forecast.length;
@@ -6762,34 +6769,7 @@ function renderWeather() {
     const allMin = Math.min(...forecast.map((d) => d.tMin));
     const span = Math.max(4, allMax - allMin);
 
-    if (weatherForecastViewMode === 'list') {
-      forecastGrid.innerHTML = `
-        <div class="oppo-daily-list">
-          ${forecast
-            .map((d, idx) => {
-              const meta = formatOppoDayMeta(d, idx);
-              const leftPct = Math.max(0, Math.min(100, ((d.tMin - allMin) / span) * 100));
-              const widthPct = Math.max(10, Math.min(100 - leftPct, ((d.tMax - d.tMin) / span) * 100));
-              return `
-              <div class="oppo-list-row">
-                <div class="oppo-list-day">
-                  <strong>${escapeHtml(meta.title)}</strong>
-                  <span>${escapeHtml(meta.shortDate)}</span>
-                </div>
-                <span class="oppo-list-glyph">${renderWeatherGlyphSvg(d.code, false, 24)}</span>
-                <span class="oppo-list-rain">${d.rainProb}%</span>
-                <span class="oppo-list-min">${d.tMin}°</span>
-                <div class="oppo-range-track">
-                  <span class="oppo-range-fill" style="left:${leftPct.toFixed(1)}%;width:${widthPct.toFixed(1)}%"></span>
-                </div>
-                <strong class="oppo-list-max">${d.tMax}°</strong>
-              </div>`;
-            })
-            .join('')}
-        </div>
-      `;
-    } else {
-      const svgW = n * 100;
+    const svgW = n * 100;
       const svgH = 84;
       const padTop = 14;
       const padBot = 14;
@@ -6855,7 +6835,6 @@ function renderWeather() {
           </div>
         </div>
       `;
-    }
   }
 
   const rainLbl = t('weather.rainShort');
@@ -8076,29 +8055,6 @@ function initEvents() {
     fetchWeather();
   });
 
-  document.getElementById('refreshWeatherBtn').addEventListener('click', (e) => {
-    const btn = e.currentTarget;
-    btn.classList.remove('is-spinning');
-    void btn.offsetWidth;
-    btn.classList.add('is-spinning');
-    setTimeout(() => btn.classList.remove('is-spinning'), 720);
-    fetchWeather();
-    showToast(
-      getLang() === 'en'
-        ? `Updating weather for ${getCityName(state.city)}...`
-        : `Đang cập nhật thời tiết ${getCityName(state.city)}...`
-    );
-  });
-
-  document.querySelectorAll('[data-weather-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const mode = btn.dataset.weatherMode === 'list' ? 'list' : 'chart';
-      if (mode === weatherForecastViewMode) return;
-      weatherForecastViewMode = mode;
-      renderWeather();
-    });
-  });
-
   document.getElementById('rainThreshSlider').addEventListener('input', (e) => {
     state.rules.rainThreshold = Number(e.target.value);
     saveState();
@@ -8450,4 +8406,7 @@ document.addEventListener('DOMContentLoaded', () => {
     hideAuthOverlay();
   }
   setInterval(runTick, 1000);
+  setInterval(() => { if (!document.hidden) maybeRefreshWeather(false); }, 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) maybeRefreshWeather(false); });
+  window.addEventListener('online', () => maybeRefreshWeather(true));
 });
