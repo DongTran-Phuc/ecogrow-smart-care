@@ -209,6 +209,20 @@
                 </div>
                 <div class="banner-oppo-temp" id="bannerBigTemp">--°</div>
               </div>
+              <div class="banner-oppo-metrics" aria-label="Chỉ số thời tiết hiện tại">
+                <div class="banner-metric-pill">
+                  <span class="banner-metric-lbl"><i data-lucide="cloud-rain"></i><span data-i18n="weather.rainShort">Tỉ lệ mưa</span></span>
+                  <strong id="bannerRainVal">--%</strong>
+                </div>
+                <div class="banner-metric-pill">
+                  <span class="banner-metric-lbl"><i data-lucide="wind"></i><span data-i18n="weather.wind">Gió</span></span>
+                  <strong id="bannerWindVal">-- km/h</strong>
+                </div>
+                <div class="banner-metric-pill">
+                  <span class="banner-metric-lbl"><i data-lucide="droplets"></i><span data-i18n="weather.airHum">Độ ẩm KK</span></span>
+                  <strong id="bannerHumVal">--%</strong>
+                </div>
+              </div>
               <div class="banner-oppo-right">
                 <div class="banner-oppo-glyph" id="bannerWeatherIcon"></div>
                 <div class="banner-oppo-cond" id="bannerWeatherSummary">Đang tải...</div>
@@ -355,9 +369,6 @@
                 </select>
                 <i data-lucide="chevron-down" class="oppo-city-chev"></i>
               </label>
-              <div class="oppo-stage-actions">
-                <span class="oppo-sync-text" id="weatherLastSync">Chưa đồng bộ</span>
-              </div>
             </div>
 
             <div class="oppo-hero" id="weatherHeroBox"></div>

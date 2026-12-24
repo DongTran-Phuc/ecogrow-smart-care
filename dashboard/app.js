@@ -605,7 +605,6 @@ const I18N = {
     'action.manage': 'Quản lý',
     'action.viewAll': 'Xem tất cả',
     'action.addSchedule': 'Cài lịch tưới',
-    'action.refreshWeather': 'Cập nhật thời tiết',
     'action.weatherRules': 'Cài đặt quy tắc tự chỉnh',
     'action.clearLogs': 'Xóa nhật ký',
     'action.reset': 'Đặt lại',
@@ -619,7 +618,6 @@ const I18N = {
     'card.alertCenter': 'Trung tâm Cảnh báo & Lỗi thiết bị',
     'card.operatingMode': 'Chế độ vận hành',
     'card.scheduleList': 'Danh sách lịch tưới',
-    'card.weatherNow': 'Thời tiết hiện tại & Dự báo 5 ngày',
     'card.waterUsage7d': 'Tổng thời gian tưới 7 ngày qua (Phút)',
     'card.moistureZones24h': 'Độ ẩm đất theo từng khu vực (24h)',
     'card.systemLogs': 'Nhật ký hệ thống',
@@ -640,13 +638,8 @@ const I18N = {
     'sched.unit': 'lịch',
     'sched.empty': 'Chưa có lịch tưới nào.',
     'sched.rainSkip': 'Tránh mưa',
-    'weather.areaLabel': 'Khu vực dự báo thời tiết:',
-    'weather.rain': 'Mưa',
-    'weather.rainChance': 'Khả năng mưa:',
-    'weather.wind': 'Gió:',
-    'weather.airHum': 'Độ ẩm KK:',
-    'weather.defaultData': 'Đang dùng dữ liệu mặc định',
-    'weather.updatedAt': 'Cập nhật lúc',
+    'weather.wind': 'Gió',
+    'weather.airHum': 'Độ ẩm KK',
     'weather.factor': 'Hệ số tưới:',
     'weather.impactTitle': 'Ảnh hưởng thời tiết đến tưới tiêu:',
     'weather.decisionTitle': 'Quyết định tự chỉnh hiện tại:',
@@ -682,8 +675,6 @@ const I18N = {
     'mqtt.simFastForward': 'Tua nhanh +15 phút',
     'mqtt.simOnBadge': 'Đang bật Giả lập',
     'mqtt.simOffBadge': 'Đang dùng ESP32 thật',
-    'mqtt.connect': 'Kết nối Broker',
-    'mqtt.disconnect': 'Ngắt kết nối',
     'mqtt.statusLabel': 'Trạng thái kết nối:',
     'mqtt.topicList': 'Danh sách MQTT Topic',
     'mqtt.liveStream': 'Luồng gói tin trực tiếp',
@@ -809,7 +800,6 @@ const I18N = {
     'weather.showers': 'Có mưa rào',
     'weather.heavyRain': 'Mưa lớn / Mưa rào',
     'weather.thunder': 'Mưa dông',
-    'weather.offline': '(ngoại tuyến)',
     'status.valvePrefix': 'Van',
     'status.daily': 'Hàng ngày',
     'valveModal.toggleLabel': 'Trạng thái đóng/mở van',
@@ -912,7 +902,6 @@ const I18N = {
     'action.manage': 'Manage',
     'action.viewAll': 'View All',
     'action.addSchedule': 'Add Schedule',
-    'action.refreshWeather': 'Refresh Weather',
     'action.weatherRules': 'Configure Auto Rules',
     'action.clearLogs': 'Clear Logs',
     'action.reset': 'Reset',
@@ -926,7 +915,6 @@ const I18N = {
     'card.alertCenter': 'Alert & Device Diagnostics Center',
     'card.operatingMode': 'Operating Mode',
     'card.scheduleList': 'Irrigation Schedule List',
-    'card.weatherNow': 'Current Weather & 5-Day Forecast',
     'card.waterUsage7d': 'Total Watering Time — Last 7 Days (Min)',
     'card.moistureZones24h': 'Zone Soil Moisture History (24h)',
     'card.systemLogs': 'System Logs',
@@ -947,13 +935,8 @@ const I18N = {
     'sched.unit': 'items',
     'sched.empty': 'No irrigation schedules yet.',
     'sched.rainSkip': 'Rain skip',
-    'weather.areaLabel': 'Forecast Location:',
-    'weather.rain': 'Rain',
-    'weather.rainChance': 'Rain chance:',
-    'weather.wind': 'Wind:',
-    'weather.airHum': 'Air Humidity:',
-    'weather.defaultData': 'Using default data',
-    'weather.updatedAt': 'Updated at',
+    'weather.wind': 'Wind',
+    'weather.airHum': 'Air Humidity',
     'weather.factor': 'Irrigation factor:',
     'weather.impactTitle': 'Weather impact on irrigation:',
     'weather.decisionTitle': 'Current auto-adjust decision:',
@@ -989,8 +972,6 @@ const I18N = {
     'mqtt.simFastForward': 'Fast-Forward +15 min',
     'mqtt.simOnBadge': 'Simulation Active',
     'mqtt.simOffBadge': 'Real ESP32 Mode',
-    'mqtt.connect': 'Connect Broker',
-    'mqtt.disconnect': 'Disconnect',
     'mqtt.statusLabel': 'Connection status:',
     'mqtt.topicList': 'MQTT Topics',
     'mqtt.liveStream': 'Live Packet Stream',
@@ -1116,7 +1097,6 @@ const I18N = {
     'weather.showers': 'Rain showers',
     'weather.heavyRain': 'Heavy rain / Showers',
     'weather.thunder': 'Thunderstorm',
-    'weather.offline': '(offline)',
     'status.valvePrefix': 'Valve',
     'status.daily': 'Daily',
     'valveModal.toggleLabel': 'Valve Status',
@@ -1435,21 +1415,6 @@ function getZonePlantDisplayName(zone) {
   return zone.plantType;
 }
 
-function formatForecastDateLabel(dayItem, idx) {
-  const locale = getLang() === 'en' ? 'en-US' : 'vi-VN';
-  if (dayItem.isoDate) {
-    const parts = dayItem.isoDate.split('-').map(Number);
-    if (parts.length === 3) {
-      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
-      return dt.toLocaleDateString(locale, { weekday: 'short', day: '2-digit', month: '2-digit' });
-    }
-  }
-  if (getLang() === 'vi' && dayItem.date) return dayItem.date;
-  const dt = new Date();
-  dt.setDate(dt.getDate() + idx);
-  return dt.toLocaleDateString(locale, { weekday: 'short', day: '2-digit', month: '2-digit' });
-}
-
 function formatLogText(log) {
   if (!log) return '';
   if (getLang() !== 'en') return log.text || '';
@@ -1674,7 +1639,6 @@ const DEFAULT_STATE = {
     code: 1,
     windSpeed: 11,
     summary: 'Trời nắng nhẹ, ít mây',
-    lastSync: null,
     forecast: [],
   },
   mqttConfig: {
@@ -3960,7 +3924,6 @@ async function fetchWeather() {
     state.weather.isDay = cur.is_day !== 0;
     state.weather.summary = info.text;
     state.weather.rainProb = daily.precipitation_probability_max?.[0] ?? 15;
-    state.weather.lastSync = nowTimeStr();
     state.weather.isOffline = false;
     lastWeatherFetchAt = Date.now();
     state.weather.forecast = (daily.time || []).map((iso, idx) => ({
@@ -4007,7 +3970,6 @@ async function fetchWeather() {
     if (!state.weather.hourly || state.weather.hourly.length < 6) {
       state.weather.hourly = buildFallbackHourly();
     }
-    state.weather.lastSync = nowTimeStr();
     state.weather.isOffline = true;
     renderWeather();
     renderOverview();
@@ -5378,16 +5340,25 @@ function renderOverview() {
   const iconEl = document.getElementById('bannerWeatherIcon');
   if (iconEl) iconEl.innerHTML = renderWeatherGlyphSvg(state.weather.code, isNightNow, 34);
 
+  const bannerRainEl = document.getElementById('bannerRainVal');
+  if (bannerRainEl) bannerRainEl.textContent = `${state.weather.rainProb}%`;
+  const bannerWindEl = document.getElementById('bannerWindVal');
+  if (bannerWindEl) bannerWindEl.textContent = `${state.weather.windSpeed} km/h`;
+  const bannerHumEl = document.getElementById('bannerHumVal');
+  if (bannerHumEl) bannerHumEl.textContent = `${Math.round(state.sensors.airHum)}%`;
+
   const stripEl = document.getElementById('bannerHourlyStrip');
   if (stripEl) {
-    stripEl.innerHTML = getEffectiveHourlyWeather()
-      .slice(0, 6)
+    const hourly = getEffectiveHourlyWeather().slice(0, 12);
+    const hasAnyBannerRain = hourly.some((h) => (Number(h.rainProb) || 0) >= 20);
+    stripEl.innerHTML = hourly
       .map(
         (h, idx) => `
       <div class="banner-hour-item${idx === 0 ? ' is-now' : ''}">
         <span class="banner-hour-time">${idx === 0 ? t('weather.now') : escapeHtml(h.hourLabel)}</span>
         <span class="banner-hour-glyph">${renderWeatherGlyphSvg(h.code, h.isDay === false, 24)}</span>
         <strong class="banner-hour-temp">${h.temp}°</strong>
+        ${hasAnyBannerRain ? `<span class="banner-hour-rain${h.rainProb >= 20 ? '' : ' is-empty'}">${h.rainProb >= 20 ? `${h.rainProb}%` : ''}</span>` : ''}
       </div>`
       )
       .join('');
@@ -6714,15 +6685,6 @@ function renderWeather() {
     }
     citySel.value = resolveCityKey(state.city);
   }
-  const offlineSuffix = state.weather.isOffline ? ` ${t('weather.offline')}` : '';
-  const lastSyncEl = document.getElementById('weatherLastSync');
-  if (lastSyncEl) {
-    lastSyncEl.textContent = state.weather.lastSync
-      ? `${state.weather.lastSync}${offlineSuffix}`
-      : t('weather.defaultData');
-    lastSyncEl.title = getLang() === 'en' ? 'Auto-updates every 15 minutes' : 'Tự động cập nhật mỗi 15 phút';
-  }
-
   const isNightNow = state.weather.isDay === false;
   const info = weatherCodeToVi(state.weather.code);
   const skyClass = getWeatherSkyClass(state.weather.code, !isNightNow);
@@ -6838,8 +6800,8 @@ function renderWeather() {
   }
 
   const rainLbl = t('weather.rainShort');
-  const windLbl = t('weather.wind').replace(/:\s*$/, '');
-  const humLbl = t('weather.airHum').replace(/:\s*$/, '');
+  const windLbl = t('weather.wind');
+  const humLbl = t('weather.airHum');
   const nowBox = document.getElementById('weatherNowBox');
   if (nowBox) {
     nowBox.innerHTML = `
