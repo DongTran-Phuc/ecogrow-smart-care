@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EcoGrow — Demo hiệu ứng bầu trời (48 cảnh chuẩn WMO)</title>
-  <link rel="stylesheet" href="./weather-sky.css" />
+  <link rel="stylesheet" href="../dashboard/weather-sky/weather-sky.css" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
@@ -215,9 +215,9 @@
     <header class="head">
       <div>
         <h1 class="title">EcoGrow Weather Sky — Demo 48 cảnh chuẩn WMO</h1>
-        <p class="sub">Dùng chung trực tiếp <code>weather-sky.css</code> &amp; <code>weather-sky.js</code> của dashboard chính (không nhân bản code)</p>
+        <p class="sub">Trang kiểm thử cục bộ (không deploy lên web), dùng chung trực tiếp <code>dashboard/weather-sky/weather-sky.css</code> &amp; <code>weather-sky.js</code></p>
       </div>
-      <a class="switch-link" href="../index.html">&larr; Mở EcoGrow Dashboard</a>
+      <a class="switch-link" href="../dashboard/index.html">&larr; Mở EcoGrow Dashboard</a>
     </header>
 
     <section id="controlsBar" class="controls" aria-label="Điều khiển demo bầu trời">
@@ -268,7 +268,7 @@
     <div id="statusBadge" class="status-pill">WMO 0 · Trời quang · Trưa · Đang chạy</div>
   </main>
 
-  <script src="./weather-sky.js"></script>
+  <script src="../dashboard/weather-sky/weather-sky.js"></script>
   <script>
     (function () {
       const controlsBar = document.getElementById('controlsBar');

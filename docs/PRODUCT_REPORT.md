@@ -8,7 +8,6 @@
 
 - **Tên sản phẩm:** **EcoGrow Smart Care** — Hệ thống Chăm Cây & Tưới Tiêu Thông Minh (`ESP32` + `Web Dashboard PWA`).
 - **Địa chỉ Web trực tuyến:** https://egrow32.pages.dev *(Cloudflare Pages)* · https://egrow32.netlify.app *(Netlify)*
-- **Demo bầu trời thời tiết (48 cảnh chuẩn WMO):** https://egrow32.pages.dev/weather-sky/demo
 - **Phiên bản hiện tại:** **`v3.1.0`** (`ecogrow-v32`, đã gộp `main` & deploy Cloudflare Pages & Netlify).
 - **Phạm vi ứng dụng:** Khu vực bồn hoa, vườn rau gia đình và thảm cỏ sân vườn cố định gần nhà (mở rộng linh hoạt từ **0 đến 6 van tưới**).
 
@@ -196,7 +195,7 @@ flowchart LR
 | **Hoàn thành** | Tích hợp Wi-Fi Captive Portal & EMQX TLS | Điểm phát `EcoGrow-Setup` (`192.168.4.1`) + nút `BOOT` `3s` lưu Wi-Fi & EMQX Cloud (`8883`/`8084`) vào NVS, Watchdog `8s` |
 | **Hoàn thành** | Đồng bộ 0–6 van động & Hợp đồng MQTT | Đồng bộ 15 MQTT topic (gồm `schedule/set`, `zone/{id}/mode`, `zone/{id}/calibrate`, `emergency/stop`, `history/d/{01..31}`), gom `8/10` wildcard ESP32 & `6/10` Web |
 | **Hoàn thành** | Lịch sử 31 ngày Retained, Thời tiết OPPO/ColorOS & phát hành `v3.0.0` | Đã gộp PR #4 vào `main`, gắn tag **`v3.0.0`** & deploy Cloudflare Pages & Netlify (`ecogrow-v31`): sửa 5 lỗi biểu đồ, lịch rõ/mờ tối đa 7 ngày, tối ưu RAM/JSON ESP32, làm mới Thời tiết OPPO/ColorOS & tối ưu 8 màn hình. |
-| **Hoàn thành** | Nâng cấp bầu trời thời tiết động 48 cảnh WMO (`v3.1.0`) | Tách module độc lập `dashboard/weather-sky/` (WebP + CSS + Canvas 2D, không WebGL, chỉ thêm 2 dòng vào `index.html`), tích hợp `sunrise`/`sunset`, tách mã tuyết & mưa dông (sét rẽ nhánh), sửa ánh sáng chiều tà thực tế, giữ `demo.html`, dọn bản nháp cũ & nâng SW **`ecogrow-v32`**. |
+| **Hoàn thành** | Nâng cấp bầu trời thời tiết động 48 cảnh WMO (`v3.1.0`) | Tách module độc lập `dashboard/weather-sky/` (WebP + CSS + Canvas 2D, không WebGL, chỉ thêm 2 dòng vào `index.html`), tích hợp `sunrise`/`sunset`, tách mã tuyết & mưa dông (sét rẽ nhánh), sửa ánh sáng chiều tà thực tế, chuyển demo sang `tools/weather-sky-demo.html` (chỉ test cục bộ, không deploy), dọn bản nháp cũ & nâng SW **`ecogrow-v32`**. |
 | **Chưa làm** | Thi công lắp đặt phần cứng ngoài vườn | Đấu dây hoàn chỉnh Module Relay, Van điện từ 12V và Cảm biến độ ẩm đất vào hộp chống nước IP65 kèm ống bảo vệ HDPE & drip-loop |
 | **Chưa làm** | Hiệu chuẩn thực địa & biên dịch nạp bản mới | Đo 2 mốc `dryRaw` / `wetRaw` trên cảm biến thật ngoài vườn, biên dịch (`PartitionScheme=min_spiffs`) & nạp firmware mới lên ESP32 (`COM3`), đánh giá dài ngày |
 | **Chưa làm** *(Mở rộng)* | Thương mại hóa nhiều người dùng (Multi-tenant) | Định danh `Device ID` theo eFuse MAC + ghép nối mã QR + backend phân quyền EMQX ACL |

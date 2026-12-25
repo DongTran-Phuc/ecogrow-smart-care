@@ -4,7 +4,6 @@
 
 - **Phiên bản hiện tại:** **`v3.1.0`** (Service Worker **`ecogrow-v32`**)
 - **Web Dashboard PWA trực tuyến:** https://egrow32.pages.dev *(Cloudflare Pages)* · https://egrow32.netlify.app *(Netlify)*
-- **Demo bầu trời thời tiết (48 cảnh chuẩn WMO):** https://egrow32.pages.dev/weather-sky/demo
 - **Báo cáo tổng quan sản phẩm:** [docs/PRODUCT_REPORT.md](docs/PRODUCT_REPORT.md)
 - **Tài liệu luồng vận hành & thuật toán:** [docs/WORKFLOW_GUIDE.md](docs/WORKFLOW_GUIDE.md)
 - **Đặc tả thuật toán an toàn v2:** [docs/smart_irrigation_v2_spec.md](docs/smart_irrigation_v2_spec.md)
@@ -44,9 +43,10 @@ ecogrow-smart-care/
 │   ├── weather-sky/                    # Module nền bầu trời thời tiết độc lập (8 WMO × 6 khung giờ)
 │   │   ├── weather-sky.css             # Style 48 cảnh bầu trời WebP + CSS (không WebGL)
 │   │   ├── weather-sky.js              # Logic dựng lớp nền WebP + mưa/sét/tuyết Canvas 2D
-│   │   ├── demo.html                   # Trang xem trước & kiểm thử độc lập 48 cảnh
 │   │   └── assets/                     # 8 ảnh WebP (mây âm u, mây cumulus, hào quang, tia nắng)
 │   └── icon.svg                        # Biểu tượng ứng dụng vector
+├── tools/                              # Công cụ kiểm thử cục bộ (không deploy lên web)
+│   └── weather-sky-demo.html           # Trang test độc lập 48 cảnh (dùng chung CSS/JS thật)
 ├── firmware/                           # Firmware nhúng tách lõi chuẩn MISRA-C:2012 & Ganssle Standard
 │   ├── include/
 │   │   ├── irrigation_config.h         # Hằng số an toàn v2, cấu hình GPIO, EMQX TLS & Captive Portal
@@ -92,7 +92,7 @@ ecogrow-smart-care/
 - **Biểu đồ trung thực & Lịch sử 31 ngày trên EMQX (chọn lịch tối đa 7 ngày):**
   - Lấy mẫu độ ẩm **1 giờ/lần (`00h–23h`)**, lưu **31 slot Retained** (`history/d/01..31`) trên EMQX kết hợp bộ đệm **7 ngày trong NVS ESP32** (`ecogrow_hist`, `1.288 B`).
   - Trang chủ vẽ **24h trượt gần nhất**; trang *Biểu đồ & Nhật ký* cho phép **chọn lịch tối đa 7 ngày** (**ngày còn dữ liệu sáng rõ + chấm xanh**, **ngày mất dữ liệu mờ hơn**), tích lũy **giây mở van thực tế** (0% sai số làm tròn) và click cột ngày để xem chi tiết độ ẩm 24h.
-  - **Hiệu ứng bầu trời thời tiết động (`dashboard/weather-sky/`):** Module độc lập chạy thuần **WebP + CSS + Canvas 2D** (không cần WebGL), hỗ trợ **48 cảnh (`8` nhóm mã WMO Open-Meteo × `6` khung giờ `Sáng · Trưa · Chiều · Chiều tà · Tối · Đêm muộn`)** tự động chia theo `sunrise`/`sunset` thực tế. Áp dụng đồng bộ cho cả banner **Trang chủ** (`#smartBanner`) và màn hình **Thời tiết** (`#weatherStage`), tự tạm dừng animation khi tab/view đang ẩn, ánh sáng chiều tà thực tế (chỉ có vầng vàng cam khi trời quang/ít mây; sấm sét rẽ nhánh chỉ khi mưa dông `95–99`), kèm trang test độc lập `dashboard/weather-sky/demo.html`.
+  - **Hiệu ứng bầu trời thời tiết động (`dashboard/weather-sky/`):** Module độc lập chạy thuần **WebP + CSS + Canvas 2D** (không cần WebGL), hỗ trợ **48 cảnh (`8` nhóm mã WMO Open-Meteo × `6` khung giờ `Sáng · Trưa · Chiều · Chiều tà · Tối · Đêm muộn`)** tự động chia theo `sunrise`/`sunset` thực tế. Áp dụng đồng bộ cho cả banner **Trang chủ** (`#smartBanner`) và màn hình **Thời tiết** (`#weatherStage`), tự tạm dừng animation khi tab/view đang ẩn, ánh sáng chiều tà thực tế (chỉ có vầng vàng cam khi trời quang/ít mây; sấm sét rẽ nhánh chỉ khi mưa dông `95–99`), kèm trang test cục bộ `tools/weather-sky-demo.html` (không deploy).
   - Giao diện **Liquid Glass** giữ nguyên hiệu ứng và màu thương hiệu xanh EcoGrow trên nền tối giản **trắng tinh (`#ffffff`, Sáng) / đen tinh (`#000000`, Tối)**, thanh bên thu gọn/mở rộng và menu mobile căn giữa chính xác, **giao diện Thời tiết phong cách OPPO/ColorOS** (**34 tỉnh/thành A–Z**, tự cập nhật mỗi 15 phút, biểu đồ đường đôi 7 ngày, widget Trang chủ mở rộng trên màn hình lớn), **tối ưu responsive toàn diện 8 màn hình**, hộp thoại trượt *Xóa van* màu đỏ cảnh báo, song ngữ Việt–Anh, cài **PWA** (`ecogrow-v32`) lên màn hình chính.
 
 ### B. Firmware nhúng ESP32 (`firmware/`)
