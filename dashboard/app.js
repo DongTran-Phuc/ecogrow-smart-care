@@ -657,7 +657,6 @@ const I18N = {
     'weather.shortRain': 'Mưa nhẹ',
     'weather.shortModerateRain': 'Mưa vừa',
     'weather.shortHeavyRain': 'Mưa lớn',
-    'weather.shortFreezingRain': 'Mưa lạnh',
     'weather.shortShowerLight': 'Rào nhẹ',
     'weather.shortShowerMod': 'Rào vừa',
     'weather.shortShowerHeavy': 'Rào lớn',
@@ -811,7 +810,6 @@ const I18N = {
     'weather.lightRain': 'Mưa nhẹ',
     'weather.moderateRain': 'Mưa vừa',
     'weather.heavyRain': 'Mưa lớn',
-    'weather.freezingRain': 'Mưa lạnh',
     'weather.showers': 'Mưa rào nhẹ',
     'weather.moderateShowers': 'Mưa rào vừa',
     'weather.violentShowers': 'Mưa rào lớn',
@@ -971,7 +969,6 @@ const I18N = {
     'weather.shortRain': 'Light rain',
     'weather.shortModerateRain': 'Rain',
     'weather.shortHeavyRain': 'Heavy',
-    'weather.shortFreezingRain': 'Freezing',
     'weather.shortShowerLight': 'Showers',
     'weather.shortShowerMod': 'Showers',
     'weather.shortShowerHeavy': 'Heavy',
@@ -1125,7 +1122,6 @@ const I18N = {
     'weather.lightRain': 'Slight rain',
     'weather.moderateRain': 'Moderate rain',
     'weather.heavyRain': 'Heavy rain',
-    'weather.freezingRain': 'Freezing rain',
     'weather.showers': 'Slight showers',
     'weather.moderateShowers': 'Moderate showers',
     'weather.violentShowers': 'Violent showers',
@@ -3902,10 +3898,9 @@ function weatherCodeToVi(code) {
   if (code === 3) return { text: t('weather.overcast'), icon: 'cloud' };
   if (code <= 48) return { text: t('weather.fog'), icon: 'cloud' };
   if (code <= 57) return { text: t('weather.drizzle'), icon: 'cloud-drizzle' };
-  if (code === 61) return { text: t('weather.lightRain'), icon: 'cloud-rain' };
+  if (code === 61 || code === 66) return { text: t('weather.lightRain'), icon: 'cloud-rain' };
   if (code === 63) return { text: t('weather.moderateRain'), icon: 'cloud-rain' };
-  if (code === 65) return { text: t('weather.heavyRain'), icon: 'cloud-rain' };
-  if (code === 66 || code === 67) return { text: t('weather.freezingRain'), icon: 'cloud-rain' };
+  if (code === 65 || code === 67) return { text: t('weather.heavyRain'), icon: 'cloud-rain' };
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { text: t('weather.snow'), icon: 'cloud-snow' };
   if (code === 80) return { text: t('weather.showers'), icon: 'cloud-rain' };
   if (code === 81) return { text: t('weather.moderateShowers'), icon: 'cloud-rain' };
@@ -3919,10 +3914,9 @@ function weatherCodeShort(code) {
   if (code === 3) return t('weather.shortOvercast');
   if (code <= 48) return t('weather.shortFog');
   if (code <= 57) return t('weather.shortDrizzle');
-  if (code === 61) return t('weather.shortRain');
+  if (code === 61 || code === 66) return t('weather.shortRain');
   if (code === 63) return t('weather.shortModerateRain');
-  if (code === 65) return t('weather.shortHeavyRain');
-  if (code === 66 || code === 67) return t('weather.shortFreezingRain');
+  if (code === 65 || code === 67) return t('weather.shortHeavyRain');
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return t('weather.shortSnow');
   if (code === 80) return t('weather.shortShowerLight');
   if (code === 81) return t('weather.shortShowerMod');
