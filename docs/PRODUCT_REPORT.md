@@ -8,7 +8,7 @@
 
 - **Tên sản phẩm:** **EcoGrow Smart Care** — Hệ thống Chăm Cây & Tưới Tiêu Thông Minh (`ESP32` + `Web Dashboard PWA`).
 - **Địa chỉ Web trực tuyến:** https://egrow32.pages.dev *(Cloudflare Pages)* · https://egrow32.netlify.app *(Netlify)*
-- **Phiên bản hiện tại:** **`v3.2.0`** (`ecogrow-v39`, hoàn thiện thiết kế mạch in PCB 4 lớp `ESP32-PICO-V3` & bộ file sản xuất).
+- **Phiên bản hiện tại:** **`v3.5.0`** (`ecogrow-v39`, hoàn thiện thiết kế mạch in PCB 4 lớp `ESP32-PICO-V3` & bộ file sản xuất).
 - **Phạm vi ứng dụng:** Khu vực bồn hoa, vườn rau gia đình và thảm cỏ sân vườn cố định gần nhà (mở rộng linh hoạt từ **0 đến 6 van tưới**).
 
 ### Bài toán thực tế giải quyết
@@ -181,7 +181,7 @@ flowchart LR
 | **Kích thước lịch sử & Tối ưu RAM ESP32** | `sizeof` C99 + kiểm tra tĩnh `esp32_firmware_sample.ino` | **`days[7] = 1.288 B` NVS**, **`irrigation_history_t = 1.392 B` RAM**, JSON worst-case **`781 B`** (`<< 1.536 B`); dùng chung buffer TX/Portal **giảm ròng ~1,9 KB static RAM**; tối ưu **`30 → 8` subscriptions** |
 | **Biên dịch Firmware ESP32 (mốc v2.1 trước tối ưu)** | `Arduino CLI 1.6.0` (ESP32 Core `3.3.8`, `PubSubClient 2.8.0`, `ArduinoJson 7.4.3`) | **`1.125.116` bytes Flash (`85%` / 1.31MB)**, **`62.584` bytes RAM (`19%` / 327KB)** *(khuyến nghị biên dịch lại với `PartitionScheme=min_spiffs` mở rộng APP lên `1.9MB`)* |
 | **Nạp & chạy trên mạch thật** | `ESP32-D0WD-V3 (rev v3.1)`, cổng `COM3`, `115200` baud | Nạp thành công (`Hash verified`), kết nối Wi-Fi qua Captive Portal NVS & **EMQX Cloud TLS `8883`** thành công |
-| **Triển khai Web PWA & Tối ưu CI** | Cloudflare Pages & Netlify (`HTTPS`), Service Worker `ecogrow-v39`, `netlify.toml ignore` | Bản **`v3.2.0`** (Web `v3.1.1` / SW `ecogrow-v39`) hoạt động trên PC, Tablet, Điện thoại (cài được App PWA qua `HTTPS`), đồng bộ đa thiết bị, lịch sử 31 ngày Retained (`6/10` subscriptions), nền bầu trời động 48 cảnh WMO & chuẩn Accessibility WCAG AA |
+| **Triển khai Web PWA & Tối ưu CI** | Cloudflare Pages & Netlify (`HTTPS`), Service Worker `ecogrow-v39`, `netlify.toml ignore` | Bản **`v3.5.0`** (Web `v3.1.1` / SW `ecogrow-v39`) hoạt động trên PC, Tablet, Điện thoại (cài được App PWA qua `HTTPS`), đồng bộ đa thiết bị, lịch sử 31 ngày Retained (`6/10` subscriptions), nền bầu trời động 48 cảnh WMO & chuẩn Accessibility WCAG AA |
 | **Thiết kế & Kiểm tra mạch PCB 4 lớp** | `KiCad 10.0.9` (`kicad-cli sch erc` / `pcb drc --schematic-parity --refill-zones`) | **ERC `0` lỗi · `0` cảnh báo**, **DRC `0` lỗi · `0` chưa kết nối · `0` lỗi parity** (`155` footprints · `745` đoạn mạch · `226` vias · `0` góc vuông 90° khu USB-C/CH340C); đã xuất đầy đủ Gerber ZIP, BOM JLCPCB, CPL & STEP 3D |
 
 ---
@@ -200,7 +200,7 @@ flowchart LR
 | **Hoàn thành** | Lịch sử 31 ngày Retained, Thời tiết OPPO/ColorOS & phát hành `v3.0.0` | Đã gộp PR #4 vào `main`, gắn tag **`v3.0.0`** & deploy Cloudflare Pages & Netlify (`ecogrow-v31`): sửa 5 lỗi biểu đồ, lịch rõ/mờ tối đa 7 ngày, tối ưu RAM/JSON ESP32, làm mới Thời tiết OPPO/ColorOS & tối ưu 8 màn hình. |
 | **Hoàn thành** | Nâng cấp bầu trời thời tiết động 48 cảnh WMO (`v3.1.0`) | Tách module độc lập `dashboard/weather-sky/` (WebP + CSS + Canvas 2D, không WebGL, chỉ thêm 2 dòng vào `index.html`), tích hợp `sunrise`/`sunset`, tách mã tuyết & mưa dông (sét rẽ nhánh), sửa ánh sáng chiều tà thực tế, chuyển demo sang `tools/weather-sky-demo.html` (chỉ test cục bộ, không deploy), dọn bản nháp cũ & nâng SW **`ecogrow-v32`**. |
 | **Hoàn thành** | UI/UX, Accessibility, đếm ngược van nhanh & nhãn WMO (`v3.1.1`) | Cải thiện tương phản WCAG AA, focus trap bàn phím & hỗ trợ mobile UX, đồng bộ live đếm ngược + độ ẩm ở van nhanh Trang chủ, chuẩn hóa nhãn thời tiết tiếng Việt theo mã WMO Open-Meteo (`ecogrow-v39`). |
-| **Hoàn thành** | Thiết kế mạch PCB 4 lớp `ESP32-PICO-V3` & bộ file sản xuất (`v3.2.0`) | Hoàn thiện schematic A2 + PCB 4 lớp `165 × 110 mm` (`hardware/pcb_4layer/`), tối ưu đi dây khu USB-C / `U_ESD` / `CH340C` (xóa sạch góc vuông 90° trên `Net-(U3-RXD)`), xuất Gerber ZIP, BOM JLCPCB, CPL, STEP 3D & ảnh 2D/3D; dọn bỏ thư mục 2 lớp cũ. |
+| **Hoàn thành** | Thiết kế mạch PCB 4 lớp `ESP32-PICO-V3` & bộ file sản xuất (`v3.5.0`) | Hoàn thiện schematic A2 + PCB 4 lớp `165 × 110 mm` (`hardware/pcb_4layer/`), tối ưu đi dây khu USB-C / `U_ESD` / `CH340C` (xóa sạch góc vuông 90° trên `Net-(U3-RXD)`), xuất Gerber ZIP, BOM JLCPCB, CPL, STEP 3D & ảnh 2D/3D; dọn bỏ thư mục 2 lớp cũ. |
 | **Chưa làm** | Thi công lắp đặt phần cứng ngoài vườn | Đấu dây hoàn chỉnh Module Relay, Van điện từ 12V và Cảm biến độ ẩm đất vào hộp chống nước IP65 kèm ống bảo vệ HDPE & drip-loop |
 | **Chưa làm** | Hiệu chuẩn thực địa & biên dịch nạp bản mới | Đo 2 mốc `dryRaw` / `wetRaw` trên cảm biến thật ngoài vườn, biên dịch (`PartitionScheme=min_spiffs`) & nạp firmware mới lên ESP32 (`COM3`), đánh giá dài ngày |
 | **Chưa làm** *(Mở rộng)* | Thương mại hóa nhiều người dùng (Multi-tenant) | Định danh `Device ID` theo eFuse MAC + ghép nối mã QR + backend phân quyền EMQX ACL |
