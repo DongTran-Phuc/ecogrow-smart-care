@@ -1267,6 +1267,10 @@ html.is-theme-vt * {
   gap: 0.75rem;
 }
 
+.qv-right .badge {
+  font-variant-numeric: tabular-nums;
+}
+
 .chart-box {
   height: 255px;
   position: relative;

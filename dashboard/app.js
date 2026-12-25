@@ -5479,6 +5479,20 @@ function updateLiveTelemetryDom() {
     if (modalMoistEl) modalMoistEl.textContent = mText;
     const modalBarEl = document.getElementById(`modalValveBar-${z.id}`);
     if (modalBarEl) modalBarEl.style.width = `${barPct}%`;
+
+    const qvRow = document.getElementById(`quickValveRow-${z.id}`);
+    if (qvRow) qvRow.classList.toggle('is-open', Boolean(z.isOpen));
+    const qvMoist = document.getElementById(`quickValveMoist-${z.id}`);
+    if (qvMoist) qvMoist.textContent = mText;
+    const qvTimer = document.getElementById(`quickValveTimer-${z.id}`);
+    if (qvTimer) {
+      qvTimer.textContent = z.isOpen ? formatCountdown(z.remainingSec) : t('status.closedShort');
+      qvTimer.className = `badge ${z.isOpen ? 'badge-green' : 'badge-outline'}`;
+    }
+    const qvToggle = document.getElementById(`quickValveToggle-${z.id}`);
+    if (qvToggle && qvToggle.checked !== Boolean(z.isOpen)) {
+      qvToggle.checked = Boolean(z.isOpen);
+    }
   });
 }
 
@@ -5536,18 +5550,18 @@ function renderOverview() {
     qvContainer.innerHTML = state.zones
       .map(
         (z) => `
-      <div class="quick-valve-row ${z.isOpen ? 'is-open' : ''}">
+      <div class="quick-valve-row ${z.isOpen ? 'is-open' : ''}" id="quickValveRow-${z.id}">
         <div class="qv-left">
           <span class="qv-dot"></span>
           <div>
             <div class="qv-name">${escapeHtml(getZoneDisplayName(z))}</div>
-            <div class="qv-meta">${z.hasSensor === false ? (getLang() === 'en' ? 'No sensor' : 'Không cảm biến') : `${t('status.soilMoisture')}: <strong>${formatSoilPct(z)}</strong>`} • ${t('status.threshold')} ${z.minMoisture}%–${z.maxMoisture}%</div>
+            <div class="qv-meta">${z.hasSensor === false ? (getLang() === 'en' ? 'No sensor' : 'Không cảm biến') : `${t('status.soilMoisture')}: <strong id="quickValveMoist-${z.id}">${formatSoilPct(z)}</strong>`} • ${t('status.threshold')} ${z.minMoisture}%–${z.maxMoisture}%</div>
           </div>
         </div>
         <div class="qv-right">
-          <span class="badge ${z.isOpen ? 'badge-green' : 'badge-outline'}">${z.isOpen ? formatCountdown(z.remainingSec) : t('status.closedShort')}</span>
+          <span class="badge ${z.isOpen ? 'badge-green' : 'badge-outline'}" id="quickValveTimer-${z.id}">${z.isOpen ? formatCountdown(z.remainingSec) : t('status.closedShort')}</span>
           <label class="switch">
-            <input type="checkbox" ${z.isOpen ? 'checked' : ''} data-quick-valve="${z.id}" />
+            <input type="checkbox" id="quickValveToggle-${z.id}" aria-label="${escapeHtml(getZoneDisplayName(z))}" ${z.isOpen ? 'checked' : ''} data-quick-valve="${z.id}" />
             <span class="slider"></span>
           </label>
         </div>
