@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ecogrow-v31';
+const CACHE_NAME = 'ecogrow-v32';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,16 @@ const CORE_ASSETS = [
   './app.js',
   './manifest.json',
   './icon.svg',
+  './weather-sky/weather-sky.css',
+  './weather-sky/weather-sky.js',
+  './weather-sky/assets/layer_back.webp',
+  './weather-sky/assets/layer_hero.webp',
+  './weather-sky/assets/layer_wisp.webp',
+  './weather-sky/assets/partly_back.webp',
+  './weather-sky/assets/partly_hero.webp',
+  './weather-sky/assets/partly_wisp.webp',
+  './weather-sky/assets/sunny_corona.webp',
+  './weather-sky/assets/sunny_rays.webp',
 ];
 
 self.addEventListener('install', (event) => {

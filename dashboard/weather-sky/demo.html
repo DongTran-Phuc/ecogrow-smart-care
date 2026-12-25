@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoGrow — Demo hiệu ứng bầu trời (48 cảnh chuẩn WMO)</title>
+  <link rel="stylesheet" href="./weather-sky.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: #0f1522;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 20px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+    }
+    .title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 650;
+      color: #f1f5f9;
+      letter-spacing: -0.015em;
+    }
+    .sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .switch-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #1a2234;
+      border: 1px solid #2b3852;
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 500;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+    .switch-link:hover {
+      background: #243049;
+      border-color: #3d5075;
+      color: #ffffff;
+    }
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 11px 13px;
+      border-radius: 14px;
+      background: #141c2c;
+      border: 1px solid #24314a;
+    }
+    .ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+    }
+    .ctrl-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .ctrl-tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      min-width: 66px;
+    }
+    .btn-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 10px;
+      background: #0d1320;
+      border: 1px solid #233049;
+    }
+    .pill-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, color 0.2s;
+    }
+    .pill-btn:hover { color: #e2e8f0; }
+    .weather-btn.active { background: #0ea5e9; color: #082f49; font-weight: 650; }
+    .weather-btn.active[data-weather="fog"] { background: #94a3b8; color: #0f172a; }
+    .weather-btn.active[data-weather="light-rain"],
+    .weather-btn.active[data-weather="heavy-rain"] { background: #0284c7; color: #f0f9ff; }
+    .weather-btn.active[data-weather="storm"] { background: #6366f1; color: #eef2ff; }
+    .weather-btn.active[data-weather="snow"] { background: #bae6fd; color: #0c4a6e; }
+    .time-btn.active { background: #f59e0b; color: #111827; font-weight: 650; }
+    .time-btn.active[data-time="sunset"] { background: #ea580c; color: #fff7ed; }
+    .controls.cool-dusk .time-btn.active[data-time="sunset"] { background: #475569; color: #f8fafc; }
+    .time-btn.active[data-time="evening"],
+    .time-btn.active[data-time="midnight"] { background: #4f46e5; color: #ffffff; }
+    .right-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+    }
+    .speed-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .speed-label input[type="range"] { width: 112px; accent-color: #38bdf8; cursor: pointer; }
+    .speed-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: #f1f5f9;
+      min-width: 34px;
+      text-align: right;
+    }
+    .action-btn {
+      appearance: none;
+      border: 1px solid #2c3a55;
+      background: #1b2538;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .action-btn:hover { background: #25334d; border-color: #3d5175; }
+    .demo-stage {
+      width: 100%;
+      height: clamp(380px, 68vh, 560px);
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.76);
+      display: flex;
+      align-items: flex-end;
+      padding: 16px;
+    }
+    .scene-tag {
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(9, 14, 26, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #94a3b8;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #141c2c;
+      border: 1px solid #24314a;
+      align-self: flex-start;
+    }
+    @media (max-width: 720px) {
+      .wrap { padding: 14px 12px 22px; }
+      .controls { padding: 10px; }
+      .ctrl-tag { min-width: auto; width: 100%; }
+      .speed-label input[type="range"] { width: 96px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <div>
+        <h1 class="title">EcoGrow Weather Sky — Demo 48 cảnh chuẩn WMO</h1>
+        <p class="sub">Dùng chung trực tiếp <code>weather-sky.css</code> &amp; <code>weather-sky.js</code> của dashboard chính (không nhân bản code)</p>
+      </div>
+      <a class="switch-link" href="../index.html">&larr; Mở EcoGrow Dashboard</a>
+    </header>
+
+    <section id="controlsBar" class="controls" aria-label="Điều khiển demo bầu trời">
+      <div class="ctrl-row">
+        <div class="ctrl-group">
+          <span class="ctrl-tag">Thời tiết</span>
+          <div class="btn-group" role="group" aria-label="Trạng thái thời tiết">
+            <button data-weather="clear" type="button" class="pill-btn weather-btn active">Trời quang</button>
+            <button data-weather="partly" type="button" class="pill-btn weather-btn">Ít mây</button>
+            <button data-weather="overcast" type="button" class="pill-btn weather-btn">Nhiều mây</button>
+            <button data-weather="fog" type="button" class="pill-btn weather-btn">Sương mù</button>
+            <button data-weather="light-rain" type="button" class="pill-btn weather-btn">Mưa nhỏ</button>
+            <button data-weather="heavy-rain" type="button" class="pill-btn weather-btn">Mưa to</button>
+            <button data-weather="storm" type="button" class="pill-btn weather-btn">Mưa dông</button>
+            <button data-weather="snow" type="button" class="pill-btn weather-btn">Tuyết</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ctrl-row">
+        <div class="ctrl-group">
+          <span class="ctrl-tag">Khung giờ</span>
+          <div class="btn-group" role="group" aria-label="Khung giờ trong ngày">
+            <button data-time="morning" type="button" class="pill-btn time-btn">Sáng</button>
+            <button data-time="noon" type="button" class="pill-btn time-btn active">Trưa</button>
+            <button data-time="afternoon" type="button" class="pill-btn time-btn">Chiều</button>
+            <button data-time="sunset" type="button" class="pill-btn time-btn">Chiều tà</button>
+            <button data-time="evening" type="button" class="pill-btn time-btn">Tối</button>
+            <button data-time="midnight" type="button" class="pill-btn time-btn">Đêm muộn</button>
+          </div>
+        </div>
+
+        <div class="right-controls">
+          <label class="speed-label">
+            <span>Tốc độ</span>
+            <input id="speedRange" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+            <span id="speedVal" class="speed-val">1.0×</span>
+          </label>
+          <button id="toggleBtn" type="button" class="action-btn">Tạm dừng</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="demoStage" class="demo-stage" aria-label="Khung xem trước hiệu ứng bầu trời">
+      <div id="sceneTag" class="scene-tag">Trời quang · Trưa</div>
+    </div>
+
+    <div id="statusBadge" class="status-pill">WMO 0 · Trời quang · Trưa · Đang chạy</div>
+  </main>
+
+  <script src="./weather-sky.js"></script>
+  <script>
+    (function () {
+      const controlsBar = document.getElementById('controlsBar');
+      const stageEl = document.getElementById('demoStage');
+      const sceneTag = document.getElementById('sceneTag');
+      const statusBadge = document.getElementById('statusBadge');
+      const speedRange = document.getElementById('speedRange');
+      const speedVal = document.getElementById('speedVal');
+      const toggleBtn = document.getElementById('toggleBtn');
+      const weatherBtns = Array.from(document.querySelectorAll('.weather-btn'));
+      const timeBtns = Array.from(document.querySelectorAll('.time-btn'));
+
+      const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      const state = { weather: 'clear', time: 'noon', speed: 1.0, paused: reducedMotion };
+
+      function sync() {
+        const api = window.EcoGrowWeatherSky;
+        if (!api) return;
+        api.update(stageEl, state);
+        controlsBar.classList.toggle('cool-dusk', state.weather !== 'clear' && state.weather !== 'partly');
+        weatherBtns.forEach((b) => b.classList.toggle('active', b.dataset.weather === state.weather));
+        timeBtns.forEach((b) => b.classList.toggle('active', b.dataset.time === state.time));
+        speedVal.textContent = `${state.speed.toFixed(1)}×`;
+        toggleBtn.textContent = state.paused ? 'Chạy' : 'Tạm dừng';
+        const wMeta = api.WEATHER_META[state.weather];
+        const tLabel = api.TIME_LABELS[state.time];
+        sceneTag.textContent = `${wMeta.label} · ${tLabel}`;
+        statusBadge.textContent = `${wMeta.wmo} · ${wMeta.label} · ${tLabel} · ${state.paused ? 'Tạm dừng' : 'Đang chạy'}`;
+      }
+
+      weatherBtns.forEach((b) => b.addEventListener('click', () => { state.weather = b.dataset.weather; sync(); }));
+      timeBtns.forEach((b) => b.addEventListener('click', () => { state.time = b.dataset.time; sync(); }));
+      speedRange.addEventListener('input', () => { state.speed = Number(speedRange.value) || 1.0; sync(); });
+      toggleBtn.addEventListener('click', () => { state.paused = !state.paused; sync(); });
+
+      sync();
+    })();
+  </script>
+</body>
+</html>
