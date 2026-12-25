@@ -2,7 +2,7 @@
 
 **EcoGrow Smart Care** là hệ thống IoT chăm sóc sân vườn hoạt động theo kiến trúc **Offline-first**, kết hợp **đo độ ẩm đất trực tiếp tại gốc cây (ESP32 + cảm biến điện dung + van điện từ 12V)** với **dự báo thời tiết trực tuyến (Open-Meteo API)** và **điều khiển bảo mật qua EMQX Cloud MQTT (TLS)**.
 
-- **Phiên bản hiện tại:** **`v3.5.0`** (Service Worker **`ecogrow-v39`**)
+- **Phiên bản hiện tại:** **`v3.5.1`** (Service Worker **`ecogrow-v39`**)
 - **Web Dashboard PWA trực tuyến:** https://egrow32.pages.dev *(Cloudflare Pages)* · https://egrow32.netlify.app *(Netlify)*
 - **Báo cáo tổng quan sản phẩm:** [docs/PRODUCT_REPORT.md](docs/PRODUCT_REPORT.md)
 - **Tài liệu luồng vận hành & thuật toán:** [docs/WORKFLOW_GUIDE.md](docs/WORKFLOW_GUIDE.md)
@@ -11,6 +11,7 @@
 - **Kiến trúc & Bản đồ MQTT:** [docs/architecture.md](docs/architecture.md)
 - **Quy trình phát triển & chuẩn MISRA-C:** [docs/development_workflow.md](docs/development_workflow.md)
 - **Báo cáo thiết kế mạch PCB 4 lớp (ESP32-PICO-V3):** [hardware/pcb_4layer/README.md](hardware/pcb_4layer/README.md)
+- **Thiết kế vỏ hộp kín treo tường ngoài trời (OpenSCAD / STL):** [hardware/enclosure/README.md](hardware/enclosure/README.md)
 
 ---
 
@@ -60,16 +61,21 @@ ecogrow-smart-care/
 │   ├── esp32_hardware_test/
 │   │   └── esp32_hardware_test.ino     # Sketch test riêng phần cứng (ADC, Relay sweep, Wi-Fi, MQTT)
 │   └── esp32_firmware_sample.ino       # Firmware chính ESP32 (Captive Portal, NVS, TLS 8883, Watchdog)
-├── hardware/                           # Tài liệu đấu nối & thiết kế mạch in PCB 4 lớp (KiCad 10)
+├── hardware/                           # Phần cứng: sơ đồ đấu nối, PCB 4 lớp & vỏ hộp ngoài trời
 │   ├── pinout.md                       # Sơ đồ đấu nối nhanh bản thử nghiệm (ESP32 DevKit + module)
-│   └── pcb_4layer/                     # Bo điều khiển trung tâm 4 lớp tích hợp ESP32-PICO-V3 (QFN-48)
-│       ├── ecogrow_controller_4l.kicad_pro  # Project KiCad 10
-│       ├── ecogrow_controller_4l.kicad_sch  # Sơ đồ nguyên lý khổ A2 (6 khối chức năng)
-│       ├── ecogrow_controller_4l.kicad_pcb  # Mạch in PCB 4 lớp (165 × 110 mm)
-│       ├── ecogrow_controller_4l.kicad_dru  # Luật DRC riêng theo năng lực JLCPCB
-│       ├── fab/                        # Bộ file sản xuất: Gerber ZIP, BOM JLCPCB, CPL, STEP 3D, PDF, ảnh 3D
-│       ├── docs/                       # Ảnh 4 lớp đồng 2D & cận cảnh kiểm tra đường mạch
-│       └── README.md                   # Báo cáo chi tiết thiết kế phần cứng & kiểm tra ERC/DRC
+│   ├── pcb_4layer/                     # Bo điều khiển trung tâm 4 lớp tích hợp ESP32-PICO-V3 (QFN-48)
+│   │   ├── ecogrow_controller_4l.kicad_pro  # Project KiCad 10
+│   │   ├── ecogrow_controller_4l.kicad_sch  # Sơ đồ nguyên lý khổ A2 (6 khối chức năng)
+│   │   ├── ecogrow_controller_4l.kicad_pcb  # Mạch in PCB 4 lớp (165 × 110 mm)
+│   │   ├── ecogrow_controller_4l.kicad_dru  # Luật DRC riêng theo năng lực JLCPCB
+│   │   ├── fab/                        # Bộ file sản xuất: Gerber ZIP, BOM JLCPCB, CPL, STEP 3D, PDF, ảnh 3D
+│   │   ├── docs/                       # Ảnh 4 lớp đồng 2D & cận cảnh kiểm tra đường mạch
+│   │   └── README.md                   # Báo cáo chi tiết thiết kế phần cứng & kiểm tra ERC/DRC
+│   └── enclosure/                      # Vỏ hộp kín treo tường ngoài trời kiểu IP65 (OpenSCAD + STL)
+│       ├── ecogrow_outdoor_enclosure.scad  # File nguồn tham số hóa OpenSCAD
+│       ├── stl/                        # 3 file STL in 3D (đáy, nắp kín 100%, gioăng TPU)
+│       ├── docs/                       # Ảnh render 3D 5 góc kiểm tra lắp ghép
+│       └── README.md                   # Thông số vỏ hộp, lỗ ốc PG & khuyến nghị in 3D ngoài trời
 ├── docs/                               # Tài liệu thiết kế, báo cáo sản phẩm & quy chuẩn kỹ thuật
 │   ├── PRODUCT_REPORT.md
 │   ├── WORKFLOW_GUIDE.md
@@ -169,6 +175,16 @@ Bo mạch điều khiển trung tâm tích hợp chip rời **`ESP32-PICO-V3` (Q
 | ![Cận cảnh đi dây tại cổng USB-C J2](hardware/pcb_4layer/docs/zoom_j2_vbus.png) | ![Cận cảnh đi dây giữa U_ESD và CH340C](hardware/pcb_4layer/docs/zoom_usb_u3.png) |
 
 **Tài liệu & bộ tệp sản xuất:** [Báo cáo PCB chi tiết](hardware/pcb_4layer/README.md) · [Sơ đồ nguyên lý (PDF)](hardware/pcb_4layer/fab/ecogrow_controller_4l_schematic.pdf) · [Gerbers + Drill (ZIP)](hardware/pcb_4layer/fab/ecogrow_controller_4l_gerbers.zip) · [BOM JLCPCB (CSV)](hardware/pcb_4layer/fab/ecogrow_controller_4l_bom_jlcpcb.csv) · [CPL / Pick & Place (CSV)](hardware/pcb_4layer/fab/ecogrow_controller_4l_cpl.csv) · [Mô hình 3D (STEP)](hardware/pcb_4layer/fab/ecogrow_controller_4l_3d.step)
+
+### Vỏ hộp kín treo tường ngoài trời (`hardware/enclosure/`)
+
+Vỏ hộp tham số hóa bằng **OpenSCAD** thiết kế khớp theo bo PCB 4 lớp `165 × 110 mm`: **phủ bì `210.2 × 149.2 × 35.6 mm`**, vách dày `4.6 mm`, nắp đục kín 100%, rãnh gioăng TPU/silicone liên tục + gờ ép + vành chụp nước mưa 360°, 4 vít nắp `M4` nằm ngoài đường ron, chỉ mở **`4` lỗ ốc siết cáp ở cạnh đáy (`1× PG9` + `3× PG13.5`)**, tích hợp `4` cầu buộc dây rút + `5` nẹp U định hướng dây + `2` vách chia bó dây và `4` tai treo tường `M5` có đệm lưng `2 mm`.
+
+| Tổng thể lắp ghép (nắp đục kín 100%) | Tách lớp (đáy + PCB + gioăng đỏ + nắp) |
+|---|---|
+| ![Tổng thể vỏ hộp kín ngoài trời EcoGrow](hardware/enclosure/docs/outdoor_assembled.png) | ![Tách lớp vỏ hộp ngoài trời EcoGrow](hardware/enclosure/docs/outdoor_exploded.png) |
+
+**Tài liệu & bộ tệp in 3D:** [Thông số vỏ hộp chi tiết](hardware/enclosure/README.md) · [Nguồn OpenSCAD](hardware/enclosure/ecogrow_outdoor_enclosure.scad) · [Đáy STL](hardware/enclosure/stl/ecogrow_outdoor_base.stl) · [Nắp STL](hardware/enclosure/stl/ecogrow_outdoor_lid.stl) · [Gioăng TPU STL](hardware/enclosure/stl/ecogrow_outdoor_gasket_tpu.stl)
 
 ---
 
