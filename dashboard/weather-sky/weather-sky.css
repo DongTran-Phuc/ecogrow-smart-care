@@ -1,0 +1,527 @@
+/* EcoGrow Weather Sky — 48-scene WebP + CSS + Canvas 2D module (8 WMO modes x 6 time periods) */
+
+.ws-host {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Hide legacy static radial-gradient blobs on #smartBanner / #weatherStage */
+.ws-host::before {
+  opacity: 0 !important;
+}
+
+.ws-host > .ws-backdrop {
+  position: absolute !important;
+  inset: 0;
+  z-index: 0 !important;
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(165deg, #566678 0%, #788797 48%, #637386 100%);
+  transition: background 0.55s ease;
+}
+
+.ws-host > :not(.ws-backdrop) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Sky gradients: golden/coral sunset ONLY for clear & partly */
+.ws-backdrop.w-clear.t-morning   { background: linear-gradient(155deg, #1b69c9 0%, #4c9be8 52%, #98d4fa 100%); }
+.ws-backdrop.w-clear.t-noon      { background: linear-gradient(155deg, #0b4eb4 0%, #2279de 48%, #6eb7f7 100%); }
+.ws-backdrop.w-clear.t-afternoon { background: linear-gradient(160deg, #1556ad 0%, #3882d4 46%, #88bce8 82%, #c5d6e6 100%); }
+.ws-backdrop.w-clear.t-sunset    { background: linear-gradient(175deg, #1c2e63 0%, #4d497b 32%, #b0626f 62%, #e28d5b 84%, #f5bd71 100%); }
+.ws-backdrop.w-clear.t-evening   { background: linear-gradient(175deg, #0a132c 0%, #14234a 42%, #223869 78%, #304b7c 100%); }
+.ws-backdrop.w-clear.t-midnight  { background: linear-gradient(175deg, #030712 0%, #081024 38%, #0f1b38 74%, #162447 100%); }
+
+.ws-backdrop.w-partly.t-morning   { background: linear-gradient(180deg, #2473cc 0%, #4f9ce8 46%, #88c5f6 82%, #bce0fb 100%); }
+.ws-backdrop.w-partly.t-noon      { background: linear-gradient(180deg, #1759b8 0%, #2f7bd6 42%, #5ea4ec 78%, #85bff4 100%); }
+.ws-backdrop.w-partly.t-afternoon { background: linear-gradient(180deg, #1d4a8e 0%, #3d6fb2 45%, #7598c4 78%, #c4b8b4 100%); }
+.ws-backdrop.w-partly.t-sunset    { background: linear-gradient(180deg, #213063 0%, #584c7c 32%, #ae6572 62%, #e08d5b 86%, #f0ba73 100%); }
+.ws-backdrop.w-partly.t-evening   { background: linear-gradient(180deg, #0b1530 0%, #16264e 44%, #243b6b 78%, #314b7e 100%); }
+.ws-backdrop.w-partly.t-midnight  { background: linear-gradient(180deg, #040814 0%, #091228 40%, #111f3f 76%, #18294f 100%); }
+
+.ws-backdrop.w-overcast.t-morning   { background: #63768d; }
+.ws-backdrop.w-overcast.t-noon      { background: #536378; }
+.ws-backdrop.w-overcast.t-afternoon { background: #495566; }
+.ws-backdrop.w-overcast.t-sunset    { background: #2a3345; }
+.ws-backdrop.w-overcast.t-evening   { background: #1a2335; }
+.ws-backdrop.w-overcast.t-midnight  { background: #0e1524; }
+
+.ws-backdrop.w-fog.t-morning   { background: #8c9db2; --ws-fog-hi: rgba(232,240,248,.34); --ws-fog-mid: rgba(226,236,246,.48); --ws-fog-low: rgba(220,232,244,.60); }
+.ws-backdrop.w-fog.t-noon      { background: #7f90a5; --ws-fog-hi: rgba(222,232,242,.32); --ws-fog-mid: rgba(214,226,238,.44); --ws-fog-low: rgba(208,220,234,.56); }
+.ws-backdrop.w-fog.t-afternoon { background: #68788c; --ws-fog-hi: rgba(198,210,224,.28); --ws-fog-mid: rgba(190,204,218,.40); --ws-fog-low: rgba(182,196,212,.52); }
+.ws-backdrop.w-fog.t-sunset    { background: #465368; --ws-fog-hi: rgba(142,158,180,.24); --ws-fog-mid: rgba(132,148,170,.36); --ws-fog-low: rgba(124,140,164,.48); }
+.ws-backdrop.w-fog.t-evening   { background: #212c40; --ws-fog-hi: rgba(94,114,144,.22);  --ws-fog-mid: rgba(84,104,134,.32);  --ws-fog-low: rgba(74,94,124,.44); }
+.ws-backdrop.w-fog.t-midnight  { background: #111a2b; --ws-fog-hi: rgba(68,86,116,.20);   --ws-fog-mid: rgba(58,76,106,.30);   --ws-fog-low: rgba(50,68,98,.42); }
+
+.ws-backdrop.w-light-rain.t-morning,
+.ws-backdrop.w-heavy-rain.t-morning   { background: #4f6277; }
+.ws-backdrop.w-light-rain.t-noon,
+.ws-backdrop.w-heavy-rain.t-noon      { background: #435368; }
+.ws-backdrop.w-light-rain.t-afternoon,
+.ws-backdrop.w-heavy-rain.t-afternoon { background: #394658; }
+.ws-backdrop.w-light-rain.t-sunset,
+.ws-backdrop.w-heavy-rain.t-sunset    { background: #253042; }
+.ws-backdrop.w-light-rain.t-evening,
+.ws-backdrop.w-heavy-rain.t-evening   { background: #161f30; }
+.ws-backdrop.w-light-rain.t-midnight,
+.ws-backdrop.w-heavy-rain.t-midnight  { background: #0b111e; }
+
+.ws-backdrop.w-storm.t-morning   { background: #344152; }
+.ws-backdrop.w-storm.t-noon      { background: #2a3546; }
+.ws-backdrop.w-storm.t-afternoon { background: #232c3c; }
+.ws-backdrop.w-storm.t-sunset    { background: #182030; }
+.ws-backdrop.w-storm.t-evening   { background: #0f1626; }
+.ws-backdrop.w-storm.t-midnight  { background: #080d18; }
+
+.ws-backdrop.w-snow.t-morning   { background: #768ea7; }
+.ws-backdrop.w-snow.t-noon      { background: #667e98; }
+.ws-backdrop.w-snow.t-afternoon { background: #566c84; }
+.ws-backdrop.w-snow.t-sunset    { background: #35445c; }
+.ws-backdrop.w-snow.t-evening   { background: #1b2842; }
+.ws-backdrop.w-snow.t-midnight  { background: #0e182d; }
+
+/* Direct children of .ws-backdrop — NO wrapping stacking context around mix-blend-mode elements */
+.ws-sunset-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.55s ease;
+  background: radial-gradient(ellipse 88% 50% at 76% 84%, rgba(255, 188, 102, 0.56) 0%, rgba(238, 124, 88, 0.24) 46%, transparent 78%);
+}
+.ws-backdrop.w-clear.t-sunset .ws-sunset-glow,
+.ws-backdrop.w-partly.t-sunset .ws-sunset-glow {
+  opacity: 1;
+}
+.ws-backdrop.w-partly.t-afternoon .ws-sunset-glow {
+  opacity: 0.26;
+}
+
+.ws-stars {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.55s ease;
+}
+.ws-backdrop.w-clear.t-evening .ws-stars,
+.ws-backdrop.w-clear.t-midnight .ws-stars,
+.ws-backdrop.w-partly.t-evening .ws-stars,
+.ws-backdrop.w-partly.t-midnight .ws-stars {
+  opacity: 1;
+}
+.ws-star {
+  position: absolute;
+  border-radius: 50%;
+  will-change: opacity;
+}
+
+.ws-shooting-star {
+  position: absolute;
+  z-index: 2;
+  width: 100px;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(215, 232, 255, 0.72) 72%, rgba(255, 255, 255, 0.98) 100%);
+  filter: drop-shadow(0 0 4px rgba(190, 220, 255, 0.8));
+  opacity: 0;
+  transform-origin: right center;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.ws-moon-halo {
+  position: absolute;
+  z-index: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(215, 232, 255, 0.34) 0%, rgba(155, 192, 245, 0.14) 30%, rgba(110, 155, 230, 0.04) 56%, transparent 74%);
+  opacity: 0;
+  will-change: transform, opacity;
+  transform-origin: center center;
+  transition: opacity 0.55s ease;
+}
+.ws-moon {
+  position: absolute;
+  z-index: 2;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 36% 30%, rgba(255, 255, 255, 1) 0%, rgba(242, 246, 255, 0.96) 40%, rgba(208, 222, 244, 0.92) 76%, rgba(176, 196, 226, 0.88) 100%);
+  box-shadow: 0 0 24px rgba(212, 230, 255, 0.50), 0 0 56px rgba(135, 175, 240, 0.22);
+  transition: opacity 0.55s ease;
+}
+.ws-moon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 64% 38%, rgba(138, 158, 192, 0.20) 0%, transparent 18%),
+    radial-gradient(circle at 46% 64%, rgba(132, 152, 186, 0.18) 0%, transparent 15%),
+    radial-gradient(circle at 70% 62%, rgba(128, 148, 182, 0.14) 0%, transparent 11%),
+    radial-gradient(circle at 30% 44%, rgba(152, 170, 198, 0.12) 0%, transparent 10%);
+}
+.ws-moon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.55s ease, transform 0.55s ease;
+  background: radial-gradient(circle at 32% 38%, rgba(14, 27, 56, 0.92) 0%, rgba(14, 27, 56, 0.82) 48%, rgba(14, 27, 56, 0) 74%);
+}
+.ws-backdrop.t-evening .ws-moon::after  { opacity: 0.72; transform: translate(-34%, -10%) scale(1.06); }
+.ws-backdrop.t-midnight .ws-moon::after { opacity: 0.14; transform: translate(-54%, -10%) scale(1.02); }
+
+/* Sun layers directly under .ws-backdrop with mix-blend-mode: screen + radial mask */
+.ws-sun-layer {
+  position: absolute;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  -webkit-mask-image: radial-gradient(circle, #000 32%, transparent 71%);
+  mask-image: radial-gradient(circle, #000 32%, transparent 71%);
+  will-change: transform, opacity;
+  transform-origin: center center;
+  transition: opacity 0.55s ease;
+}
+.ws-sun-rays   { background-image: url("./assets/sunny_rays.webp"); z-index: 2; }
+.ws-sun-corona { background-image: url("./assets/sunny_corona.webp"); z-index: 3; }
+
+.ws-backdrop:not(.w-clear) .ws-sun-layer,
+.ws-backdrop.t-evening .ws-sun-layer,
+.ws-backdrop.t-midnight .ws-sun-layer {
+  opacity: 0 !important;
+  visibility: hidden;
+}
+.ws-backdrop.t-morning .ws-sun-corona   { filter: brightness(0.95) saturate(0.82); }
+.ws-backdrop.t-afternoon .ws-sun-corona { filter: sepia(0.18) saturate(1.22); }
+.ws-backdrop.t-afternoon .ws-sun-rays   { filter: sepia(0.24) saturate(1.32); }
+.ws-backdrop.t-sunset .ws-sun-corona    { filter: sepia(0.55) saturate(2.1) hue-rotate(-18deg); }
+.ws-backdrop.t-sunset .ws-sun-rays      { filter: sepia(0.62) saturate(2.2) hue-rotate(-20deg); }
+
+.ws-bokeh {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 4;
+  will-change: transform, opacity;
+  transition: opacity 0.55s ease;
+}
+.ws-backdrop:not(.w-clear) .ws-bokeh,
+.ws-backdrop.t-evening .ws-bokeh,
+.ws-backdrop.t-midnight .ws-bokeh {
+  opacity: 0 !important;
+  visibility: hidden;
+}
+
+.ws-motes {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity 0.55s ease;
+}
+.ws-backdrop:not(.w-clear) .ws-motes,
+.ws-backdrop.t-evening .ws-motes,
+.ws-backdrop.t-midnight .ws-motes {
+  opacity: 0;
+  visibility: hidden;
+}
+.ws-mote {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 249, 224, 0.82) 0%, rgba(255, 245, 205, 0) 72%);
+  will-change: transform, opacity;
+}
+.ws-backdrop.t-sunset .ws-mote {
+  background: radial-gradient(circle, rgba(255, 212, 146, 0.90) 0%, rgba(255, 168, 92, 0) 74%);
+}
+
+/* Cloud stacks above moon & stars */
+.ws-cloud-stack {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  isolation: isolate;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease, filter 0.5s ease;
+}
+.ws-backdrop.w-partly .ws-partly-stack { opacity: 1; }
+.ws-backdrop.w-overcast .ws-overcast-stack,
+.ws-backdrop.w-fog .ws-overcast-stack,
+.ws-backdrop.w-light-rain .ws-overcast-stack,
+.ws-backdrop.w-heavy-rain .ws-overcast-stack,
+.ws-backdrop.w-storm .ws-overcast-stack,
+.ws-backdrop.w-snow .ws-overcast-stack {
+  opacity: 1;
+}
+
+.ws-cloud-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background-repeat: repeat-x;
+  background-position: 0 0;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+.ws-partly-back   { background-image: url("./assets/partly_back.webp"); z-index: 1; }
+.ws-partly-hero   { background-image: url("./assets/partly_hero.webp"); z-index: 2; top: -4px; height: calc(100% + 8px); }
+.ws-partly-wisp   { background-image: url("./assets/partly_wisp.webp"); z-index: 3; top: -6px; height: calc(100% + 12px); }
+.ws-overcast-back { background-image: url("./assets/layer_back.webp"); z-index: 1; }
+.ws-overcast-hero { background-image: url("./assets/layer_hero.webp"); z-index: 2; top: -4px; height: calc(100% + 8px); }
+.ws-overcast-wisp { background-image: url("./assets/layer_wisp.webp"); z-index: 3; top: -6px; height: calc(100% + 12px); }
+
+/* Filters: partly cloudy */
+.ws-backdrop.w-partly.t-morning .ws-partly-stack   { filter: brightness(1.02) contrast(0.98); }
+.ws-backdrop.w-partly.t-noon .ws-partly-stack      { filter: none; }
+.ws-backdrop.w-partly.t-afternoon .ws-partly-stack { filter: sepia(0.14) saturate(1.08) brightness(0.96); }
+.ws-backdrop.w-partly.t-sunset .ws-partly-stack    { filter: sepia(0.46) saturate(1.6) hue-rotate(-18deg) brightness(0.90) contrast(1.06); }
+.ws-backdrop.w-partly.t-evening .ws-partly-stack   { filter: brightness(0.36) sepia(0.28) hue-rotate(185deg) saturate(1.45) contrast(1.12); }
+.ws-backdrop.w-partly.t-midnight .ws-partly-stack  { filter: brightness(0.24) sepia(0.32) hue-rotate(190deg) saturate(1.55) contrast(1.18); }
+
+/* Filters: overcast (realistic cool dusk) */
+.ws-backdrop.w-overcast.t-morning .ws-overcast-stack   { filter: brightness(1.40) contrast(0.86) saturate(0.62); }
+.ws-backdrop.w-overcast.t-noon .ws-overcast-stack      { filter: brightness(1.34) contrast(0.88) saturate(0.60); }
+.ws-backdrop.w-overcast.t-afternoon .ws-overcast-stack { filter: brightness(1.16) contrast(0.94) sepia(0.12) saturate(0.78); }
+.ws-backdrop.w-overcast.t-sunset .ws-overcast-stack    { filter: brightness(0.96) contrast(1.04) saturate(0.86); }
+.ws-backdrop.w-overcast.t-evening .ws-overcast-stack   { filter: brightness(0.92) contrast(1.08) saturate(0.96); }
+.ws-backdrop.w-overcast.t-midnight .ws-overcast-stack  { filter: brightness(0.68) contrast(1.20) saturate(0.90); }
+
+/* Filters: fog */
+.ws-backdrop.w-fog.t-morning .ws-overcast-stack   { filter: blur(8px) brightness(1.56) contrast(0.55) saturate(0.35); }
+.ws-backdrop.w-fog.t-noon .ws-overcast-stack      { filter: blur(8px) brightness(1.46) contrast(0.58) saturate(0.36); }
+.ws-backdrop.w-fog.t-afternoon .ws-overcast-stack { filter: blur(8px) brightness(1.26) contrast(0.62) saturate(0.42); }
+.ws-backdrop.w-fog.t-sunset .ws-overcast-stack    { filter: blur(9px) brightness(0.96) contrast(0.66) saturate(0.55); }
+.ws-backdrop.w-fog.t-evening .ws-overcast-stack   { filter: blur(9px) brightness(0.76) contrast(0.70) saturate(0.68); }
+.ws-backdrop.w-fog.t-midnight .ws-overcast-stack  { filter: blur(10px) brightness(0.56) contrast(0.74) saturate(0.70); }
+
+/* Filters: light rain */
+.ws-backdrop.w-light-rain.t-morning .ws-overcast-stack   { filter: brightness(1.16) contrast(0.92) saturate(0.72); }
+.ws-backdrop.w-light-rain.t-noon .ws-overcast-stack      { filter: brightness(1.06) contrast(0.96) saturate(0.70); }
+.ws-backdrop.w-light-rain.t-afternoon .ws-overcast-stack { filter: brightness(0.96) contrast(1.02) saturate(0.78); }
+.ws-backdrop.w-light-rain.t-sunset .ws-overcast-stack    { filter: brightness(0.84) contrast(1.06) saturate(0.82); }
+.ws-backdrop.w-light-rain.t-evening .ws-overcast-stack   { filter: brightness(0.78) contrast(1.14) saturate(0.92); }
+.ws-backdrop.w-light-rain.t-midnight .ws-overcast-stack  { filter: brightness(0.56) contrast(1.22) saturate(0.86); }
+
+/* Filters: heavy rain */
+.ws-backdrop.w-heavy-rain.t-morning .ws-overcast-stack   { filter: brightness(0.86) contrast(1.08) saturate(0.66); }
+.ws-backdrop.w-heavy-rain.t-noon .ws-overcast-stack      { filter: brightness(0.78) contrast(1.12) saturate(0.64); }
+.ws-backdrop.w-heavy-rain.t-afternoon .ws-overcast-stack { filter: brightness(0.70) contrast(1.16) saturate(0.72); }
+.ws-backdrop.w-heavy-rain.t-sunset .ws-overcast-stack    { filter: brightness(0.62) contrast(1.18) saturate(0.76); }
+.ws-backdrop.w-heavy-rain.t-evening .ws-overcast-stack   { filter: brightness(0.56) contrast(1.24) saturate(0.88); }
+.ws-backdrop.w-heavy-rain.t-midnight .ws-overcast-stack  { filter: brightness(0.40) contrast(1.30) saturate(0.82); }
+
+/* Filters: storm */
+.ws-backdrop.w-storm.t-morning .ws-overcast-stack   { filter: brightness(0.66) contrast(1.22) saturate(0.68); }
+.ws-backdrop.w-storm.t-noon .ws-overcast-stack      { filter: brightness(0.58) contrast(1.26) saturate(0.66); }
+.ws-backdrop.w-storm.t-afternoon .ws-overcast-stack { filter: brightness(0.52) contrast(1.28) saturate(0.70); }
+.ws-backdrop.w-storm.t-sunset .ws-overcast-stack    { filter: brightness(0.44) contrast(1.30) saturate(0.74); }
+.ws-backdrop.w-storm.t-evening .ws-overcast-stack   { filter: brightness(0.38) contrast(1.32) saturate(0.80); }
+.ws-backdrop.w-storm.t-midnight .ws-overcast-stack  { filter: brightness(0.28) contrast(1.36) saturate(0.78); }
+
+/* Filters: snow */
+.ws-backdrop.w-snow.t-morning .ws-overcast-stack   { filter: brightness(1.52) contrast(0.78) saturate(0.50); }
+.ws-backdrop.w-snow.t-noon .ws-overcast-stack      { filter: brightness(1.42) contrast(0.82) saturate(0.48); }
+.ws-backdrop.w-snow.t-afternoon .ws-overcast-stack { filter: brightness(1.28) contrast(0.86) saturate(0.58); }
+.ws-backdrop.w-snow.t-sunset .ws-overcast-stack    { filter: brightness(1.04) contrast(0.96) saturate(0.72); }
+.ws-backdrop.w-snow.t-evening .ws-overcast-stack   { filter: brightness(0.92) contrast(1.04) saturate(0.82); }
+.ws-backdrop.w-snow.t-midnight .ws-overcast-stack  { filter: brightness(0.68) contrast(1.14) saturate(0.78); }
+
+/* Fog drifting mist bands */
+.ws-fog-band {
+  position: absolute;
+  left: 0;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.55s ease, background 0.55s ease;
+}
+.ws-fog-high {
+  top: -8%;
+  z-index: 4;
+  background:
+    radial-gradient(ellipse 32% 28% at 16% 36%, var(--ws-fog-hi, transparent) 0%, transparent 72%),
+    radial-gradient(ellipse 36% 30% at 54% 28%, var(--ws-fog-hi, transparent) 0%, transparent 74%),
+    radial-gradient(ellipse 30% 26% at 86% 42%, var(--ws-fog-hi, transparent) 0%, transparent 72%);
+}
+.ws-fog-mid {
+  top: 12%;
+  z-index: 5;
+  background:
+    radial-gradient(ellipse 34% 30% at 22% 56%, var(--ws-fog-mid, transparent) 0%, transparent 74%),
+    radial-gradient(ellipse 40% 34% at 62% 50%, var(--ws-fog-mid, transparent) 0%, transparent 76%),
+    radial-gradient(ellipse 30% 28% at 90% 58%, var(--ws-fog-mid, transparent) 0%, transparent 72%);
+}
+.ws-fog-low {
+  top: 26%;
+  z-index: 6;
+  background:
+    radial-gradient(ellipse 38% 36% at 18% 72%, var(--ws-fog-low, transparent) 0%, transparent 76%),
+    radial-gradient(ellipse 44% 38% at 58% 76%, var(--ws-fog-low, transparent) 0%, transparent 78%),
+    radial-gradient(ellipse 34% 32% at 88% 68%, var(--ws-fog-low, transparent) 0%, transparent 74%);
+}
+.ws-backdrop:not(.w-fog) .ws-fog-band {
+  opacity: 0 !important;
+  visibility: hidden;
+}
+
+/* Lightning flash (storm only) & precipitation canvas */
+.ws-lightning {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 68% 48% at 36% 18%, rgba(226, 240, 255, 0.62) 0%, rgba(180, 210, 255, 0.22) 42%, transparent 72%),
+    linear-gradient(180deg, rgba(220, 236, 255, 0.28) 0%, transparent 62%);
+}
+.ws-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* Rain mist */
+.ws-rain-mist {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease, background 0.55s ease;
+}
+.ws-backdrop.w-light-rain .ws-rain-mist {
+  opacity: 0.7;
+  background: linear-gradient(to top, rgba(165, 192, 222, 0.16) 0%, transparent 32%);
+}
+.ws-backdrop.w-heavy-rain .ws-rain-mist {
+  opacity: 1;
+  background: linear-gradient(to top, rgba(140, 168, 204, 0.28) 0%, rgba(110, 136, 172, 0.08) 42%, transparent 68%);
+}
+.ws-backdrop.w-storm .ws-rain-mist {
+  opacity: 1;
+  background: linear-gradient(to top, rgba(118, 146, 186, 0.30) 0%, rgba(84, 108, 144, 0.12) 44%, transparent 72%);
+}
+.ws-backdrop.w-light-rain.t-sunset .ws-rain-mist,
+.ws-backdrop.w-light-rain.t-evening .ws-rain-mist,
+.ws-backdrop.w-light-rain.t-midnight .ws-rain-mist,
+.ws-backdrop.w-heavy-rain.t-sunset .ws-rain-mist,
+.ws-backdrop.w-heavy-rain.t-evening .ws-rain-mist,
+.ws-backdrop.w-heavy-rain.t-midnight .ws-rain-mist,
+.ws-backdrop.w-storm.t-sunset .ws-rain-mist,
+.ws-backdrop.w-storm.t-evening .ws-rain-mist,
+.ws-backdrop.w-storm.t-midnight .ws-rain-mist {
+  background: linear-gradient(to top, rgba(95, 128, 175, 0.18) 0%, transparent 36%);
+}
+
+/* Horizon fade */
+.ws-horizon {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  transition: background 0.55s ease;
+}
+.ws-backdrop.w-clear.t-morning .ws-horizon   { background: linear-gradient(to bottom, transparent 70%, rgba(152, 212, 250, 0.22) 100%); }
+.ws-backdrop.w-clear.t-noon .ws-horizon      { background: linear-gradient(to bottom, transparent 70%, rgba(110, 183, 247, 0.16) 100%); }
+.ws-backdrop.w-clear.t-afternoon .ws-horizon { background: linear-gradient(to bottom, transparent 68%, rgba(197, 214, 230, 0.22) 100%); }
+.ws-backdrop.w-clear.t-sunset .ws-horizon    { background: linear-gradient(to bottom, rgba(20, 26, 56, 0.18) 0%, transparent 26%, transparent 72%, rgba(245, 189, 113, 0.26) 100%); }
+.ws-backdrop.w-clear.t-evening .ws-horizon   { background: linear-gradient(to bottom, rgba(6, 11, 24, 0.24) 0%, transparent 22%, transparent 66%, rgba(48, 75, 124, 0.34) 100%); }
+.ws-backdrop.w-clear.t-midnight .ws-horizon  { background: linear-gradient(to bottom, rgba(2, 5, 12, 0.35) 0%, transparent 22%, transparent 66%, rgba(22, 36, 71, 0.42) 100%); }
+
+.ws-backdrop.w-partly.t-morning .ws-horizon   { background: linear-gradient(to bottom, rgba(28, 96, 182, 0.14) 0%, transparent 20%, transparent 72%, rgba(188, 224, 251, 0.72) 100%); }
+.ws-backdrop.w-partly.t-noon .ws-horizon      { background: linear-gradient(to bottom, rgba(17, 74, 158, 0.14) 0%, transparent 18%, transparent 72%, rgba(133, 191, 244, 0.78) 100%); }
+.ws-backdrop.w-partly.t-afternoon .ws-horizon { background: linear-gradient(to bottom, rgba(20, 56, 114, 0.18) 0%, transparent 20%, transparent 70%, rgba(196, 184, 180, 0.74) 100%); }
+.ws-backdrop.w-partly.t-sunset .ws-horizon    { background: linear-gradient(to bottom, rgba(24, 30, 62, 0.24) 0%, transparent 22%, transparent 66%, rgba(230, 146, 94, 0.68) 100%); }
+.ws-backdrop.w-partly.t-evening .ws-horizon   { background: linear-gradient(to bottom, rgba(7, 13, 28, 0.30) 0%, transparent 24%, transparent 66%, rgba(36, 56, 96, 0.76) 100%); }
+.ws-backdrop.w-partly.t-midnight .ws-horizon  { background: linear-gradient(to bottom, rgba(3, 6, 15, 0.38) 0%, transparent 24%, transparent 64%, rgba(20, 34, 66, 0.80) 100%); }
+
+.ws-backdrop.w-overcast.t-morning .ws-horizon   { background: linear-gradient(to bottom, rgba(72, 92, 118, 0.22) 0%, transparent 22%, transparent 66%, #63768d 98%); }
+.ws-backdrop.w-overcast.t-noon .ws-horizon      { background: linear-gradient(to bottom, rgba(58, 71, 89, 0.20) 0%, transparent 22%, transparent 66%, #536378 98%); }
+.ws-backdrop.w-overcast.t-afternoon .ws-horizon { background: linear-gradient(to bottom, rgba(46, 54, 68, 0.26) 0%, transparent 24%, transparent 64%, #495566 98%); }
+.ws-backdrop.w-overcast.t-sunset .ws-horizon    { background: linear-gradient(to bottom, rgba(22, 28, 42, 0.40) 0%, transparent 26%, transparent 64%, #2a3345 98%); }
+.ws-backdrop.w-overcast.t-evening .ws-horizon   { background: linear-gradient(to bottom, rgba(16, 22, 34, 0.36) 0%, transparent 24%, transparent 64%, #1a2335 98%); }
+.ws-backdrop.w-overcast.t-midnight .ws-horizon  { background: linear-gradient(to bottom, rgba(6, 10, 20, 0.52) 0%, transparent 28%, transparent 60%, #0e1524 98%); }
+
+.ws-backdrop.w-fog.t-morning .ws-horizon   { background: linear-gradient(to bottom, rgba(108, 126, 148, 0.30) 0%, rgba(154, 172, 192, 0.26) 56%, rgba(168, 184, 202, 0.60) 100%); }
+.ws-backdrop.w-fog.t-noon .ws-horizon      { background: linear-gradient(to bottom, rgba(94, 112, 134, 0.30) 0%, rgba(140, 158, 178, 0.26) 58%, rgba(154, 170, 188, 0.58) 100%); }
+.ws-backdrop.w-fog.t-afternoon .ws-horizon { background: linear-gradient(to bottom, rgba(76, 92, 112, 0.34) 0%, rgba(120, 136, 156, 0.24) 60%, rgba(132, 148, 168, 0.58) 100%); }
+.ws-backdrop.w-fog.t-sunset .ws-horizon    { background: linear-gradient(to bottom, rgba(48, 60, 78, 0.42) 0%, rgba(92, 108, 130, 0.22) 60%, rgba(102, 118, 140, 0.64) 100%); }
+.ws-backdrop.w-fog.t-evening .ws-horizon   { background: linear-gradient(to bottom, rgba(20, 28, 44, 0.48) 0%, rgba(46, 62, 86, 0.22) 60%, rgba(52, 68, 94, 0.66) 100%); }
+.ws-backdrop.w-fog.t-midnight .ws-horizon  { background: linear-gradient(to bottom, rgba(9, 14, 24, 0.56) 0%, rgba(28, 40, 62, 0.22) 60%, rgba(30, 44, 68, 0.70) 100%); }
+
+.ws-backdrop.w-light-rain.t-morning .ws-horizon,
+.ws-backdrop.w-heavy-rain.t-morning .ws-horizon   { background: linear-gradient(to bottom, rgba(50, 66, 86, 0.28) 0%, transparent 24%, transparent 68%, rgba(79, 98, 119, 0.90) 100%); }
+.ws-backdrop.w-light-rain.t-noon .ws-horizon,
+.ws-backdrop.w-heavy-rain.t-noon .ws-horizon      { background: linear-gradient(to bottom, rgba(40, 54, 72, 0.30) 0%, transparent 24%, transparent 68%, rgba(67, 83, 104, 0.92) 100%); }
+.ws-backdrop.w-light-rain.t-afternoon .ws-horizon,
+.ws-backdrop.w-heavy-rain.t-afternoon .ws-horizon { background: linear-gradient(to bottom, rgba(32, 42, 58, 0.34) 0%, transparent 26%, transparent 66%, rgba(57, 70, 88, 0.92) 100%); }
+.ws-backdrop.w-light-rain.t-sunset .ws-horizon,
+.ws-backdrop.w-heavy-rain.t-sunset .ws-horizon    { background: linear-gradient(to bottom, rgba(20, 28, 42, 0.44) 0%, transparent 26%, transparent 64%, rgba(37, 48, 66, 0.92) 100%); }
+.ws-backdrop.w-light-rain.t-evening .ws-horizon,
+.ws-backdrop.w-heavy-rain.t-evening .ws-horizon   { background: linear-gradient(to bottom, rgba(12, 18, 30, 0.44) 0%, transparent 26%, transparent 64%, rgba(22, 31, 48, 0.94) 100%); }
+.ws-backdrop.w-light-rain.t-midnight .ws-horizon,
+.ws-backdrop.w-heavy-rain.t-midnight .ws-horizon  { background: linear-gradient(to bottom, rgba(5, 8, 16, 0.56) 0%, transparent 28%, transparent 60%, rgba(11, 17, 30, 0.96) 100%); }
+
+.ws-backdrop.w-storm.t-morning .ws-horizon   { background: linear-gradient(to bottom, rgba(28, 36, 48, 0.40) 0%, transparent 26%, transparent 64%, rgba(52, 65, 82, 0.92) 100%); }
+.ws-backdrop.w-storm.t-noon .ws-horizon      { background: linear-gradient(to bottom, rgba(22, 28, 40, 0.44) 0%, transparent 26%, transparent 64%, rgba(42, 53, 70, 0.94) 100%); }
+.ws-backdrop.w-storm.t-afternoon .ws-horizon { background: linear-gradient(to bottom, rgba(16, 22, 34, 0.48) 0%, transparent 26%, transparent 62%, rgba(35, 44, 60, 0.94) 100%); }
+.ws-backdrop.w-storm.t-sunset .ws-horizon    { background: linear-gradient(to bottom, rgba(12, 18, 28, 0.52) 0%, transparent 28%, transparent 62%, rgba(24, 32, 48, 0.94) 100%); }
+.ws-backdrop.w-storm.t-evening .ws-horizon   { background: linear-gradient(to bottom, rgba(8, 12, 22, 0.56) 0%, transparent 28%, transparent 60%, rgba(15, 22, 38, 0.96) 100%); }
+.ws-backdrop.w-storm.t-midnight .ws-horizon  { background: linear-gradient(to bottom, rgba(4, 6, 12, 0.64) 0%, transparent 30%, transparent 58%, rgba(8, 13, 24, 0.98) 100%); }
+
+.ws-backdrop.w-snow.t-morning .ws-horizon   { background: linear-gradient(to bottom, rgba(96, 118, 144, 0.28) 0%, transparent 24%, transparent 62%, rgba(164, 184, 206, 0.44) 100%); }
+.ws-backdrop.w-snow.t-noon .ws-horizon      { background: linear-gradient(to bottom, rgba(82, 102, 128, 0.28) 0%, transparent 24%, transparent 62%, rgba(150, 170, 194, 0.42) 100%); }
+.ws-backdrop.w-snow.t-afternoon .ws-horizon { background: linear-gradient(to bottom, rgba(66, 84, 108, 0.30) 0%, transparent 26%, transparent 64%, rgba(136, 156, 180, 0.40) 100%); }
+.ws-backdrop.w-snow.t-sunset .ws-horizon    { background: linear-gradient(to bottom, rgba(32, 42, 60, 0.36) 0%, transparent 26%, transparent 64%, rgba(126, 148, 176, 0.34) 100%); }
+.ws-backdrop.w-snow.t-evening .ws-horizon   { background: linear-gradient(to bottom, rgba(18, 26, 44, 0.36) 0%, transparent 26%, transparent 64%, rgba(116, 142, 180, 0.28) 100%); }
+.ws-backdrop.w-snow.t-midnight .ws-horizon  { background: linear-gradient(to bottom, rgba(8, 14, 26, 0.48) 0%, transparent 28%, transparent 64%, rgba(102, 130, 172, 0.22) 100%); }
+
+/* Readability scrim so white text stays crisp over bright daytime clouds/sun/fog/snow */
+.ws-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  background: transparent;
+  transition: background 0.55s ease;
+}
+.ws-backdrop.w-clear.t-morning .ws-scrim,
+.ws-backdrop.w-clear.t-noon .ws-scrim {
+  background: linear-gradient(180deg, rgba(10, 28, 62, 0.22) 0%, rgba(10, 28, 62, 0.14) 55%, rgba(10, 28, 62, 0.28) 100%);
+}
+.ws-backdrop.w-partly.t-morning .ws-scrim,
+.ws-backdrop.w-partly.t-noon .ws-scrim,
+.ws-backdrop.w-partly.t-afternoon .ws-scrim {
+  background: linear-gradient(180deg, rgba(15, 32, 60, 0.26) 0%, rgba(15, 32, 60, 0.20) 55%, rgba(15, 32, 60, 0.34) 100%);
+}
+.ws-backdrop.w-fog.t-morning .ws-scrim,
+.ws-backdrop.w-fog.t-noon .ws-scrim,
+.ws-backdrop.w-snow.t-morning .ws-scrim,
+.ws-backdrop.w-snow.t-noon .ws-scrim {
+  background: rgba(15, 23, 42, 0.26);
+}
+.ws-backdrop.w-clear.t-sunset .ws-scrim,
+.ws-backdrop.w-partly.t-sunset .ws-scrim {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.20) 0%, rgba(15, 23, 42, 0.12) 55%, rgba(15, 23, 42, 0.28) 100%);
+}

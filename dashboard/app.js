@@ -654,6 +654,7 @@ const I18N = {
     'weather.shortOvercast': 'U ám',
     'weather.shortRain': 'Mưa nhẹ',
     'weather.shortHeavyRain': 'Mưa to',
+    'weather.shortSnow': 'Tuyết',
     'weather.shortStorm': 'Giông',
     'logs.all': 'Tất cả sự kiện',
     'logs.valve': 'Van nước',
@@ -799,6 +800,7 @@ const I18N = {
     'weather.fog': 'Có sương mù nhẹ',
     'weather.showers': 'Có mưa rào',
     'weather.heavyRain': 'Mưa lớn / Mưa rào',
+    'weather.snow': 'Tuyết rơi',
     'weather.thunder': 'Mưa dông',
     'status.valvePrefix': 'Van',
     'status.daily': 'Hàng ngày',
@@ -951,6 +953,7 @@ const I18N = {
     'weather.shortOvercast': 'Overcast',
     'weather.shortRain': 'Showers',
     'weather.shortHeavyRain': 'Rain',
+    'weather.shortSnow': 'Snow',
     'weather.shortStorm': 'Storm',
     'logs.all': 'All Events',
     'logs.valve': 'Water Valves',
@@ -1096,6 +1099,7 @@ const I18N = {
     'weather.fog': 'Light fog',
     'weather.showers': 'Rain showers',
     'weather.heavyRain': 'Heavy rain / Showers',
+    'weather.snow': 'Snow',
     'weather.thunder': 'Thunderstorm',
     'status.valvePrefix': 'Valve',
     'status.daily': 'Daily',
@@ -3727,7 +3731,8 @@ function weatherCodeToVi(code) {
   if (code <= 2) return { text: t('weather.partlyCloudy'), icon: 'cloud-sun' };
   if (code === 3) return { text: t('weather.overcast'), icon: 'cloud' };
   if (code <= 48) return { text: t('weather.fog'), icon: 'cloud' };
-  if (code <= 67) return { text: t('weather.showers'), icon: 'cloud-rain' };
+  if (code <= 63 || code === 80 || code === 81) return { text: t('weather.showers'), icon: 'cloud-rain' };
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { text: t('weather.snow'), icon: 'cloud-snow' };
   if (code <= 82) return { text: t('weather.heavyRain'), icon: 'cloud-rain' };
   return { text: t('weather.thunder'), icon: 'cloud-lightning' };
 }
@@ -3736,7 +3741,8 @@ function weatherCodeShort(code) {
   if (code === 0) return t('weather.shortClear');
   if (code <= 2) return t('weather.shortCloudy');
   if (code <= 48) return t('weather.shortOvercast');
-  if (code <= 67) return t('weather.shortRain');
+  if (code <= 63 || code === 80 || code === 81) return t('weather.shortRain');
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return t('weather.shortSnow');
   if (code <= 82) return t('weather.shortHeavyRain');
   return t('weather.shortStorm');
 }
@@ -3745,7 +3751,7 @@ function getWeatherSkyClass(code, isDay = true) {
   if (isDay === false) return 'sky-night';
   if (code === 0) return 'sky-clear';
   if (code <= 2) return 'sky-partly';
-  if (code === 3 || code <= 48) return 'sky-cloudy';
+  if (code === 3 || code <= 48 || (code >= 71 && code <= 77) || code === 85 || code === 86) return 'sky-cloudy';
   if (code <= 82) return 'sky-rain';
   return 'sky-storm';
 }
@@ -3754,6 +3760,15 @@ function applyWeatherSkyClass(el, skyClass) {
   if (!el) return;
   WEATHER_SKY_CLASSES.forEach((cls) => el.classList.remove(cls));
   el.classList.add(WEATHER_SKY_CLASSES.includes(skyClass) ? skyClass : 'sky-cloudy');
+  if (window.EcoGrowWeatherSky && typeof window.EcoGrowWeatherSky.update === 'function') {
+    window.EcoGrowWeatherSky.update(el, {
+      code: state.weather.code,
+      isDay: state.weather.isDay !== false,
+      nowIso: state.weather.currentTime || null,
+      sunriseIso: state.weather.sunrise || null,
+      sunsetIso: state.weather.sunset || null,
+    });
+  }
 }
 
 function renderWeatherGlyphSvg(code, isNight = false, size = 26) {
@@ -3906,7 +3921,7 @@ async function fetchWeather() {
   const cityKey = resolveCityKey(state.city);
   const city = CITIES[cityKey];
   const reqSeq = ++weatherFetchSeq;
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FBangkok&forecast_days=7`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=Asia%2FBangkok&forecast_days=7`;
   const locale = getLang() === 'en' ? 'en-US' : 'vi-VN';
 
   try {
@@ -3923,6 +3938,9 @@ async function fetchWeather() {
     state.weather.windSpeed = Math.round(cur.wind_speed_10m);
     state.weather.code = cur.weather_code;
     state.weather.isDay = cur.is_day !== 0;
+    state.weather.currentTime = cur.time || null;
+    state.weather.sunrise = daily.sunrise?.[0] || null;
+    state.weather.sunset = daily.sunset?.[0] || null;
     state.weather.summary = info.text;
     state.weather.rainProb = daily.precipitation_probability_max?.[0] ?? 15;
     state.weather.isOffline = false;
