@@ -525,3 +525,11 @@
 .ws-backdrop.w-partly.t-sunset .ws-scrim {
   background: linear-gradient(180deg, rgba(15, 23, 42, 0.20) 0%, rgba(15, 23, 42, 0.12) 55%, rgba(15, 23, 42, 0.28) 100%);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-backdrop,
+  .ws-backdrop * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -14,9 +14,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-  <script src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js" defer></script>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="weather-sky/weather-sky.css" />
 </head>
@@ -60,6 +60,7 @@
   </div>
 
   <div class="app-shell">
+    <a class="skip-link" href="#mainContent" data-i18n="a11y.skipToMain">Chuyển tới nội dung chính</a>
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
     <!-- Sidebar -->
@@ -182,7 +183,7 @@
       </header>
 
       <!-- Views Container -->
-      <main class="content-area">
+      <main class="content-area" id="mainContent" tabindex="-1">
         <!-- Global Fault / Safety Alert Banner (v2) -->
         <div class="fault-banner" id="globalFaultBanner" hidden>
           <div class="fault-banner-left">
@@ -240,7 +241,7 @@
           <div class="card green-frame">
             <div class="card-header">
               <div>
-                <h3 class="card-title" data-i18n="card.zoneMoisture">Độ ẩm đất theo từng vùng</h3>
+                <h2 class="card-title" data-i18n="card.zoneMoisture">Độ ẩm đất theo từng vùng</h2>
               </div>
               <button class="btn btn-ghost" data-goto="valves"><span data-i18n="nav.valves">Điều khiển van</span> <i data-lucide="arrow-right"></i></button>
             </div>
@@ -252,7 +253,7 @@
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title" data-i18n="card.quickControl">Điều khiển nhanh</h3>
+                  <h2 class="card-title" data-i18n="card.quickControl">Điều khiển nhanh</h2>
                 </div>
                 <button class="btn btn-ghost" data-goto="valves"><span data-i18n="action.details">Chi tiết</span> <i data-lucide="arrow-right"></i></button>
               </div>
@@ -262,7 +263,7 @@
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title" data-i18n="card.moistureChart24h">Biểu đồ độ ẩm đất (24h)</h3>
+                  <h2 class="card-title" data-i18n="card.moistureChart24h">Biểu đồ độ ẩm đất (24h)</h2>
                 </div>
               </div>
               <div class="chart-box">
@@ -276,7 +277,7 @@
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title" data-i18n="card.upcomingSchedules">Lịch tưới sắp tới</h3>
+                  <h2 class="card-title" data-i18n="card.upcomingSchedules">Lịch tưới sắp tới</h2>
                 </div>
                 <button class="btn btn-ghost" data-goto="schedules"><span data-i18n="action.manage">Quản lý</span> <i data-lucide="arrow-right"></i></button>
               </div>
@@ -286,7 +287,7 @@
             <div class="card green-frame">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title" data-i18n="card.recentLogs">Nhật ký gần đây</h3>
+                  <h2 class="card-title" data-i18n="card.recentLogs">Nhật ký gần đây</h2>
                 </div>
                 <button class="btn btn-ghost" data-goto="analytics"><span data-i18n="action.viewAll">Xem tất cả</span> <i data-lucide="arrow-right"></i></button>
               </div>
@@ -298,7 +299,7 @@
           <div class="card green-frame" id="alertsCenterCard">
             <div class="card-header">
               <div>
-                <h3 class="card-title" data-i18n="card.alertCenter">Trung tâm Cảnh báo &amp; Lỗi thiết bị</h3>
+                <h2 class="card-title" data-i18n="card.alertCenter">Trung tâm Cảnh báo &amp; Lỗi thiết bị</h2>
               </div>
               <button type="button" class="btn btn-ghost" id="clearAlertsBtn">
                 <i data-lucide="check-check"></i>
@@ -470,7 +471,7 @@
                 <h2 class="card-title" data-i18n="card.systemLogs">Nhật ký hệ thống</h2>
               </div>
               <div class="log-controls">
-                <select id="logFilter">
+                <select id="logFilter" aria-label="Lọc nhật ký hệ thống">
                   <option value="all" data-i18n="logs.all">Tất cả sự kiện</option>
                   <option value="valve" data-i18n="logs.valve">Van nước</option>
                   <option value="auto" data-i18n="logs.auto">Tự động / Thời tiết</option>
@@ -507,11 +508,11 @@
 
               <div class="sim-toggle-box">
                 <div>
-                  <strong data-i18n="mqtt.simMode">Bật / Tắt Chế độ Giả lập ESP32</strong>
+                  <strong id="lblSimMode" data-i18n="mqtt.simMode">Bật / Tắt Chế độ Giả lập ESP32</strong>
                   <p class="muted sim-toggle-sub" data-i18n="mqtt.simDesc">Bật để chạy thử hệ thống tưới trên trình duyệt; tắt để điều khiển ESP32 thật qua MQTT.</p>
                 </div>
                 <label class="switch">
-                  <input type="checkbox" id="simModeToggle" checked />
+                  <input type="checkbox" id="simModeToggle" aria-labelledby="lblSimMode" checked />
                   <span class="slider"></span>
                 </label>
               </div>
@@ -585,45 +586,45 @@
                 <div class="rules-list">
                   <div class="rule-item">
                     <div class="rule-info">
-                      <strong data-i18n="rule.skipRain">Hoãn tưới khi khả năng mưa cao</strong>
+                      <strong id="lblRuleSkipRain" data-i18n="rule.skipRain">Hoãn tưới khi khả năng mưa cao</strong>
                       <p><span data-i18n="rule.skipRainDesc">Bỏ qua nếu dự báo xác suất mưa ≥</span> <span id="rainThreshVal">70</span>%</p>
-                      <input type="range" id="rainThreshSlider" min="30" max="95" step="5" value="70" />
+                      <input type="range" id="rainThreshSlider" aria-labelledby="lblRuleSkipRain" min="30" max="95" step="5" value="70" />
                     </div>
                     <label class="switch">
-                      <input type="checkbox" id="ruleSkipRain" checked />
+                      <input type="checkbox" id="ruleSkipRain" aria-labelledby="lblRuleSkipRain" checked />
                       <span class="slider"></span>
                     </label>
                   </div>
 
                   <div class="rule-item">
                     <div class="rule-info">
-                      <strong data-i18n="rule.hotBoost">Tăng nước khi nắng nóng (&gt; 34°C)</strong>
+                      <strong id="lblRuleHotBoost" data-i18n="rule.hotBoost">Tăng nước khi nắng nóng (&gt; 34°C)</strong>
                       <p data-i18n="rule.hotBoostDesc">Tăng thêm +25% thời lượng tưới</p>
                     </div>
                     <label class="switch">
-                      <input type="checkbox" id="ruleHotBoost" checked />
+                      <input type="checkbox" id="ruleHotBoost" aria-labelledby="lblRuleHotBoost" checked />
                       <span class="slider"></span>
                     </label>
                   </div>
 
                   <div class="rule-item">
                     <div class="rule-info">
-                      <strong data-i18n="rule.coolReduce">Giảm nước khi trời mát / ẩm cao</strong>
+                      <strong id="lblRuleCoolReduce" data-i18n="rule.coolReduce">Giảm nước khi trời mát / ẩm cao</strong>
                       <p data-i18n="rule.coolReduceDesc">Giảm -30% khi &lt; 22°C và độ ẩm KK &gt; 80%</p>
                     </div>
                     <label class="switch">
-                      <input type="checkbox" id="ruleCoolReduce" checked />
+                      <input type="checkbox" id="ruleCoolReduce" aria-labelledby="lblRuleCoolReduce" checked />
                       <span class="slider"></span>
                     </label>
                   </div>
 
                   <div class="rule-item">
                     <div class="rule-info">
-                      <strong data-i18n="rule.middayGuard">Tránh tưới giữa trưa nắng gắt (11h–14h)</strong>
+                      <strong id="lblRuleMiddayGuard" data-i18n="rule.middayGuard">Tránh tưới giữa trưa nắng gắt (11h–14h)</strong>
                       <p data-i18n="rule.middayGuardDesc">Tạm hoãn khi nhiệt độ buổi trưa &gt; 33°C</p>
                     </div>
                     <label class="switch">
-                      <input type="checkbox" id="ruleMiddayGuard" checked />
+                      <input type="checkbox" id="ruleMiddayGuard" aria-labelledby="lblRuleMiddayGuard" checked />
                       <span class="slider"></span>
                     </label>
                   </div>
@@ -695,11 +696,11 @@
 
                 <div class="rule-item v2-seq-row">
                   <div class="rule-info">
-                    <strong data-i18n="v2.seqQueue">Hàng đợi van tuần tự (1 van / lúc)</strong>
+                    <strong id="lblCfgSeqQueue" data-i18n="v2.seqQueue">Hàng đợi van tuần tự (1 van / lúc)</strong>
                     <p data-i18n="v2.seqQueueDesc">Giữ áp lực nước ổn định và bảo vệ nguồn 12V khi nhiều vùng cùng đến lịch</p>
                   </div>
                   <label class="switch">
-                    <input type="checkbox" id="cfgSequentialQueue" checked />
+                    <input type="checkbox" id="cfgSequentialQueue" aria-labelledby="lblCfgSeqQueue" checked />
                     <span class="slider"></span>
                   </label>
                 </div>
@@ -764,7 +765,7 @@
                 <span class="badge badge-amber"><i data-lucide="sun"></i> Cảnh báo nắng trưa</span>
                 <span class="muted">11h00 – 14h00</span>
               </div>
-              <h3>Có nên tưới cây giữa trời nắng to (11h–14h)?</h3>
+              <h2>Có nên tưới cây giữa trời nắng to (11h–14h)?</h2>
               <p><strong>Không nên.</strong> Khi trời nắng gắt, nước tưới gặp mặt đất nóng có thể <strong>bay hơi mất 30–50%</strong> trước khi thấm xuống vùng rễ, gây lãng phí nước nghiêm trọng.</p>
               <ul class="guide-bullets">
                 <li><strong>Sốc nhiệt rễ &amp; thân non:</strong> Nước mát đổ đột ngột lên đất đang nóng trên 38–42°C làm rễ non co lại, giảm khả năng hút nước và khiến cây héo nhanh hơn.</li>
@@ -778,7 +779,7 @@
                 <span class="badge badge-green"><i data-lucide="sunrise"></i> Khung giờ vàng</span>
                 <span class="muted">Ưu tiên #1</span>
               </div>
-              <h3>Tưới vào sáng sớm (5h30–8h00) &amp; chiều mát (16h30–18h00)</h3>
+              <h2>Tưới vào sáng sớm (5h30–8h00) &amp; chiều mát (16h30–18h00)</h2>
               <p><strong>Sáng sớm (5h30–8h00) là thời điểm lý tưởng nhất</strong> trong ngày vì không khí mát, ít gió nên nước thấm sâu xuống đất trước khi nắng lên.</p>
               <ul class="guide-bullets">
                 <li><strong>Sáng sớm:</strong> Cây đủ nước chuẩn bị quang hợp cả ngày; nước đọng trên lá kịp khô nhanh khi có nắng nhẹ, hạn chế nấm bệnh.</li>
@@ -791,7 +792,7 @@
                 <span class="badge badge-danger"><i data-lucide="moon"></i> Tránh ban đêm</span>
                 <span class="muted">Sau 19h00</span>
               </div>
-              <h3>Hạn chế tưới đẫm vào ban đêm muộn</h3>
+              <h2>Hạn chế tưới đẫm vào ban đêm muộn</h2>
               <p>Ban đêm cây ngừng thoát hơi nước qua khí khổng, độ ẩm không khí tăng cao. Nếu lá và gốc ẩm ướt kéo dài 8–10 tiếng trong đêm:</p>
               <ul class="guide-bullets">
                 <li>Tạo môi trường lý tưởng cho <strong>nấm phấn trắng, thán thư, đốm lá và thối nhũn cổ rễ</strong> phát triển (đặc biệt ở hoa hồng, rau cải, sen đá).</li>
@@ -804,7 +805,7 @@
                 <span class="badge badge-cyan"><i data-lucide="droplets"></i> Đúng vị trí</span>
                 <span class="muted">Vùng rễ</span>
               </div>
-              <h3>Tưới vào gốc thay vì tưới tràn lên hoa và lá</h3>
+              <h2>Tưới vào gốc thay vì tưới tràn lên hoa và lá</h2>
               <p>Bộ phận hấp thụ nước chính là <strong>lông hút ở rễ</strong>, không phải bề mặt lá.</p>
               <ul class="guide-bullets">
                 <li>Đưa vòi nhỏ giọt hoặc béc thấp sát gốc giúp nước đi thẳng tới rễ, giảm thất thoát gió thổi và không làm dập cánh hoa.</li>
@@ -817,7 +818,7 @@
                 <span class="badge badge-green"><i data-lucide="layers"></i> Tưới sâu</span>
                 <span class="muted">Kích thích rễ sâu</span>
               </div>
-              <h3>Tưới đủ sâu &amp; giãn nhịp thay vì tưới lắt nhắt bề mặt</h3>
+              <h2>Tưới đủ sâu &amp; giãn nhịp thay vì tưới lắt nhắt bề mặt</h2>
               <p>Tưới quá ít mỗi lần chỉ làm ướt 2–3 cm lớp đất mặt: nước bốc hơi nhanh, còn rễ cây chỉ mọc nông sát mặt đất nên rất dễ chết héo khi gặp nắng gắt.</p>
               <ul class="guide-bullets">
                 <li>Hãy để ESP32 tưới đủ thời lượng (thường 6–12 phút tùy lưu lượng) để ẩm thấm sâu 10–15 cm, sau đó đợi đất se về ngưỡng dưới mới tưới tiếp.</li>
@@ -830,7 +831,7 @@
                 <span class="badge badge-outline"><i data-lucide="cpu"></i> Cảm biến đa vùng</span>
                 <span class="muted">EcoGrow ESP32</span>
               </div>
-              <h3>Không dùng độ ẩm trung bình cho cả khu vườn</h3>
+              <h2>Không dùng độ ẩm trung bình cho cả khu vườn</h2>
               <p>Mỗi vùng trồng có nắng, gió, loại giá thể và giống cây khác nhau: thảm cỏ ngoài nắng bay hơi nhanh gấp đôi chậu bonsai dưới mái hiên.</p>
               <ul class="guide-bullets">
                 <li>Đặt đầu dò cảm biến sâu <strong>5–10 cm</strong> tại vùng rễ chính, cách vòi nhỏ giọt 5–8 cm để đo đúng ẩm đất thực tế thay vì đo nước vừa chảy qua.</li>
@@ -843,7 +844,7 @@
                 <span class="badge badge-amber"><i data-lucide="heart-pulse"></i> Chẩn đoán nhanh</span>
                 <span class="muted">Tránh nhầm lẫn</span>
               </div>
-              <h3>Phân biệt cây thiếu nước và cây bị úng (thừa nước)</h3>
+              <h2>Phân biệt cây thiếu nước và cây bị úng (thừa nước)</h2>
               <p>Cả thiếu nước lẫn úng rễ đều khiến cây bị héo rũ vì rễ không hút được nước. Nhìn nhầm rồi tưới thêm khi cây đang úng sẽ làm cây chết rất nhanh.</p>
               <div class="compare-grid">
                 <div class="compare-box compare-dry">
@@ -870,7 +871,7 @@
                 <span class="badge badge-cyan"><i data-lucide="cloud-sun-rain"></i> Theo thời tiết</span>
                 <span class="muted">Tự động hóa</span>
               </div>
-              <h3>Điều chỉnh lượng nước theo mưa, gió và nhiệt độ</h3>
+              <h2>Điều chỉnh lượng nước theo mưa, gió và nhiệt độ</h2>
               <ul class="guide-bullets">
                 <li><strong>Trời mưa / Độ ẩm KK &gt; 80%:</strong> Tạm dừng tưới hoặc giảm 30–50% lượng nước vì cây thoát hơi nước rất chậm.</li>
                 <li><strong>Nắng nóng &gt; 34°C hoặc gió Lào khô:</strong> Tăng +25% thời lượng tưới vào sáng sớm; rau ăn lá cần thêm 1 cử nhẹ lúc 17h00.</li>
@@ -883,7 +884,7 @@
                 <span class="badge badge-green"><i data-lucide="sprout"></i> Bảng tra nhanh</span>
                 <span class="muted">Ngưỡng gợi ý</span>
               </div>
-              <h3>Bảng tham chiếu độ ẩm đất &amp; nhịp tưới theo nhóm cây</h3>
+              <h2>Bảng tham chiếu độ ẩm đất &amp; nhịp tưới theo nhóm cây</h2>
               <div class="guide-table-wrap">
                 <table class="log-table">
                   <thead>
@@ -1224,7 +1225,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" role="status" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="weather-sky/weather-sky.js"></script>
-  <script src="app.js"></script>
+  <script src="weather-sky/weather-sky.js" defer></script>
+  <script src="app.js" defer></script>
 </body>
 </html>

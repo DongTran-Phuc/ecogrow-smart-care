@@ -657,6 +657,8 @@ const I18N = {
     'weather.shortSnow': 'Tuyết',
     'weather.shortStorm': 'Giông',
     'logs.all': 'Tất cả sự kiện',
+    'logs.filterLabel': 'Lọc nhật ký hệ thống',
+    'a11y.skipToMain': 'Chuyển tới nội dung chính',
     'logs.valve': 'Van nước',
     'logs.auto': 'Tự động / Thời tiết',
     'logs.mqtt': 'MQTT / ESP32',
@@ -812,7 +814,7 @@ const I18N = {
     'valveModal.quickDur': 'Thời lượng mở nhanh:',
     'valveModal.autoWaterBelow': 'Tự tưới khi ẩm dưới:',
     'valveModal.autoStopAt': 'Tự ngắt khi đạt ẩm:',
-    'valveModal.plantBoxTitle': '🌱 Giống cây & Ngưỡng ẩm đất',
+    'valveModal.plantBoxTitle': 'Giống cây & Ngưỡng ẩm đất',
     'valveModal.customPlaceholder': 'Nhập tên cây/cỏ (VD: Rau má, Hoa mai, Sen đá...)',
     'valveModal.identifyBtn': 'Nhận diện',
     'valveModal.autoSchedChk': 'Tự động tạo lịch tưới cho vùng này khi áp dụng',
@@ -826,7 +828,7 @@ const I18N = {
     'valveModal.tabHardware': 'Phần cứng & Hiệu chuẩn',
     'valveModal.hwCardTitle': 'Kết nối chân ESP32',
     'valveModal.calDirectNote': 'Các nút đo gửi lệnh trực tiếp & lưu ngay vào NVS ESP32 (không cần bấm Áp dụng).',
-    'valveModal.calTitle': '📏 Hiệu chuẩn cảm biến độ ẩm (2 điểm)',
+    'valveModal.calTitle': 'Hiệu chuẩn cảm biến độ ẩm (2 điểm)',
     'valveModal.calHint': 'Bước 1: Để đầu dò khô ngoài không khí → Đo 0%. Bước 2: Nhúng vào cốc nước đến vạch trắng (tránh ướt mạch trên) → Đo 100%. Bỏ qua sẽ dùng mặc định 3200 / 1200.',
     'valveModal.calBadgeDefault': 'Mặc định',
     'valveModal.calBadgeCalibrated': 'Đã hiệu chuẩn',
@@ -956,6 +958,8 @@ const I18N = {
     'weather.shortSnow': 'Snow',
     'weather.shortStorm': 'Storm',
     'logs.all': 'All Events',
+    'logs.filterLabel': 'Filter system logs',
+    'a11y.skipToMain': 'Skip to main content',
     'logs.valve': 'Water Valves',
     'logs.auto': 'Auto / Weather',
     'logs.mqtt': 'MQTT / ESP32',
@@ -1111,7 +1115,7 @@ const I18N = {
     'valveModal.quickDur': 'Quick Open Duration:',
     'valveModal.autoWaterBelow': 'Auto-water below:',
     'valveModal.autoStopAt': 'Auto-stop at:',
-    'valveModal.plantBoxTitle': '🌱 Plant Type & Soil Thresholds',
+    'valveModal.plantBoxTitle': 'Plant Type & Soil Thresholds',
     'valveModal.customPlaceholder': 'Enter plant name (e.g. Tomato, Mint, Succulent...)',
     'valveModal.identifyBtn': 'Identify',
     'valveModal.autoSchedChk': 'Auto-create watering schedule for this zone on apply',
@@ -1125,7 +1129,7 @@ const I18N = {
     'valveModal.tabHardware': 'Hardware & Calibration',
     'valveModal.hwCardTitle': 'ESP32 Pin Mapping',
     'valveModal.calDirectNote': 'Measure buttons save directly to ESP32 NVS immediately (no need to click Apply).',
-    'valveModal.calTitle': '📏 Soil Sensor Calibration (2-Point)',
+    'valveModal.calTitle': 'Soil Sensor Calibration (2-Point)',
     'valveModal.calHint': 'Step 1: Hold probe dry in open air → Measure 0%. Step 2: Dip probe in water up to the white line only (keep electronics dry) → Measure 100%. Skip to use defaults 3200 / 1200.',
     'valveModal.calBadgeDefault': 'Default',
     'valveModal.calBadgeCalibrated': 'Calibrated',
@@ -1185,7 +1189,7 @@ const GUIDE_GRID_EN_HTML = `
       <span class="badge badge-amber"><i data-lucide="sun"></i> Midday Heat Alert</span>
       <span class="muted">11:00 – 14:00</span>
     </div>
-    <h3>Should you water plants under strong midday sun (11:00–14:00)?</h3>
+    <h2>Should you water plants under strong midday sun (11:00–14:00)?</h2>
     <p><strong>Avoid if possible.</strong> On hot midday soil, water can lose <strong>30–50% to evaporation</strong> before reaching the root zone.</p>
     <ul class="guide-bullets">
       <li><strong>Root thermal shock:</strong> Cold water poured onto 38–42°C heated soil shocks fine feeder roots and worsens wilting.</li>
@@ -1199,7 +1203,7 @@ const GUIDE_GRID_EN_HTML = `
       <span class="badge badge-green"><i data-lucide="sunrise"></i> Golden Window</span>
       <span class="muted">Priority #1</span>
     </div>
-    <h3>Water early morning (5:30–8:00) &amp; late afternoon (16:30–18:00)</h3>
+    <h2>Water early morning (5:30–8:00) &amp; late afternoon (16:30–18:00)</h2>
     <p><strong>Early morning (5:30–8:00) is ideal</strong> because air is cool and calm, letting moisture soak deep before peak sunlight.</p>
     <ul class="guide-bullets">
       <li><strong>Early morning:</strong> Supplies full hydration before photosynthesis peaks; surface droplets dry rapidly to curb fungal disease.</li>
@@ -1212,7 +1216,7 @@ const GUIDE_GRID_EN_HTML = `
       <span class="badge badge-danger"><i data-lucide="moon"></i> Avoid Late Night</span>
       <span class="muted">After 19:00</span>
     </div>
-    <h3>Avoid heavy watering late at night</h3>
+    <h2>Avoid heavy watering late at night</h2>
     <p>At night plants close stomata and air humidity rises. Leaving foliage and crowns soaked for 8–10 hours invites pathogens:</p>
     <ul class="guide-bullets">
       <li>Encourages <strong>powdery mildew, anthracnose, leaf spot, and root collar rot</strong> (especially on roses, greens, succulents).</li>
@@ -1225,7 +1229,7 @@ const GUIDE_GRID_EN_HTML = `
       <span class="badge badge-cyan"><i data-lucide="droplets"></i> Root Zone Target</span>
       <span class="muted">Direct to Roots</span>
     </div>
-    <h3>Water the root base rather than drenching flowers and foliage</h3>
+    <h2>Water the root base rather than drenching flowers and foliage</h2>
     <p>Plants absorb water through <strong>root hairs</strong>, not leaf blades.</p>
     <ul class="guide-bullets">
       <li>Place drip emitters or low sprinklers near the soil crown to minimize wind drift and protect blooms.</li>
@@ -1238,7 +1242,7 @@ const GUIDE_GRID_EN_HTML = `
       <span class="badge badge-green"><i data-lucide="layers"></i> Deep Soak</span>
       <span class="muted">Deeper Root Growth</span>
     </div>
-    <h3>Water deeply &amp; less frequently instead of shallow sprinkles</h3>
+    <h2>Water deeply &amp; less frequently instead of shallow sprinkles</h2>
     <p>Light surface sprinkles wet only the top 2–3 cm: water evaporates quickly and roots stay shallow, making plants vulnerable to drought.</p>
     <ul class="guide-bullets">
       <li>Run ESP32 cycles long enough (typically 6–12 min) to soak 10–15 cm deep, then wait until soil approaches the lower threshold.</li>
@@ -1251,7 +1255,7 @@ const GUIDE_GRID_EN_HTML = `
       <span class="badge badge-outline"><i data-lucide="cpu"></i> Multi-Zone Sensors</span>
       <span class="muted">EcoGrow ESP32</span>
     </div>
-    <h3>Avoid using a single average moisture value across zones</h3>
+    <h2>Avoid using a single average moisture value across zones</h2>
     <p>Sun exposure, wind, soil mix, and plant species vary: an exposed lawn dries twice as fast as shaded bonsai pots.</p>
     <ul class="guide-bullets">
       <li>Insert moisture probes <strong>5–10 cm</strong> deep in the active root zone, 5–8 cm away from drip emitters for true readings.</li>
@@ -1264,7 +1268,7 @@ const GUIDE_GRID_EN_HTML = `
       <span class="badge badge-amber"><i data-lucide="heart-pulse"></i> Quick Diagnosis</span>
       <span class="muted">Know the Signs</span>
     </div>
-    <h3>Distinguishing Underwatering vs. Overwatering (Root Rot)</h3>
+    <h2>Distinguishing Underwatering vs. Overwatering (Root Rot)</h2>
     <p>Both conditions cause wilting because damaged roots cannot transport water. Adding water to waterlogged roots accelerates decline.</p>
     <div class="compare-grid">
       <div class="compare-box compare-dry">
@@ -1291,7 +1295,7 @@ const GUIDE_GRID_EN_HTML = `
       <span class="badge badge-cyan"><i data-lucide="cloud-sun-rain"></i> Weather Adaptive</span>
       <span class="muted">Automation</span>
     </div>
-    <h3>Adapting irrigation volume to rain, wind, and temperature</h3>
+    <h2>Adapting irrigation volume to rain, wind, and temperature</h2>
     <ul class="guide-bullets">
       <li><strong>Rain / Air Humidity &gt; 80%:</strong> Pause cycles or reduce duration by 30–50% as transpiration slows sharply.</li>
       <li><strong>Heatwaves &gt; 34°C or dry winds:</strong> Boost early-morning duration +25%; add a brief 17:00 cycle for leafy greens.</li>
@@ -1304,7 +1308,7 @@ const GUIDE_GRID_EN_HTML = `
       <span class="badge badge-green"><i data-lucide="sprout"></i> Reference Table</span>
       <span class="muted">Recommended Thresholds</span>
     </div>
-    <h3>Soil Moisture Thresholds &amp; Watering Rhythm by Plant Group</h3>
+    <h2>Soil Moisture Thresholds &amp; Watering Rhythm by Plant Group</h2>
     <div class="guide-table-wrap">
       <table class="log-table">
         <thead>
@@ -2754,7 +2758,7 @@ function buildPlantSelectOptionsHtml(selectedValue) {
     return `<optgroup label="${escapeHtml(isEn && grp.enLabel ? grp.enLabel : grp.label)}">${opts}</optgroup>`;
   }).join('');
 
-  const customLbl = isEn ? '✏️ Custom plant / grass name...' : '✏️ Tự cài tên cây / cỏ khác...';
+  const customLbl = isEn ? 'Custom plant / grass name...' : 'Tự cài tên cây / cỏ khác...';
   return `${groupsHtml}<option value="custom" ${selectedValue === 'custom' ? 'selected' : ''}>${customLbl}</option>`;
 }
 
@@ -2979,6 +2983,9 @@ function applyLanguageStatic(animate = false) {
   document.querySelectorAll('[data-i18n-placeholder]').forEach((inp) => {
     inp.placeholder = t(inp.dataset.i18nPlaceholder);
   });
+
+  const logFilterEl = document.getElementById('logFilter');
+  if (logFilterEl) logFilterEl.setAttribute('aria-label', t('logs.filterLabel'));
 
   renderGuide();
 
@@ -3207,29 +3214,162 @@ function closeMobileSidebar() {
   document.getElementById('sidebarBackdrop')?.classList.remove('open');
 }
 
+// ---------------- Decorative Lucide Icons Helper ----------------
+function markDecorativeLucideIcons() {
+  document.querySelectorAll('svg.lucide:not([aria-hidden])').forEach((svg) => {
+    const owner = svg.closest('button, a, [role="button"], .plant-box-title, .cal-head, .mode-pill, .banner-oppo-loc, .banner-metric-lbl, .badge, .guide-card-head, .auth-logo, .brand-logo, .confirm-icon, .fault-banner-icon');
+    if (!owner) {
+      svg.setAttribute('aria-hidden', 'true');
+      return;
+    }
+    const hasAriaLabel = owner.hasAttribute('aria-label') || owner.hasAttribute('aria-labelledby');
+    const hasText = Boolean((owner.textContent || '').trim());
+    if (hasAriaLabel || hasText || owner.classList.contains('auth-logo') || owner.classList.contains('brand-logo') || owner.classList.contains('confirm-icon') || owner.classList.contains('fault-banner-icon')) {
+      svg.setAttribute('aria-hidden', 'true');
+    }
+  });
+}
+
+function installLucideAriaWrapper() {
+  if (typeof lucide === 'undefined' || typeof lucide.createIcons !== 'function' || lucide._ecoAriaWrapped) return;
+  const orig = lucide.createIcons.bind(lucide);
+  lucide.createIcons = (...args) => {
+    const res = orig(...args);
+    markDecorativeLucideIcons();
+    return res;
+  };
+  lucide._ecoAriaWrapped = true;
+}
+
+// ---------------- Modal Focus Management (WAI-ARIA) ----------------
+const MODAL_STACK_IDS = ['confirmModal', 'addValveModal', 'valveSettingsModal', 'scheduleModal', 'installAppModal'];
+const MODAL_FOCUSABLE_SEL = 'a[href], button:not([disabled]):not([hidden]), input:not([disabled]):not([type="hidden"]):not([hidden]), select:not([disabled]):not([hidden]), textarea:not([disabled]):not([hidden]), [tabindex]:not([tabindex="-1"]):not([hidden])';
+let modalFocusTrapBound = false;
+
+function getTopOpenModal() {
+  for (let i = 0; i < MODAL_STACK_IDS.length; i += 1) {
+    const el = document.getElementById(MODAL_STACK_IDS[i]);
+    if (el && el.classList.contains('open')) return el;
+  }
+  return null;
+}
+
+function getModalFocusable(modalEl) {
+  const dialog = modalEl.querySelector('.modal-dialog') || modalEl;
+  return Array.from(dialog.querySelectorAll(MODAL_FOCUSABLE_SEL)).filter((el) => {
+    if (el.hidden || el.closest('[hidden]')) return false;
+    const style = window.getComputedStyle(el);
+    return style.display !== 'none' && style.visibility !== 'hidden' && el.getClientRects().length > 0;
+  });
+}
+
+function handleModalFocusTrapKeydown(e) {
+  if (e.key !== 'Tab') return;
+  const topModal = getTopOpenModal();
+  if (!topModal) return;
+  const focusables = getModalFocusable(topModal);
+  if (focusables.length === 0) {
+    e.preventDefault();
+    const dlg = topModal.querySelector('.modal-dialog');
+    if (dlg) {
+      if (!dlg.hasAttribute('tabindex')) dlg.setAttribute('tabindex', '-1');
+      dlg.focus();
+    }
+    return;
+  }
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  const active = document.activeElement;
+  if (e.shiftKey) {
+    if (active === first || !topModal.contains(active)) {
+      e.preventDefault();
+      last.focus();
+    }
+  } else if (active === last || !topModal.contains(active)) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
+function activateModalFocus(modalEl) {
+  if (!modalEl) return;
+  if (!modalFocusTrapBound) {
+    document.addEventListener('keydown', handleModalFocusTrapKeydown);
+    modalFocusTrapBound = true;
+  }
+  if (!modalEl._prevFocus && document.activeElement && document.activeElement !== document.body && !modalEl.contains(document.activeElement)) {
+    modalEl._prevFocus = document.activeElement;
+  }
+  const moveFocus = () => {
+    if (!modalEl.classList.contains('open')) return;
+    const focusables = getModalFocusable(modalEl);
+    if (focusables.length > 0) {
+      focusables[0].focus({ preventScroll: true });
+    } else {
+      const dlg = modalEl.querySelector('.modal-dialog');
+      if (dlg) {
+        if (!dlg.hasAttribute('tabindex')) dlg.setAttribute('tabindex', '-1');
+        dlg.focus({ preventScroll: true });
+      }
+    }
+  };
+  if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(moveFocus);
+  else setTimeout(moveFocus, 0);
+}
+
+function releaseModalFocus(modalEl) {
+  if (!modalEl) return;
+  const prev = modalEl._prevFocus;
+  modalEl._prevFocus = null;
+  if (prev && prev.isConnected && typeof prev.focus === 'function') {
+    const nextOpen = getTopOpenModal();
+    if (!nextOpen) {
+      prev.focus({ preventScroll: true });
+    }
+  }
+}
+
 // ---------------- Navigation ----------------
-function switchView(viewId) {
+const VALID_VIEWS = new Set(['overview', 'valves', 'schedules', 'weather', 'analytics', 'mqtt', 'settings', 'guide']);
+
+function getViewFromHash() {
+  const raw = String(window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
+  return VALID_VIEWS.has(raw) ? raw : null;
+}
+
+function switchView(viewId, opts = {}) {
+  const safeView = VALID_VIEWS.has(viewId) ? viewId : 'overview';
+  const prevView = getCurrentViewId();
+
   document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
-  const target = document.getElementById(`view-${viewId}`);
+  const target = document.getElementById(`view-${safeView}`);
   if (target) target.classList.add('active');
 
   document.querySelectorAll('.nav-item, .m-nav-item').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.view === viewId);
+    btn.classList.toggle('active', btn.dataset.view === safeView);
   });
 
   positionNavActivePill(false);
 
-  updatePageTitle(viewId);
+  updatePageTitle(safeView);
   document.querySelector('.topbar')?.classList.remove('topbar-hidden');
   closeMobileSidebar();
 
-  if (viewId === 'weather' || viewId === 'overview') {
+  if (opts.syncHash !== false && window.history && typeof window.history.pushState === 'function') {
+    const nextHash = `#${safeView}`;
+    if (window.location.hash !== nextHash) {
+      if (prevView === safeView) window.history.replaceState(null, '', nextHash);
+      else window.history.pushState(null, '', nextHash);
+    }
+  }
+
+  if (safeView === 'weather' || safeView === 'overview') {
     maybeRefreshWeather(false);
   }
 
-  if (viewId === 'analytics' || viewId === 'overview') {
+  if (safeView === 'analytics' || safeView === 'overview') {
     updateChartsData();
-    if (viewId === 'analytics') {
+    if (safeView === 'analytics') {
       renderHistoryToolbarAndPills();
     }
     setTimeout(() => Object.values(charts).forEach((c) => c && c.resize()), 60);
@@ -3551,6 +3691,7 @@ function openConfirmModal({ title, message, confirmText = '', requireSlide = fal
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
   lucide.createIcons();
+  activateModalFocus(modal);
 }
 
 function closeConfirmModal(confirmed) {
@@ -3561,6 +3702,7 @@ function closeConfirmModal(confirmed) {
   modal.setAttribute('aria-hidden', 'true');
   const cb = confirmModalState;
   confirmModalState = null;
+  releaseModalFocus(modal);
   if (cb) {
     if (confirmed && cb.onConfirm) cb.onConfirm();
     else if (!confirmed && cb.onCancel) cb.onCancel();
@@ -3620,6 +3762,7 @@ function openInstallAppModal() {
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
   lucide.createIcons();
+  activateModalFocus(modal);
 }
 
 function closeInstallAppModal() {
@@ -3627,6 +3770,7 @@ function closeInstallAppModal() {
   if (!modal) return;
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
+  releaseModalFocus(modal);
 }
 
 function initPwaSupport() {
@@ -5741,6 +5885,7 @@ function openAddValveModal() {
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
   lucide.createIcons();
+  activateModalFocus(modal);
 }
 
 function closeAddValveModal() {
@@ -5748,6 +5893,7 @@ function closeAddValveModal() {
   if (!modal) return;
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
+  releaseModalFocus(modal);
 }
 
 function deleteValveById(zoneId) {
@@ -5788,6 +5934,7 @@ function openValveSettingsModal(zoneId) {
   renderValveSettingsModalBody();
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
+  activateModalFocus(modal);
 }
 
 function closeValveSettingsModal() {
@@ -5796,6 +5943,7 @@ function closeValveSettingsModal() {
   activeValveModalId = null;
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
+  releaseModalFocus(modal);
 }
 
 function renderValveSettingsModalBody() {
@@ -5872,6 +6020,7 @@ function renderValveSettingsModalBody() {
 
       <div class="plant-profile-box">
         <div class="plant-box-title">
+          <i data-lucide="sprout" aria-hidden="true"></i>
           <span>${t('valveModal.plantBoxTitle')}</span>
         </div>
         <select id="modalPlantSelect">
@@ -5948,7 +6097,7 @@ function renderValveSettingsModalBody() {
 
       <div class="calibration-box" id="modalCalibrationBox" ${draft.hasSensor ? '' : 'hidden'}>
         <div class="cal-head">
-          <strong>${t('valveModal.calTitle')}</strong>
+          <strong><i data-lucide="ruler" aria-hidden="true"></i><span>${t('valveModal.calTitle')}</span></strong>
           <span class="badge ${z.soilDryRaw !== DEFAULT_SOIL_DRY_RAW || z.soilWetRaw !== DEFAULT_SOIL_WET_RAW ? 'badge-green' : ''}" id="modalCalBadge">${z.soilDryRaw !== DEFAULT_SOIL_DRY_RAW || z.soilWetRaw !== DEFAULT_SOIL_WET_RAW ? t('valveModal.calBadgeCalibrated') : t('valveModal.calBadgeDefault')}</span>
         </div>
         <p class="cal-hint">${t('valveModal.calHint')}</p>
@@ -6486,6 +6635,7 @@ function openScheduleModal(tab = 'smart') {
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
   lucide.createIcons();
+  activateModalFocus(modal);
 }
 
 function openEditScheduleModal(schedId) {
@@ -6514,6 +6664,7 @@ function openEditScheduleModal(schedId) {
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
   lucide.createIcons();
+  activateModalFocus(modal);
 }
 
 function closeScheduleModal() {
@@ -6522,6 +6673,7 @@ function closeScheduleModal() {
   editingScheduleId = null;
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
+  releaseModalFocus(modal);
 }
 
 function switchScheduleModalTab(tab) {
@@ -8363,6 +8515,7 @@ function initMobileTopbarAutoHide() {
 
 // ---------------- Init ----------------
 document.addEventListener('DOMContentLoaded', () => {
+  installLucideAriaWrapper();
   initLanguageSwitcher();
   applyTheme(state.theme);
   applySidebarCollapsed(state.sidebarCollapsed);
@@ -8372,6 +8525,18 @@ document.addEventListener('DOMContentLoaded', () => {
   initMobileTopbarAutoHide();
   renderCitySelectOptions();
   renderAll();
+  const initialHashView = getViewFromHash();
+  if (initialHashView && initialHashView !== 'overview') {
+    switchView(initialHashView, { syncHash: false });
+  }
+  const syncFromHash = () => {
+    const hashView = getViewFromHash();
+    if (hashView && hashView !== getCurrentViewId()) {
+      switchView(hashView, { syncHash: false });
+    }
+  };
+  window.addEventListener('popstate', syncFromHash);
+  window.addEventListener('hashchange', syncFromHash);
   fetchWeather();
   if (!state.simMode) {
     if (state.loggedIn && state.mqttConfig && state.mqttConfig.brokerUrl) {
