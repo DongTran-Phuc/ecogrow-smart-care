@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sương mù (WMO 45, 48 · 6 khung giờ) — WebP + CSS</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: #0f1522;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+    }
+    .head-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: #f1f5f9;
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .switch-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #1a2234;
+      border: 1px solid #2b3852;
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 500;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+    .switch-link:hover {
+      background: #243049;
+      border-color: #3d5075;
+      color: #ffffff;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #141c2c;
+      border: 1px solid #24314a;
+    }
+    .btn-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 10px;
+      background: #0d1320;
+      border: 1px solid #233049;
+    }
+    .pill-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, color 0.2s;
+    }
+    .pill-btn:hover {
+      color: #e2e8f0;
+    }
+    .pill-btn.active {
+      background: #94a3b8;
+      color: #0f172a;
+      font-weight: 600;
+    }
+    .pill-btn.active[data-scene="sunset"] {
+      background: #64748b;
+      color: #f8fafc;
+    }
+    .pill-btn.active[data-scene="evening"],
+    .pill-btn.active[data-scene="midnight"] {
+      background: #4f46e5;
+      color: #ffffff;
+    }
+    .right-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+    }
+    .speed-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .speed-label input[type="range"] {
+      width: 112px;
+      accent-color: #94a3b8;
+      cursor: pointer;
+    }
+    .speed-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: #f1f5f9;
+      min-width: 34px;
+      text-align: right;
+    }
+    .action-btn {
+      appearance: none;
+      border: 1px solid #2c3a55;
+      background: #1b2538;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .action-btn:hover {
+      background: #25334d;
+      border-color: #3d5175;
+    }
+    .stage {
+      position: relative;
+      isolation: isolate;
+      width: 100%;
+      height: clamp(360px, 68vh, 560px);
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.72);
+      background-color: #8b9bb0;
+      transition: background-color 0.55s ease;
+    }
+    .cloud-stack {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      isolation: isolate;
+      pointer-events: none;
+      transition: filter 0.5s ease;
+    }
+    .cloud-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      background-repeat: repeat-x;
+      background-position: 0 0;
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+    .layer-back {
+      background-image: url("./assets/layer_back.webp");
+      z-index: 1;
+    }
+    .layer-hero {
+      background-image: url("./assets/layer_hero.webp");
+      z-index: 2;
+      top: -4px;
+      height: calc(100% + 8px);
+    }
+
+    /* 3 drifting translucent fog/mist bands (pure alpha radial gradients, zero dark boxes) */
+    .fog-band {
+      position: absolute;
+      left: 0;
+      height: 100%;
+      pointer-events: none;
+      will-change: transform, opacity;
+      transition: background 0.55s ease;
+    }
+    .fog-high {
+      top: -8%;
+      z-index: 2;
+      background:
+        radial-gradient(ellipse 32% 28% at 16% 36%, var(--fog-hi) 0%, transparent 72%),
+        radial-gradient(ellipse 36% 30% at 54% 28%, var(--fog-hi) 0%, transparent 74%),
+        radial-gradient(ellipse 30% 26% at 86% 42%, var(--fog-hi) 0%, transparent 72%);
+    }
+    .fog-mid {
+      top: 12%;
+      z-index: 3;
+      background:
+        radial-gradient(ellipse 34% 30% at 22% 56%, var(--fog-mid) 0%, transparent 74%),
+        radial-gradient(ellipse 40% 34% at 62% 50%, var(--fog-mid) 0%, transparent 76%),
+        radial-gradient(ellipse 30% 28% at 90% 58%, var(--fog-mid) 0%, transparent 72%);
+    }
+    .fog-low {
+      top: 26%;
+      z-index: 4;
+      background:
+        radial-gradient(ellipse 38% 36% at 18% 72%, var(--fog-low) 0%, transparent 76%),
+        radial-gradient(ellipse 44% 38% at 58% 76%, var(--fog-low) 0%, transparent 78%),
+        radial-gradient(ellipse 34% 32% at 88% 68%, var(--fog-low) 0%, transparent 74%);
+    }
+
+    .fog-veil {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      transition: background 0.55s ease;
+    }
+
+    /* 6 realistic foggy time-of-day palettes (NO red/orange dusk glow) */
+    .stage.scene-morning {
+      background-color: #96a7bb;
+      --fog-hi: rgba(232, 240, 248, 0.36);
+      --fog-mid: rgba(226, 236, 246, 0.52);
+      --fog-low: rgba(220, 232, 244, 0.66);
+    }
+    .stage.scene-morning .cloud-stack {
+      filter: blur(8px) brightness(1.62) contrast(0.55) saturate(0.35);
+    }
+    .stage.scene-morning .fog-veil {
+      background: linear-gradient(to bottom, rgba(164, 180, 198, 0.28) 0%, rgba(208, 220, 234, 0.30) 56%, rgba(214, 226, 238, 0.72) 100%);
+    }
+
+    .stage.scene-noon {
+      background-color: #8898ac;
+      --fog-hi: rgba(222, 232, 242, 0.34);
+      --fog-mid: rgba(214, 226, 238, 0.48);
+      --fog-low: rgba(208, 220, 234, 0.62);
+    }
+    .stage.scene-noon .cloud-stack {
+      filter: blur(8px) brightness(1.50) contrast(0.58) saturate(0.36);
+    }
+    .stage.scene-noon .fog-veil {
+      background: linear-gradient(to bottom, rgba(138, 154, 174, 0.26) 0%, rgba(190, 204, 220, 0.28) 58%, rgba(198, 212, 226, 0.68) 100%);
+    }
+
+    .stage.scene-afternoon {
+      background-color: #708094;
+      --fog-hi: rgba(198, 210, 224, 0.30);
+      --fog-mid: rgba(190, 204, 218, 0.44);
+      --fog-low: rgba(182, 196, 212, 0.56);
+    }
+    .stage.scene-afternoon .cloud-stack {
+      filter: blur(8px) brightness(1.28) contrast(0.62) saturate(0.42);
+    }
+    .stage.scene-afternoon .fog-veil {
+      background: linear-gradient(to bottom, rgba(96, 112, 132, 0.32) 0%, rgba(158, 174, 192, 0.24) 60%, rgba(164, 180, 198, 0.66) 100%);
+    }
+
+    .stage.scene-sunset {
+      background-color: #465368;
+      --fog-hi: rgba(142, 158, 180, 0.24);
+      --fog-mid: rgba(132, 148, 170, 0.36);
+      --fog-low: rgba(124, 140, 164, 0.48);
+    }
+    .stage.scene-sunset .cloud-stack {
+      filter: blur(9px) brightness(0.96) contrast(0.66) saturate(0.55);
+    }
+    .stage.scene-sunset .fog-veil {
+      background: linear-gradient(to bottom, rgba(48, 60, 78, 0.42) 0%, rgba(92, 108, 130, 0.22) 60%, rgba(102, 118, 140, 0.64) 100%);
+    }
+
+    .stage.scene-evening {
+      background-color: #212c40;
+      --fog-hi: rgba(94, 114, 144, 0.22);
+      --fog-mid: rgba(84, 104, 134, 0.32);
+      --fog-low: rgba(74, 94, 124, 0.44);
+    }
+    .stage.scene-evening .cloud-stack {
+      filter: blur(9px) brightness(0.76) contrast(0.70) saturate(0.68);
+    }
+    .stage.scene-evening .fog-veil {
+      background: linear-gradient(to bottom, rgba(20, 28, 44, 0.48) 0%, rgba(46, 62, 86, 0.22) 60%, rgba(52, 68, 94, 0.66) 100%);
+    }
+
+    .stage.scene-midnight {
+      background-color: #111a2b;
+      --fog-hi: rgba(68, 86, 116, 0.20);
+      --fog-mid: rgba(58, 76, 106, 0.30);
+      --fog-low: rgba(50, 68, 98, 0.42);
+    }
+    .stage.scene-midnight .cloud-stack {
+      filter: blur(10px) brightness(0.56) contrast(0.74) saturate(0.70);
+    }
+    .stage.scene-midnight .fog-veil {
+      background: linear-gradient(to bottom, rgba(9, 14, 24, 0.56) 0%, rgba(28, 40, 62, 0.22) 60%, rgba(30, 44, 68, 0.70) 100%);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #94a3b8;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #141c2c;
+      border: 1px solid #24314a;
+      align-self: flex-start;
+    }
+    @media (max-width: 600px) {
+      .wrap { padding: 14px 12px 22px; }
+      .controls { padding: 9px 10px; }
+      .speed-label input[type="range"] { width: 96px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <div>
+        <h1 class="title">Sương mù — 6 khung giờ (WMO 45, 48 · WebP + CSS)</h1>
+        <p class="sub">Nền mây mờ dịu kết hợp 3 dải sương trong suốt trôi chậm; chiều tà chuyển xám lạnh tự nhiên (không vầng đỏ)</p>
+      </div>
+      <div class="head-links">
+        <a class="switch-link" href="./index.html">&larr; Danh sách nháp</a>
+        <a class="switch-link" href="./sky-webp.html">Bộ tổng hợp 48 cảnh &rarr;</a>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="Điều khiển sương mù">
+      <div class="btn-group" role="group" aria-label="Khung giờ trong ngày">
+        <button data-scene="morning" type="button" class="pill-btn scene-btn active">Sáng</button>
+        <button data-scene="noon" type="button" class="pill-btn scene-btn">Trưa</button>
+        <button data-scene="afternoon" type="button" class="pill-btn scene-btn">Chiều</button>
+        <button data-scene="sunset" type="button" class="pill-btn scene-btn">Chiều tà</button>
+        <button data-scene="evening" type="button" class="pill-btn scene-btn">Tối</button>
+        <button data-scene="midnight" type="button" class="pill-btn scene-btn">Đêm muộn</button>
+      </div>
+
+      <div class="right-controls">
+        <label class="speed-label">
+          <span>Tốc độ</span>
+          <input id="speedRange" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+          <span id="speedVal" class="speed-val">1.0×</span>
+        </label>
+        <button id="toggleBtn" type="button" class="action-btn">Tạm dừng</button>
+      </div>
+    </section>
+
+    <div id="stage" class="stage scene-morning" aria-label="Mô phỏng sương mù 6 khung giờ bằng WebP và CSS">
+      <div class="cloud-stack">
+        <div id="layerBack" class="cloud-layer layer-back"></div>
+        <div id="layerHero" class="cloud-layer layer-hero"></div>
+      </div>
+      <div id="fogHigh" class="fog-band fog-high"></div>
+      <div id="fogMid" class="fog-band fog-mid"></div>
+      <div id="fogLow" class="fog-band fog-low"></div>
+      <div class="fog-veil"></div>
+    </div>
+
+    <div id="statusBadge" class="status-pill">WebP + CSS · Sương mù (WMO 45, 48) · Sáng · Đang chạy</div>
+  </main>
+
+  <script>
+    (function () {
+      const stageEl = document.getElementById('stage');
+      const layerBack = document.getElementById('layerBack');
+      const layerHero = document.getElementById('layerHero');
+      const fogHigh = document.getElementById('fogHigh');
+      const fogMid = document.getElementById('fogMid');
+      const fogLow = document.getElementById('fogLow');
+      const speedRange = document.getElementById('speedRange');
+      const speedVal = document.getElementById('speedVal');
+      const toggleBtn = document.getElementById('toggleBtn');
+      const statusBadge = document.getElementById('statusBadge');
+      const sceneBtns = Array.from(document.querySelectorAll('.scene-btn'));
+
+      const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+      const TIME_LABELS = {
+        morning: 'Sáng', noon: 'Trưa', afternoon: 'Chiều',
+        sunset: 'Chiều tà', evening: 'Tối', midnight: 'Đêm muộn',
+      };
+
+      const state = {
+        scene: 'morning',
+        speed: 1.0,
+        simTime: 0,
+        paused: reducedMotion,
+      };
+
+      let geom = { w: 800, backW: 800, heroW: 780, fogW: 1600 };
+
+      function syncGeometry() {
+        const rect = stageEl.getBoundingClientRect();
+        const w = Math.max(320, rect.width || 800);
+        const h = Math.max(200, rect.height || 460);
+        const backW = Math.round(h * 2.17);
+        const heroW = Math.round(h * 2.10);
+        const fogW = Math.round(w * 2.0);
+        geom = { w, backW, heroW, fogW };
+
+        const setSpan = (el, unitW) => {
+          const span = Math.ceil((w + unitW) / unitW) * unitW + unitW;
+          el.style.width = `${span}px`;
+          el.style.backgroundSize = `${unitW}px 100%`;
+        };
+        setSpan(layerBack, backW);
+        setSpan(layerHero, heroW);
+
+        fogHigh.style.width = `${fogW}px`;
+        fogMid.style.width = `${fogW}px`;
+        fogLow.style.width = `${fogW}px`;
+      }
+
+      function applyFrame() {
+        const t = state.simTime;
+        const backX = -geom.backW + ((t / 76) % 1) * geom.backW;
+        const heroX = -geom.heroW + (((t / 58) + 0.18) % 1) * geom.heroW;
+
+        layerBack.style.transform = `translate3d(${backX.toFixed(2)}px, 0, 0)`;
+        layerBack.style.opacity = '0.52';
+        layerHero.style.transform = `translate3d(${heroX.toFixed(2)}px, ${(Math.sin(t * 0.16) * 2).toFixed(2)}px, 0)`;
+        layerHero.style.opacity = '0.46';
+
+        // Gentle back-and-forth horizontal mist drift with breathing opacity
+        const maxShift = geom.w * 0.45;
+        const hiX = -maxShift * (0.5 + 0.5 * Math.sin(t * 0.085));
+        const midX = -maxShift * (0.5 + 0.5 * Math.sin(t * 0.115 + 1.8));
+        const lowX = -maxShift * (0.5 + 0.5 * Math.sin(t * 0.145 + 3.6));
+
+        fogHigh.style.transform = `translate3d(${hiX.toFixed(1)}px, ${(Math.sin(t * 0.22) * 5).toFixed(1)}px, 0)`;
+        fogHigh.style.opacity = (0.76 + 0.18 * Math.sin(t * 0.19)).toFixed(3);
+
+        fogMid.style.transform = `translate3d(${midX.toFixed(1)}px, ${(Math.cos(t * 0.19) * 6).toFixed(1)}px, 0)`;
+        fogMid.style.opacity = (0.82 + 0.16 * Math.cos(t * 0.16 + 0.8)).toFixed(3);
+
+        fogLow.style.transform = `translate3d(${lowX.toFixed(1)}px, ${(Math.sin(t * 0.17 + 1.2) * 5).toFixed(1)}px, 0)`;
+        fogLow.style.opacity = (0.88 + 0.12 * Math.sin(t * 0.14 + 2.1)).toFixed(3);
+      }
+
+      function updateUI() {
+        stageEl.className = `stage scene-${state.scene}`;
+        sceneBtns.forEach((b) => b.classList.toggle('active', b.dataset.scene === state.scene));
+        speedVal.textContent = `${state.speed.toFixed(1)}×`;
+        toggleBtn.textContent = state.paused ? 'Chạy' : 'Tạm dừng';
+        const tLabel = TIME_LABELS[state.scene];
+        statusBadge.textContent = state.paused
+          ? (reducedMotion && state.simTime === 0
+              ? `WebP + CSS · Sương mù (WMO 45, 48) · ${tLabel} · Giảm chuyển động`
+              : `WebP + CSS · Sương mù (WMO 45, 48) · ${tLabel} · Tạm dừng`)
+          : `WebP + CSS · Sương mù (WMO 45, 48) · ${tLabel} · Đang chạy`;
+        applyFrame();
+      }
+
+      sceneBtns.forEach((b) => {
+        b.addEventListener('click', () => {
+          state.scene = b.dataset.scene;
+          updateUI();
+        });
+      });
+
+      speedRange.addEventListener('input', () => {
+        state.speed = Number(speedRange.value) || 1.0;
+        speedVal.textContent = `${state.speed.toFixed(1)}×`;
+      });
+
+      toggleBtn.addEventListener('click', () => {
+        state.paused = !state.paused;
+        last = performance.now();
+        updateUI();
+      });
+
+      window.addEventListener('resize', () => {
+        syncGeometry();
+        applyFrame();
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        last = performance.now();
+      });
+
+      let last = performance.now();
+      syncGeometry();
+      updateUI();
+
+      function tick(now) {
+        requestAnimationFrame(tick);
+        if (document.hidden || state.paused) {
+          last = now;
+          return;
+        }
+        const dt = Math.min(0.05, (now - last) / 1000) * state.speed;
+        last = now;
+        state.simTime += dt;
+        applyFrame();
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

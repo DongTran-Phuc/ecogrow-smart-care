@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoGrow — Bộ tổng hợp bầu trời WebP + Canvas (48 cảnh WMO)</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: #0f1522;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 20px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+    }
+    .head-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 650;
+      color: #f1f5f9;
+      letter-spacing: -0.015em;
+    }
+    .sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .switch-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #1a2234;
+      border: 1px solid #2b3852;
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 500;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+    .switch-link:hover {
+      background: #243049;
+      border-color: #3d5075;
+      color: #ffffff;
+    }
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 11px 13px;
+      border-radius: 14px;
+      background: #141c2c;
+      border: 1px solid #24314a;
+    }
+    .ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+    }
+    .ctrl-label-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .ctrl-tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      min-width: 66px;
+    }
+    .btn-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 10px;
+      background: #0d1320;
+      border: 1px solid #233049;
+    }
+    .pill-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, color 0.2s;
+    }
+    .pill-btn:hover {
+      color: #e2e8f0;
+    }
+    .weather-btn.active {
+      background: #0ea5e9;
+      color: #082f49;
+      font-weight: 650;
+    }
+    .weather-btn.active[data-weather="fog"] {
+      background: #94a3b8;
+      color: #0f172a;
+    }
+    .weather-btn.active[data-weather="light-rain"],
+    .weather-btn.active[data-weather="heavy-rain"] {
+      background: #0284c7;
+      color: #f0f9ff;
+    }
+    .weather-btn.active[data-weather="storm"] {
+      background: #6366f1;
+      color: #eef2ff;
+    }
+    .weather-btn.active[data-weather="snow"] {
+      background: #bae6fd;
+      color: #0c4a6e;
+    }
+    .time-btn.active {
+      background: #f59e0b;
+      color: #111827;
+      font-weight: 650;
+    }
+    .time-btn.active[data-time="sunset"] {
+      background: #ea580c;
+      color: #fff7ed;
+    }
+    .controls.cool-dusk .time-btn.active[data-time="sunset"] {
+      background: #475569;
+      color: #f8fafc;
+    }
+    .time-btn.active[data-time="evening"],
+    .time-btn.active[data-time="midnight"] {
+      background: #4f46e5;
+      color: #ffffff;
+    }
+    .right-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+    }
+    .speed-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .speed-label input[type="range"] {
+      width: 112px;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+    .speed-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: #f1f5f9;
+      min-width: 34px;
+      text-align: right;
+    }
+    .action-btn {
+      appearance: none;
+      border: 1px solid #2c3a55;
+      background: #1b2538;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .action-btn:hover {
+      background: #25334d;
+      border-color: #3d5175;
+    }
+
+    /* Stage */
+    .stage {
+      position: relative;
+      isolation: isolate;
+      width: 100%;
+      height: clamp(380px, 68vh, 570px);
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.76);
+      background: linear-gradient(155deg, #0b4eb4 0%, #2279de 48%, #6eb7f7 100%);
+      transition: background 0.55s ease;
+    }
+
+    /* Sky gradients by weather x time (golden/coral sunset ONLY for clear & partly) */
+    .stage.w-clear.t-morning   { background: linear-gradient(155deg, #1b69c9 0%, #4c9be8 52%, #98d4fa 100%); }
+    .stage.w-clear.t-noon      { background: linear-gradient(155deg, #0b4eb4 0%, #2279de 48%, #6eb7f7 100%); }
+    .stage.w-clear.t-afternoon { background: linear-gradient(160deg, #1556ad 0%, #3882d4 46%, #88bce8 82%, #c5d6e6 100%); }
+    .stage.w-clear.t-sunset    { background: linear-gradient(175deg, #1c2e63 0%, #4d497b 32%, #b0626f 62%, #e28d5b 84%, #f5bd71 100%); }
+    .stage.w-clear.t-evening   { background: linear-gradient(175deg, #0a132c 0%, #14234a 42%, #223869 78%, #304b7c 100%); }
+    .stage.w-clear.t-midnight  { background: linear-gradient(175deg, #030712 0%, #081024 38%, #0f1b38 74%, #162447 100%); }
+
+    .stage.w-partly.t-morning   { background: linear-gradient(180deg, #2473cc 0%, #4f9ce8 46%, #88c5f6 82%, #bce0fb 100%); }
+    .stage.w-partly.t-noon      { background: linear-gradient(180deg, #1759b8 0%, #2f7bd6 42%, #5ea4ec 78%, #85bff4 100%); }
+    .stage.w-partly.t-afternoon { background: linear-gradient(180deg, #1d4a8e 0%, #3d6fb2 45%, #7598c4 78%, #c4b8b4 100%); }
+    .stage.w-partly.t-sunset    { background: linear-gradient(180deg, #213063 0%, #584c7c 32%, #ae6572 62%, #e08d5b 86%, #f0ba73 100%); }
+    .stage.w-partly.t-evening   { background: linear-gradient(180deg, #0b1530 0%, #16264e 44%, #243b6b 78%, #314b7e 100%); }
+    .stage.w-partly.t-midnight  { background: linear-gradient(180deg, #040814 0%, #091228 40%, #111f3f 76%, #18294f 100%); }
+
+    .stage.w-overcast.t-morning   { background: #63768d; }
+    .stage.w-overcast.t-noon      { background: #536378; }
+    .stage.w-overcast.t-afternoon { background: #495566; }
+    .stage.w-overcast.t-sunset    { background: #2a3345; }
+    .stage.w-overcast.t-evening   { background: #1a2335; }
+    .stage.w-overcast.t-midnight  { background: #0e1524; }
+
+    .stage.w-fog.t-morning   { background: #96a7bb; --fog-hi: rgba(232,240,248,.36); --fog-mid: rgba(226,236,246,.52); --fog-low: rgba(220,232,244,.66); }
+    .stage.w-fog.t-noon      { background: #8898ac; --fog-hi: rgba(222,232,242,.34); --fog-mid: rgba(214,226,238,.48); --fog-low: rgba(208,220,234,.62); }
+    .stage.w-fog.t-afternoon { background: #708094; --fog-hi: rgba(198,210,224,.30); --fog-mid: rgba(190,204,218,.44); --fog-low: rgba(182,196,212,.56); }
+    .stage.w-fog.t-sunset    { background: #465368; --fog-hi: rgba(142,158,180,.24); --fog-mid: rgba(132,148,170,.36); --fog-low: rgba(124,140,164,.48); }
+    .stage.w-fog.t-evening   { background: #212c40; --fog-hi: rgba(94,114,144,.22);  --fog-mid: rgba(84,104,134,.32);  --fog-low: rgba(74,94,124,.44); }
+    .stage.w-fog.t-midnight  { background: #111a2b; --fog-hi: rgba(68,86,116,.20);   --fog-mid: rgba(58,76,106,.30);   --fog-low: rgba(50,68,98,.42); }
+
+    .stage.w-light-rain.t-morning,
+    .stage.w-heavy-rain.t-morning   { background: #4f6277; }
+    .stage.w-light-rain.t-noon,
+    .stage.w-heavy-rain.t-noon      { background: #435368; }
+    .stage.w-light-rain.t-afternoon,
+    .stage.w-heavy-rain.t-afternoon { background: #394658; }
+    .stage.w-light-rain.t-sunset,
+    .stage.w-heavy-rain.t-sunset    { background: #253042; }
+    .stage.w-light-rain.t-evening,
+    .stage.w-heavy-rain.t-evening   { background: #161f30; }
+    .stage.w-light-rain.t-midnight,
+    .stage.w-heavy-rain.t-midnight  { background: #0b111e; }
+
+    .stage.w-storm.t-morning   { background: #344152; }
+    .stage.w-storm.t-noon      { background: #2a3546; }
+    .stage.w-storm.t-afternoon { background: #232c3c; }
+    .stage.w-storm.t-sunset    { background: #182030; }
+    .stage.w-storm.t-evening   { background: #0f1626; }
+    .stage.w-storm.t-midnight  { background: #080d18; }
+
+    .stage.w-snow.t-morning   { background: #829ab3; }
+    .stage.w-snow.t-noon      { background: #7088a1; }
+    .stage.w-snow.t-afternoon { background: #5e748c; }
+    .stage.w-snow.t-sunset    { background: #35445c; }
+    .stage.w-snow.t-evening   { background: #1b2842; }
+    .stage.w-snow.t-midnight  { background: #0e182d; }
+
+    /* Direct children of #stage — no wrapping stacking context around mix-blend-mode elements */
+    .sunset-glow {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.55s ease;
+      background: radial-gradient(ellipse 88% 50% at 76% 84%, rgba(255, 188, 102, 0.56) 0%, rgba(238, 124, 88, 0.24) 46%, transparent 78%);
+    }
+    .stage.w-clear.t-sunset .sunset-glow,
+    .stage.w-partly.t-sunset .sunset-glow {
+      opacity: 1;
+    }
+    .stage.w-partly.t-afternoon .sunset-glow {
+      opacity: 0.26;
+    }
+
+    /* Night elements (direct children of #stage) */
+    .stars-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.55s ease;
+    }
+    .stage.w-clear.t-evening .stars-wrap,
+    .stage.w-clear.t-midnight .stars-wrap,
+    .stage.w-partly.t-evening .stars-wrap,
+    .stage.w-partly.t-midnight .stars-wrap {
+      opacity: 1;
+    }
+    .star {
+      position: absolute;
+      border-radius: 50%;
+      will-change: opacity;
+    }
+    .shooting-star {
+      position: absolute;
+      z-index: 2;
+      width: 110px;
+      height: 1.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(215, 232, 255, 0.72) 72%, rgba(255, 255, 255, 0.98) 100%);
+      filter: drop-shadow(0 0 4px rgba(190, 220, 255, 0.8));
+      opacity: 0;
+      transform-origin: right center;
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+    .moon-halo {
+      position: absolute;
+      z-index: 1;
+      border-radius: 50%;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(215, 232, 255, 0.34) 0%, rgba(155, 192, 245, 0.14) 30%, rgba(110, 155, 230, 0.04) 56%, transparent 74%);
+      opacity: 0;
+      will-change: transform, opacity;
+      transform-origin: center center;
+      transition: opacity 0.55s ease;
+    }
+    .moon {
+      position: absolute;
+      z-index: 2;
+      border-radius: 50%;
+      overflow: hidden;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at 36% 30%, rgba(255, 255, 255, 1) 0%, rgba(242, 246, 255, 0.96) 40%, rgba(208, 222, 244, 0.92) 76%, rgba(176, 196, 226, 0.88) 100%);
+      box-shadow: 0 0 26px rgba(212, 230, 255, 0.50), 0 0 60px rgba(135, 175, 240, 0.22);
+      transition: opacity 0.55s ease;
+    }
+    .moon::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 64% 38%, rgba(138, 158, 192, 0.20) 0%, transparent 18%),
+        radial-gradient(circle at 46% 64%, rgba(132, 152, 186, 0.18) 0%, transparent 15%),
+        radial-gradient(circle at 70% 62%, rgba(128, 148, 182, 0.14) 0%, transparent 11%),
+        radial-gradient(circle at 30% 44%, rgba(152, 170, 198, 0.12) 0%, transparent 10%);
+    }
+    .moon::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      opacity: 0;
+      transition: opacity 0.55s ease, transform 0.55s ease;
+      background: radial-gradient(circle at 32% 38%, rgba(14, 27, 56, 0.92) 0%, rgba(14, 27, 56, 0.82) 48%, rgba(14, 27, 56, 0) 74%);
+    }
+    .stage.t-evening .moon::after  { opacity: 0.72; transform: translate(-34%, -10%) scale(1.06); }
+    .stage.t-midnight .moon::after { opacity: 0.14; transform: translate(-54%, -10%) scale(1.02); }
+
+    /* Sun layers directly under #stage with mix-blend-mode: screen + radial mask */
+    .sun-layer {
+      position: absolute;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: contain;
+      -webkit-mask-image: radial-gradient(circle, #000 32%, transparent 71%);
+      mask-image: radial-gradient(circle, #000 32%, transparent 71%);
+      will-change: transform, opacity;
+      transform-origin: center center;
+      transition: opacity 0.55s ease;
+    }
+    .sun-rays   { background-image: url("./assets/sunny_rays.webp"); z-index: 2; }
+    .sun-corona { background-image: url("./assets/sunny_corona.webp"); z-index: 3; }
+    .stage:not(.w-clear) .sun-layer,
+    .stage.t-evening .sun-layer,
+    .stage.t-midnight .sun-layer {
+      opacity: 0 !important;
+      visibility: hidden;
+    }
+    .stage.t-morning .sun-corona   { filter: brightness(0.95) saturate(0.82); }
+    .stage.t-afternoon .sun-corona { filter: sepia(0.18) saturate(1.22); }
+    .stage.t-afternoon .sun-rays   { filter: sepia(0.24) saturate(1.32); }
+    .stage.t-sunset .sun-corona    { filter: sepia(0.55) saturate(2.1) hue-rotate(-18deg); }
+    .stage.t-sunset .sun-rays      { filter: sepia(0.62) saturate(2.2) hue-rotate(-20deg); }
+
+    .bokeh {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 4;
+      will-change: transform, opacity;
+      transition: opacity 0.55s ease;
+    }
+    .stage:not(.w-clear) .bokeh,
+    .stage.t-evening .bokeh,
+    .stage.t-midnight .bokeh {
+      opacity: 0 !important;
+      visibility: hidden;
+    }
+    .motes-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      overflow: hidden;
+      transition: opacity 0.55s ease;
+    }
+    .stage:not(.w-clear) .motes-wrap,
+    .stage.t-evening .motes-wrap,
+    .stage.t-midnight .motes-wrap {
+      opacity: 0;
+      visibility: hidden;
+    }
+    .mote {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 249, 224, 0.85) 0%, rgba(255, 245, 205, 0) 72%);
+      will-change: transform, opacity;
+    }
+    .stage.t-sunset .mote {
+      background: radial-gradient(circle, rgba(255, 212, 146, 0.92) 0%, rgba(255, 168, 92, 0) 74%);
+    }
+
+    /* Cloud stacks above moon & stars */
+    .cloud-stack {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      isolation: isolate;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.5s ease, filter 0.5s ease;
+    }
+    .stage.w-partly .partly-stack { opacity: 1; }
+    .stage.w-overcast .overcast-stack,
+    .stage.w-fog .overcast-stack,
+    .stage.w-light-rain .overcast-stack,
+    .stage.w-heavy-rain .overcast-stack,
+    .stage.w-storm .overcast-stack,
+    .stage.w-snow .overcast-stack {
+      opacity: 1;
+    }
+
+    .cloud-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      background-repeat: repeat-x;
+      background-position: 0 0;
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+    .partly-back { background-image: url("./assets/partly_back.webp"); z-index: 1; }
+    .partly-hero { background-image: url("./assets/partly_hero.webp"); z-index: 2; top: -4px; height: calc(100% + 8px); }
+    .partly-wisp { background-image: url("./assets/partly_wisp.webp"); z-index: 3; top: -6px; height: calc(100% + 12px); }
+
+    .overcast-back { background-image: url("./assets/layer_back.webp"); z-index: 1; }
+    .overcast-hero { background-image: url("./assets/layer_hero.webp"); z-index: 2; top: -4px; height: calc(100% + 8px); }
+    .overcast-wisp { background-image: url("./assets/layer_wisp.webp"); z-index: 3; top: -6px; height: calc(100% + 12px); }
+
+    /* Filters: partly cloudy */
+    .stage.w-partly.t-morning .partly-stack   { filter: brightness(1.02) contrast(0.98); }
+    .stage.w-partly.t-noon .partly-stack      { filter: none; }
+    .stage.w-partly.t-afternoon .partly-stack { filter: sepia(0.14) saturate(1.08) brightness(0.96); }
+    .stage.w-partly.t-sunset .partly-stack    { filter: sepia(0.46) saturate(1.6) hue-rotate(-18deg) brightness(0.90) contrast(1.06); }
+    .stage.w-partly.t-evening .partly-stack   { filter: brightness(0.36) sepia(0.28) hue-rotate(185deg) saturate(1.45) contrast(1.12); }
+    .stage.w-partly.t-midnight .partly-stack  { filter: brightness(0.24) sepia(0.32) hue-rotate(190deg) saturate(1.55) contrast(1.18); }
+
+    /* Filters: overcast (realistic cool dusk) */
+    .stage.w-overcast.t-morning .overcast-stack   { filter: brightness(1.42) contrast(0.86) saturate(0.62); }
+    .stage.w-overcast.t-noon .overcast-stack      { filter: brightness(1.36) contrast(0.88) saturate(0.60); }
+    .stage.w-overcast.t-afternoon .overcast-stack { filter: brightness(1.16) contrast(0.94) sepia(0.14) saturate(0.78); }
+    .stage.w-overcast.t-sunset .overcast-stack    { filter: brightness(0.96) contrast(1.04) saturate(0.86); }
+    .stage.w-overcast.t-evening .overcast-stack   { filter: brightness(0.92) contrast(1.08) saturate(0.96); }
+    .stage.w-overcast.t-midnight .overcast-stack  { filter: brightness(0.68) contrast(1.20) saturate(0.90); }
+
+    /* Filters: fog */
+    .stage.w-fog.t-morning .overcast-stack   { filter: blur(8px) brightness(1.62) contrast(0.55) saturate(0.35); }
+    .stage.w-fog.t-noon .overcast-stack      { filter: blur(8px) brightness(1.50) contrast(0.58) saturate(0.36); }
+    .stage.w-fog.t-afternoon .overcast-stack { filter: blur(8px) brightness(1.28) contrast(0.62) saturate(0.42); }
+    .stage.w-fog.t-sunset .overcast-stack    { filter: blur(9px) brightness(0.96) contrast(0.66) saturate(0.55); }
+    .stage.w-fog.t-evening .overcast-stack   { filter: blur(9px) brightness(0.76) contrast(0.70) saturate(0.68); }
+    .stage.w-fog.t-midnight .overcast-stack  { filter: blur(10px) brightness(0.56) contrast(0.74) saturate(0.70); }
+
+    /* Filters: light rain (realistic cool dusk) */
+    .stage.w-light-rain.t-morning .overcast-stack   { filter: brightness(1.16) contrast(0.92) saturate(0.72); }
+    .stage.w-light-rain.t-noon .overcast-stack      { filter: brightness(1.06) contrast(0.96) saturate(0.70); }
+    .stage.w-light-rain.t-afternoon .overcast-stack { filter: brightness(0.96) contrast(1.02) saturate(0.78); }
+    .stage.w-light-rain.t-sunset .overcast-stack    { filter: brightness(0.84) contrast(1.06) saturate(0.82); }
+    .stage.w-light-rain.t-evening .overcast-stack   { filter: brightness(0.78) contrast(1.14) saturate(0.92); }
+    .stage.w-light-rain.t-midnight .overcast-stack  { filter: brightness(0.56) contrast(1.22) saturate(0.86); }
+
+    /* Filters: heavy rain (realistic cool dusk) */
+    .stage.w-heavy-rain.t-morning .overcast-stack   { filter: brightness(0.86) contrast(1.08) saturate(0.66); }
+    .stage.w-heavy-rain.t-noon .overcast-stack      { filter: brightness(0.78) contrast(1.12) saturate(0.64); }
+    .stage.w-heavy-rain.t-afternoon .overcast-stack { filter: brightness(0.70) contrast(1.16) saturate(0.72); }
+    .stage.w-heavy-rain.t-sunset .overcast-stack    { filter: brightness(0.62) contrast(1.18) saturate(0.76); }
+    .stage.w-heavy-rain.t-evening .overcast-stack   { filter: brightness(0.56) contrast(1.24) saturate(0.88); }
+    .stage.w-heavy-rain.t-midnight .overcast-stack  { filter: brightness(0.40) contrast(1.30) saturate(0.82); }
+
+    /* Filters: storm (WMO 95–99) */
+    .stage.w-storm.t-morning .overcast-stack   { filter: brightness(0.66) contrast(1.22) saturate(0.68); }
+    .stage.w-storm.t-noon .overcast-stack      { filter: brightness(0.58) contrast(1.26) saturate(0.66); }
+    .stage.w-storm.t-afternoon .overcast-stack { filter: brightness(0.52) contrast(1.28) saturate(0.70); }
+    .stage.w-storm.t-sunset .overcast-stack    { filter: brightness(0.44) contrast(1.30) saturate(0.74); }
+    .stage.w-storm.t-evening .overcast-stack   { filter: brightness(0.38) contrast(1.32) saturate(0.80); }
+    .stage.w-storm.t-midnight .overcast-stack  { filter: brightness(0.28) contrast(1.36) saturate(0.78); }
+
+    /* Filters: snow (realistic cool dusk) */
+    .stage.w-snow.t-morning .overcast-stack   { filter: brightness(1.60) contrast(0.78) saturate(0.50); }
+    .stage.w-snow.t-noon .overcast-stack      { filter: brightness(1.48) contrast(0.82) saturate(0.48); }
+    .stage.w-snow.t-afternoon .overcast-stack { filter: brightness(1.32) contrast(0.86) saturate(0.58); }
+    .stage.w-snow.t-sunset .overcast-stack    { filter: brightness(1.04) contrast(0.96) saturate(0.72); }
+    .stage.w-snow.t-evening .overcast-stack   { filter: brightness(0.92) contrast(1.04) saturate(0.82); }
+    .stage.w-snow.t-midnight .overcast-stack  { filter: brightness(0.68) contrast(1.14) saturate(0.78); }
+
+    /* Fog drifting alpha mist bands */
+    .fog-band {
+      position: absolute;
+      left: 0;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0;
+      will-change: transform, opacity;
+      transition: opacity 0.55s ease, background 0.55s ease;
+    }
+    .fog-high {
+      top: -8%;
+      z-index: 4;
+      background:
+        radial-gradient(ellipse 32% 28% at 16% 36%, var(--fog-hi, transparent) 0%, transparent 72%),
+        radial-gradient(ellipse 36% 30% at 54% 28%, var(--fog-hi, transparent) 0%, transparent 74%),
+        radial-gradient(ellipse 30% 26% at 86% 42%, var(--fog-hi, transparent) 0%, transparent 72%);
+    }
+    .fog-mid {
+      top: 12%;
+      z-index: 5;
+      background:
+        radial-gradient(ellipse 34% 30% at 22% 56%, var(--fog-mid, transparent) 0%, transparent 74%),
+        radial-gradient(ellipse 40% 34% at 62% 50%, var(--fog-mid, transparent) 0%, transparent 76%),
+        radial-gradient(ellipse 30% 28% at 90% 58%, var(--fog-mid, transparent) 0%, transparent 72%);
+    }
+    .fog-low {
+      top: 26%;
+      z-index: 6;
+      background:
+        radial-gradient(ellipse 38% 36% at 18% 72%, var(--fog-low, transparent) 0%, transparent 76%),
+        radial-gradient(ellipse 44% 38% at 58% 76%, var(--fog-low, transparent) 0%, transparent 78%),
+        radial-gradient(ellipse 34% 32% at 88% 68%, var(--fog-low, transparent) 0%, transparent 74%);
+    }
+    .stage:not(.w-fog) .fog-band {
+      opacity: 0 !important;
+      visibility: hidden;
+    }
+
+    /* Lightning & precipitation canvas */
+    .lightning-flash {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0;
+      background:
+        radial-gradient(ellipse 68% 48% at 36% 18%, rgba(226, 240, 255, 0.62) 0%, rgba(180, 210, 255, 0.22) 42%, transparent 72%),
+        linear-gradient(180deg, rgba(220, 236, 255, 0.28) 0%, transparent 62%);
+    }
+    #precipCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* Rain mist overlay */
+    .rain-mist {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.5s ease, background 0.55s ease;
+    }
+    .stage.w-light-rain .rain-mist {
+      opacity: 0.7;
+      background: linear-gradient(to top, rgba(165, 192, 222, 0.16) 0%, transparent 32%);
+    }
+    .stage.w-heavy-rain .rain-mist {
+      opacity: 1;
+      background: linear-gradient(to top, rgba(140, 168, 204, 0.28) 0%, rgba(110, 136, 172, 0.08) 42%, transparent 68%);
+    }
+    .stage.w-storm .rain-mist {
+      opacity: 1;
+      background: linear-gradient(to top, rgba(118, 146, 186, 0.30) 0%, rgba(84, 108, 144, 0.12) 44%, transparent 72%);
+    }
+    .stage.w-light-rain.t-sunset .rain-mist,
+    .stage.w-light-rain.t-evening .rain-mist,
+    .stage.w-light-rain.t-midnight .rain-mist,
+    .stage.w-heavy-rain.t-sunset .rain-mist,
+    .stage.w-heavy-rain.t-evening .rain-mist,
+    .stage.w-heavy-rain.t-midnight .rain-mist,
+    .stage.w-storm.t-sunset .rain-mist,
+    .stage.w-storm.t-evening .rain-mist,
+    .stage.w-storm.t-midnight .rain-mist {
+      background: linear-gradient(to top, rgba(95, 128, 175, 0.18) 0%, transparent 36%);
+    }
+
+    /* Horizon fade overlay */
+    .horizon-fade {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      pointer-events: none;
+      transition: background 0.55s ease;
+    }
+    .stage.w-clear.t-morning .horizon-fade   { background: linear-gradient(to bottom, transparent 70%, rgba(152, 212, 250, 0.22) 100%); }
+    .stage.w-clear.t-noon .horizon-fade      { background: linear-gradient(to bottom, transparent 70%, rgba(110, 183, 247, 0.16) 100%); }
+    .stage.w-clear.t-afternoon .horizon-fade { background: linear-gradient(to bottom, transparent 68%, rgba(197, 214, 230, 0.22) 100%); }
+    .stage.w-clear.t-sunset .horizon-fade    { background: linear-gradient(to bottom, rgba(20, 26, 56, 0.18) 0%, transparent 26%, transparent 72%, rgba(245, 189, 113, 0.26) 100%); }
+    .stage.w-clear.t-evening .horizon-fade   { background: linear-gradient(to bottom, rgba(6, 11, 24, 0.24) 0%, transparent 22%, transparent 66%, rgba(48, 75, 124, 0.34) 100%); }
+    .stage.w-clear.t-midnight .horizon-fade  { background: linear-gradient(to bottom, rgba(2, 5, 12, 0.35) 0%, transparent 22%, transparent 66%, rgba(22, 36, 71, 0.42) 100%); }
+
+    .stage.w-partly.t-morning .horizon-fade   { background: linear-gradient(to bottom, rgba(28, 96, 182, 0.14) 0%, transparent 20%, transparent 72%, rgba(188, 224, 251, 0.78) 100%); }
+    .stage.w-partly.t-noon .horizon-fade      { background: linear-gradient(to bottom, rgba(17, 74, 158, 0.14) 0%, transparent 18%, transparent 72%, rgba(133, 191, 244, 0.82) 100%); }
+    .stage.w-partly.t-afternoon .horizon-fade { background: linear-gradient(to bottom, rgba(20, 56, 114, 0.18) 0%, transparent 20%, transparent 70%, rgba(196, 184, 180, 0.78) 100%); }
+    .stage.w-partly.t-sunset .horizon-fade    { background: linear-gradient(to bottom, rgba(24, 30, 62, 0.24) 0%, transparent 22%, transparent 66%, rgba(230, 146, 94, 0.72) 100%); }
+    .stage.w-partly.t-evening .horizon-fade   { background: linear-gradient(to bottom, rgba(7, 13, 28, 0.30) 0%, transparent 24%, transparent 66%, rgba(36, 56, 96, 0.76) 100%); }
+    .stage.w-partly.t-midnight .horizon-fade  { background: linear-gradient(to bottom, rgba(3, 6, 15, 0.38) 0%, transparent 24%, transparent 64%, rgba(20, 34, 66, 0.80) 100%); }
+
+    .stage.w-overcast.t-morning .horizon-fade   { background: linear-gradient(to bottom, rgba(72, 92, 118, 0.22) 0%, transparent 22%, transparent 66%, #63768d 98%); }
+    .stage.w-overcast.t-noon .horizon-fade      { background: linear-gradient(to bottom, rgba(58, 71, 89, 0.20) 0%, transparent 22%, transparent 66%, #536378 98%); }
+    .stage.w-overcast.t-afternoon .horizon-fade { background: linear-gradient(to bottom, rgba(46, 54, 68, 0.26) 0%, transparent 24%, transparent 64%, #495566 98%); }
+    .stage.w-overcast.t-sunset .horizon-fade    { background: linear-gradient(to bottom, rgba(22, 28, 42, 0.40) 0%, transparent 26%, transparent 64%, #2a3345 98%); }
+    .stage.w-overcast.t-evening .horizon-fade   { background: linear-gradient(to bottom, rgba(16, 22, 34, 0.36) 0%, transparent 24%, transparent 64%, #1a2335 98%); }
+    .stage.w-overcast.t-midnight .horizon-fade  { background: linear-gradient(to bottom, rgba(6, 10, 20, 0.52) 0%, transparent 28%, transparent 60%, #0e1524 98%); }
+
+    .stage.w-fog.t-morning .horizon-fade   { background: linear-gradient(to bottom, rgba(164, 180, 198, 0.28) 0%, rgba(208, 220, 234, 0.30) 56%, rgba(214, 226, 238, 0.72) 100%); }
+    .stage.w-fog.t-noon .horizon-fade      { background: linear-gradient(to bottom, rgba(138, 154, 174, 0.26) 0%, rgba(190, 204, 220, 0.28) 58%, rgba(198, 212, 226, 0.68) 100%); }
+    .stage.w-fog.t-afternoon .horizon-fade { background: linear-gradient(to bottom, rgba(96, 112, 132, 0.32) 0%, rgba(158, 174, 192, 0.24) 60%, rgba(164, 180, 198, 0.66) 100%); }
+    .stage.w-fog.t-sunset .horizon-fade    { background: linear-gradient(to bottom, rgba(48, 60, 78, 0.42) 0%, rgba(92, 108, 130, 0.22) 60%, rgba(102, 118, 140, 0.64) 100%); }
+    .stage.w-fog.t-evening .horizon-fade   { background: linear-gradient(to bottom, rgba(20, 28, 44, 0.48) 0%, rgba(46, 62, 86, 0.22) 60%, rgba(52, 68, 94, 0.66) 100%); }
+    .stage.w-fog.t-midnight .horizon-fade  { background: linear-gradient(to bottom, rgba(9, 14, 24, 0.56) 0%, rgba(28, 40, 62, 0.22) 60%, rgba(30, 44, 68, 0.70) 100%); }
+
+    .stage.w-light-rain.t-morning .horizon-fade,
+    .stage.w-heavy-rain.t-morning .horizon-fade   { background: linear-gradient(to bottom, rgba(50, 66, 86, 0.28) 0%, transparent 24%, transparent 68%, rgba(79, 98, 119, 0.90) 100%); }
+    .stage.w-light-rain.t-noon .horizon-fade,
+    .stage.w-heavy-rain.t-noon .horizon-fade      { background: linear-gradient(to bottom, rgba(40, 54, 72, 0.30) 0%, transparent 24%, transparent 68%, rgba(67, 83, 104, 0.92) 100%); }
+    .stage.w-light-rain.t-afternoon .horizon-fade,
+    .stage.w-heavy-rain.t-afternoon .horizon-fade { background: linear-gradient(to bottom, rgba(32, 42, 58, 0.34) 0%, transparent 26%, transparent 66%, rgba(57, 70, 88, 0.92) 100%); }
+    .stage.w-light-rain.t-sunset .horizon-fade,
+    .stage.w-heavy-rain.t-sunset .horizon-fade    { background: linear-gradient(to bottom, rgba(20, 28, 42, 0.44) 0%, transparent 26%, transparent 64%, rgba(37, 48, 66, 0.92) 100%); }
+    .stage.w-light-rain.t-evening .horizon-fade,
+    .stage.w-heavy-rain.t-evening .horizon-fade   { background: linear-gradient(to bottom, rgba(12, 18, 30, 0.44) 0%, transparent 26%, transparent 64%, rgba(22, 31, 48, 0.94) 100%); }
+    .stage.w-light-rain.t-midnight .horizon-fade,
+    .stage.w-heavy-rain.t-midnight .horizon-fade  { background: linear-gradient(to bottom, rgba(5, 8, 16, 0.56) 0%, transparent 28%, transparent 60%, rgba(11, 17, 30, 0.96) 100%); }
+
+    .stage.w-storm.t-morning .horizon-fade   { background: linear-gradient(to bottom, rgba(28, 36, 48, 0.40) 0%, transparent 26%, transparent 64%, rgba(52, 65, 82, 0.92) 100%); }
+    .stage.w-storm.t-noon .horizon-fade      { background: linear-gradient(to bottom, rgba(22, 28, 40, 0.44) 0%, transparent 26%, transparent 64%, rgba(42, 53, 70, 0.94) 100%); }
+    .stage.w-storm.t-afternoon .horizon-fade { background: linear-gradient(to bottom, rgba(16, 22, 34, 0.48) 0%, transparent 26%, transparent 62%, rgba(35, 44, 60, 0.94) 100%); }
+    .stage.w-storm.t-sunset .horizon-fade    { background: linear-gradient(to bottom, rgba(12, 18, 28, 0.52) 0%, transparent 28%, transparent 62%, rgba(24, 32, 48, 0.94) 100%); }
+    .stage.w-storm.t-evening .horizon-fade   { background: linear-gradient(to bottom, rgba(8, 12, 22, 0.56) 0%, transparent 28%, transparent 60%, rgba(15, 22, 38, 0.96) 100%); }
+    .stage.w-storm.t-midnight .horizon-fade  { background: linear-gradient(to bottom, rgba(4, 6, 12, 0.64) 0%, transparent 30%, transparent 58%, rgba(8, 13, 24, 0.98) 100%); }
+
+    .stage.w-snow.t-morning .horizon-fade   { background: linear-gradient(to bottom, rgba(130, 154, 179, 0.24) 0%, transparent 24%, transparent 62%, rgba(214, 228, 244, 0.52) 100%); }
+    .stage.w-snow.t-noon .horizon-fade      { background: linear-gradient(to bottom, rgba(112, 136, 161, 0.22) 0%, transparent 24%, transparent 62%, rgba(196, 214, 234, 0.48) 100%); }
+    .stage.w-snow.t-afternoon .horizon-fade { background: linear-gradient(to bottom, rgba(84, 104, 128, 0.26) 0%, transparent 26%, transparent 64%, rgba(178, 198, 220, 0.46) 100%); }
+    .stage.w-snow.t-sunset .horizon-fade    { background: linear-gradient(to bottom, rgba(32, 42, 60, 0.36) 0%, transparent 26%, transparent 64%, rgba(146, 170, 200, 0.34) 100%); }
+    .stage.w-snow.t-evening .horizon-fade   { background: linear-gradient(to bottom, rgba(18, 26, 44, 0.36) 0%, transparent 26%, transparent 64%, rgba(136, 164, 206, 0.28) 100%); }
+    .stage.w-snow.t-midnight .horizon-fade  { background: linear-gradient(to bottom, rgba(8, 14, 26, 0.48) 0%, transparent 28%, transparent 64%, rgba(112, 142, 188, 0.22) 100%); }
+
+    .scene-tag {
+      position: absolute;
+      left: 16px;
+      bottom: 14px;
+      z-index: 9;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(9, 14, 26, 0.44);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: rgba(248, 250, 252, 0.94);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      pointer-events: none;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #94a3b8;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #141c2c;
+      border: 1px solid #24314a;
+      align-self: flex-start;
+    }
+    @media (max-width: 720px) {
+      .wrap { padding: 14px 12px 22px; }
+      .controls { padding: 10px; }
+      .ctrl-tag { min-width: auto; width: 100%; }
+      .speed-label input[type="range"] { width: 96px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <div>
+        <h1 class="title">Bộ tổng hợp bầu trời WebP + Canvas — 48 cảnh (chuẩn WMO)</h1>
+        <p class="sub">8 thời tiết khớp mã Open-Meteo WMO × 6 khung giờ; hoàng hôn vàng cam chỉ xuất hiện khi Trời quang / Ít mây, sấm sét chỉ có khi Mưa dông (95–99)</p>
+      </div>
+      <div class="head-links">
+        <a class="switch-link" href="./index.html">&larr; Danh sách nháp</a>
+      </div>
+    </header>
+
+    <section id="controlsBar" class="controls" aria-label="Điều khiển tổng hợp bầu trời">
+      <div class="ctrl-row">
+        <div class="ctrl-label-group">
+          <span class="ctrl-tag">Thời tiết</span>
+          <div class="btn-group" role="group" aria-label="Trạng thái thời tiết">
+            <button data-weather="clear" type="button" class="pill-btn weather-btn active">Trời quang</button>
+            <button data-weather="partly" type="button" class="pill-btn weather-btn">Ít mây</button>
+            <button data-weather="overcast" type="button" class="pill-btn weather-btn">Nhiều mây</button>
+            <button data-weather="fog" type="button" class="pill-btn weather-btn">Sương mù</button>
+            <button data-weather="light-rain" type="button" class="pill-btn weather-btn">Mưa nhỏ</button>
+            <button data-weather="heavy-rain" type="button" class="pill-btn weather-btn">Mưa to</button>
+            <button data-weather="storm" type="button" class="pill-btn weather-btn">Mưa dông</button>
+            <button data-weather="snow" type="button" class="pill-btn weather-btn">Tuyết</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ctrl-row">
+        <div class="ctrl-label-group">
+          <span class="ctrl-tag">Khung giờ</span>
+          <div class="btn-group" role="group" aria-label="Khung giờ trong ngày">
+            <button data-time="morning" type="button" class="pill-btn time-btn">Sáng</button>
+            <button data-time="noon" type="button" class="pill-btn time-btn active">Trưa</button>
+            <button data-time="afternoon" type="button" class="pill-btn time-btn">Chiều</button>
+            <button data-time="sunset" type="button" class="pill-btn time-btn">Chiều tà</button>
+            <button data-time="evening" type="button" class="pill-btn time-btn">Tối</button>
+            <button data-time="midnight" type="button" class="pill-btn time-btn">Đêm muộn</button>
+          </div>
+        </div>
+
+        <div class="right-controls">
+          <label class="speed-label">
+            <span>Tốc độ</span>
+            <input id="speedRange" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+            <span id="speedVal" class="speed-val">1.0×</span>
+          </label>
+          <button id="toggleBtn" type="button" class="action-btn">Tạm dừng</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="stage" class="stage w-clear t-noon" aria-label="Mô phỏng bầu trời thời tiết 48 cảnh bằng WebP và Canvas 2D">
+      <!-- Direct children of #stage — no wrapping stacking context around mix-blend-mode elements -->
+      <div class="sunset-glow"></div>
+
+      <div id="stars" class="stars-wrap"></div>
+      <div id="shootingStar" class="shooting-star"></div>
+      <div id="moonHalo" class="moon-halo"></div>
+      <div id="moon" class="moon"></div>
+
+      <div id="raysA" class="sun-layer sun-rays"></div>
+      <div id="raysB" class="sun-layer sun-rays"></div>
+      <div id="corona" class="sun-layer sun-corona"></div>
+      <div id="bokeh1" class="bokeh"></div>
+      <div id="bokeh2" class="bokeh"></div>
+      <div id="bokeh3" class="bokeh"></div>
+      <div id="motes" class="motes-wrap"></div>
+
+      <!-- Partly cloudy WebP stack -->
+      <div class="cloud-stack partly-stack">
+        <div id="pBack" class="cloud-layer partly-back"></div>
+        <div id="pHero" class="cloud-layer partly-hero"></div>
+        <div id="pWisp" class="cloud-layer partly-wisp"></div>
+      </div>
+
+      <!-- Overcast / Fog / Rain / Storm / Snow WebP stack -->
+      <div class="cloud-stack overcast-stack">
+        <div id="oBack" class="cloud-layer overcast-back"></div>
+        <div id="oHero" class="cloud-layer overcast-hero"></div>
+        <div id="oWisp" class="cloud-layer overcast-wisp"></div>
+      </div>
+
+      <!-- Fog drifting mist bands -->
+      <div id="fogHigh" class="fog-band fog-high"></div>
+      <div id="fogMid" class="fog-band fog-mid"></div>
+      <div id="fogLow" class="fog-band fog-low"></div>
+
+      <div id="lightningFlash" class="lightning-flash"></div>
+      <canvas id="precipCanvas"></canvas>
+      <div class="rain-mist"></div>
+      <div class="horizon-fade"></div>
+      <div id="sceneTag" class="scene-tag">Trời quang · Trưa</div>
+    </div>
+
+    <div id="statusBadge" class="status-pill">WMO 0 · Trời quang · Trưa · Đang chạy</div>
+  </main>
+
+  <script>
+    (function () {
+      const controlsBar = document.getElementById('controlsBar');
+      const stageEl = document.getElementById('stage');
+      const raysA = document.getElementById('raysA');
+      const raysB = document.getElementById('raysB');
+      const corona = document.getElementById('corona');
+      const moon = document.getElementById('moon');
+      const moonHalo = document.getElementById('moonHalo');
+      const starsWrap = document.getElementById('stars');
+      const shootingStar = document.getElementById('shootingStar');
+      const bokehEls = [
+        document.getElementById('bokeh1'),
+        document.getElementById('bokeh2'),
+        document.getElementById('bokeh3'),
+      ];
+      const motesWrap = document.getElementById('motes');
+
+      const pBack = document.getElementById('pBack');
+      const pHero = document.getElementById('pHero');
+      const pWisp = document.getElementById('pWisp');
+      const oBack = document.getElementById('oBack');
+      const oHero = document.getElementById('oHero');
+      const oWisp = document.getElementById('oWisp');
+      const fogHigh = document.getElementById('fogHigh');
+      const fogMid = document.getElementById('fogMid');
+      const fogLow = document.getElementById('fogLow');
+      const lightningFlash = document.getElementById('lightningFlash');
+      const canvas = document.getElementById('precipCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const speedRange = document.getElementById('speedRange');
+      const speedVal = document.getElementById('speedVal');
+      const toggleBtn = document.getElementById('toggleBtn');
+      const statusBadge = document.getElementById('statusBadge');
+      const sceneTag = document.getElementById('sceneTag');
+      const weatherBtns = Array.from(document.querySelectorAll('.weather-btn'));
+      const timeBtns = Array.from(document.querySelectorAll('.time-btn'));
+
+      const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+      const WEATHER_META = {
+        clear:        { label: 'Trời quang', wmo: 'WMO 0' },
+        partly:       { label: 'Ít mây',     wmo: 'WMO 1–2' },
+        overcast:     { label: 'Nhiều mây',  wmo: 'WMO 3' },
+        fog:          { label: 'Sương mù',   wmo: 'WMO 45, 48' },
+        'light-rain': { label: 'Mưa nhỏ',    wmo: 'WMO 51–63, 80–81' },
+        'heavy-rain': { label: 'Mưa to',     wmo: 'WMO 65–67, 82' },
+        storm:        { label: 'Mưa dông',   wmo: 'WMO 95–99' },
+        snow:         { label: 'Tuyết',      wmo: 'WMO 71–77, 85–86' },
+      };
+
+      const TIME_CFG = {
+        morning: {
+          label: 'Sáng', isNight: false,
+          sx: 0.78, sy: 0.28, coronaOp: 0.82, rayOp: 0.44,
+          bColor: 'rgba(255, 250, 232, 0.14)', bCyan: 'rgba(195, 235, 255, 0.13)',
+          starBase: 0, moonOp: 0, moonHaloOp: 0, mx: 0.76, my: 0.22,
+          pBackOp: 0.54, pHeroOp: 0.90, pWispOp: 0.46,
+          oHeroOp: 0.90, oWispOp: 0.28,
+        },
+        noon: {
+          label: 'Trưa', isNight: false,
+          sx: 0.76, sy: 0.16, coronaOp: 0.96, rayOp: 0.62,
+          bColor: 'rgba(255, 245, 210, 0.18)', bCyan: 'rgba(180, 226, 255, 0.14)',
+          starBase: 0, moonOp: 0, moonHaloOp: 0, mx: 0.76, my: 0.22,
+          pBackOp: 0.58, pHeroOp: 0.94, pWispOp: 0.50,
+          oHeroOp: 0.92, oWispOp: 0.30,
+        },
+        afternoon: {
+          label: 'Chiều', isNight: false,
+          sx: 0.79, sy: 0.27, coronaOp: 0.92, rayOp: 0.56,
+          bColor: 'rgba(255, 232, 182, 0.18)', bCyan: 'rgba(210, 228, 255, 0.14)',
+          starBase: 0, moonOp: 0, moonHaloOp: 0, mx: 0.76, my: 0.22,
+          pBackOp: 0.62, pHeroOp: 0.92, pWispOp: 0.52,
+          oHeroOp: 0.94, oWispOp: 0.34,
+        },
+        sunset: {
+          label: 'Chiều tà', isNight: false,
+          sx: 0.78, sy: 0.54, coronaOp: 0.98, rayOp: 0.66,
+          bColor: 'rgba(255, 198, 128, 0.24)', bCyan: 'rgba(255, 152, 118, 0.16)',
+          starBase: 0, moonOp: 0, moonHaloOp: 0, mx: 0.76, my: 0.22,
+          pBackOp: 0.68, pHeroOp: 0.94, pWispOp: 0.58,
+          oHeroOp: 0.96, oWispOp: 0.42,
+        },
+        evening: {
+          label: 'Tối', isNight: true,
+          sx: 0.76, sy: 0.20, coronaOp: 0, rayOp: 0,
+          bColor: 'rgba(0,0,0,0)', bCyan: 'rgba(0,0,0,0)',
+          starBase: 0.62, moonOp: 0.92, moonHaloOp: 0.78, mx: 0.77, my: 0.24,
+          pBackOp: 0.52, pHeroOp: 0.80, pWispOp: 0.44,
+          oHeroOp: 0.95, oWispOp: 0.38,
+        },
+        midnight: {
+          label: 'Đêm muộn', isNight: true,
+          sx: 0.76, sy: 0.20, coronaOp: 0, rayOp: 0,
+          bColor: 'rgba(0,0,0,0)', bCyan: 'rgba(0,0,0,0)',
+          starBase: 0.96, moonOp: 1.00, moonHaloOp: 1.00, mx: 0.74, my: 0.18,
+          pBackOp: 0.48, pHeroOp: 0.78, pWispOp: 0.40,
+          oHeroOp: 0.98, oWispOp: 0.48,
+        },
+      };
+
+      const state = {
+        weather: 'clear',
+        time: 'noon',
+        speed: 1.0,
+        simTime: 0,
+        paused: reducedMotion,
+      };
+
+      function hash(n) {
+        const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+        return s - Math.floor(s);
+      }
+
+      function rand(min, max) {
+        return min + Math.random() * (max - min);
+      }
+
+      // 65 twinkling stars
+      const starColors = [
+        'rgba(255, 255, 255, 0.96)',
+        'rgba(218, 234, 255, 0.94)',
+        'rgba(255, 244, 214, 0.90)',
+        'rgba(198, 224, 255, 0.92)',
+      ];
+      const stars = [];
+      for (let i = 0; i < 65; i++) {
+        const el = document.createElement('div');
+        el.className = 'star';
+        const size = 1.2 + Math.pow(hash(i * 3 + 1), 2.2) * 1.7;
+        const x = 0.03 + hash(i * 5 + 2) * 0.94;
+        const y = 0.03 + Math.pow(hash(i * 7 + 3), 1.15) * 0.84;
+        el.style.width = `${size.toFixed(2)}px`;
+        el.style.height = `${size.toFixed(2)}px`;
+        el.style.left = `${(x * 100).toFixed(2)}%`;
+        el.style.top = `${(y * 100).toFixed(2)}%`;
+        el.style.background = starColors[i % starColors.length];
+        if (size > 2.1) {
+          el.style.boxShadow = `0 0 ${(size * 2.4).toFixed(1)}px rgba(215, 234, 255, 0.72)`;
+        }
+        starsWrap.appendChild(el);
+        stars.push({
+          el, x, y,
+          base: 0.42 + hash(i * 11 + 4) * 0.58,
+          phase: hash(i * 13 + 5) * Math.PI * 2,
+          freq: 0.65 + hash(i * 17 + 6) * 1.65,
+        });
+      }
+
+      // 14 subtle sunlit motes
+      const motes = [];
+      for (let i = 0; i < 14; i++) {
+        const el = document.createElement('div');
+        el.className = 'mote';
+        const size = 6 + ((i * 7) % 14);
+        el.style.width = `${size}px`;
+        el.style.height = `${size}px`;
+        motesWrap.appendChild(el);
+        motes.push({
+          el,
+          bx: 0.08 + ((i * 0.173) % 0.86),
+          by: 0.06 + ((i * 0.237) % 0.82),
+          phase: i * 1.13,
+          ampX: 12 + (i % 5) * 6,
+          ampY: 8 + (i % 4) * 5,
+          spd: 0.22 + (i % 5) * 0.06,
+        });
+      }
+
+      let dims = { w: 800, h: 460, dpr: 1 };
+      let geom = {
+        pBackW: 800, pHeroW: 780, pWispW: 830,
+        oBackW: 800, oHeroW: 780, oWispW: 830,
+      };
+      let drops = [];
+      let splashes = [];
+      let flakes = [];
+      let bolt = null;
+      let nextBoltAt = 1.6;
+      let flashStrength = 0;
+
+      function initPrecipitation() {
+        drops = [];
+        splashes = [];
+        flakes = [];
+        bolt = null;
+        flashStrength = 0;
+        nextBoltAt = state.simTime + rand(1.1, 2.2);
+
+        if (state.weather === 'light-rain' || state.weather === 'heavy-rain' || state.weather === 'storm') {
+          const isStorm = state.weather === 'storm';
+          const isHeavy = state.weather === 'heavy-rain' || isStorm;
+          const count = isStorm ? 250 : (isHeavy ? 200 : 75);
+          for (let i = 0; i < count; i++) {
+            const depth = isHeavy ? (i % 3) : (i % 2);
+            const scale = isHeavy ? (0.65 + depth * 0.34) : (0.72 + depth * 0.28);
+            drops.push({
+              x: Math.random() * (dims.w + 220) - 90,
+              y: Math.random() * dims.h,
+              len: isStorm ? rand(22, 34) * scale : (isHeavy ? rand(18, 28) * scale : rand(10, 17) * scale),
+              vy: isStorm ? rand(720, 960) * scale : (isHeavy ? rand(600, 820) * scale : rand(310, 440) * scale),
+              vx: isStorm ? -rand(210, 290) * scale : (isHeavy ? -rand(140, 195) * scale : -rand(38, 62) * scale),
+              lw: isStorm ? (0.95 + depth * 0.45) : (isHeavy ? (0.85 + depth * 0.4) : (0.75 + depth * 0.25)),
+              alpha: isStorm ? (0.28 + depth * 0.14) : (isHeavy ? (0.24 + depth * 0.14) : (0.20 + depth * 0.14)),
+            });
+          }
+        } else if (state.weather === 'snow') {
+          for (let i = 0; i < 130; i++) {
+            const depth = i % 3;
+            const r = depth === 0 ? rand(1.1, 2.0) : (depth === 1 ? rand(2.2, 3.6) : rand(3.8, 5.8));
+            const vy = depth === 0 ? rand(18, 30) : (depth === 1 ? rand(30, 48) : rand(46, 70));
+            flakes.push({
+              x: Math.random() * dims.w,
+              y: Math.random() * dims.h,
+              r, vy,
+              swayAmp: rand(12, 34) * (0.6 + depth * 0.28),
+              swayFreq: rand(0.55, 1.35),
+              phase: Math.random() * Math.PI * 2,
+              alpha: depth === 0 ? rand(0.32, 0.56) : (depth === 1 ? rand(0.54, 0.78) : rand(0.68, 0.90)),
+            });
+          }
+        }
+      }
+
+      function buildBolt() {
+        const startX = dims.w * rand(0.22, 0.78);
+        const startY = 0;
+        const targetY = dims.h * rand(0.58, 0.86);
+        const segments = 11;
+        const main = [{ x: startX, y: startY }];
+        let cx = startX;
+        let cy = startY;
+        for (let i = 1; i <= segments; i++) {
+          cx += rand(-26, 26);
+          cy = startY + (targetY - startY) * (i / segments) + rand(-6, 6);
+          main.push({ x: cx, y: cy });
+        }
+        const branches = [];
+        for (let i = 2; i < segments - 2; i++) {
+          if (Math.random() < 0.42) {
+            const bPts = [{ x: main[i].x, y: main[i].y }];
+            let bx = main[i].x;
+            let by = main[i].y;
+            const dir = Math.random() < 0.5 ? -1 : 1;
+            const steps = Math.floor(rand(3, 5));
+            for (let j = 1; j <= steps; j++) {
+              bx += dir * rand(12, 28) + rand(-8, 8);
+              by += rand(16, 30);
+              bPts.push({ x: bx, y: by });
+            }
+            branches.push(bPts);
+          }
+        }
+        bolt = { main, branches, life: 0.26, maxLife: 0.26 };
+        flashStrength = 0.86;
+      }
+
+      function syncLayout() {
+        const rect = stageEl.getBoundingClientRect();
+        const w = Math.max(300, rect.width || 800);
+        const h = Math.max(200, rect.height || 460);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        dims = { w, h, dpr };
+        const cfg = TIME_CFG[state.time];
+
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const cx = w * cfg.sx;
+        const cy = h * cfg.sy;
+        const coronaSize = Math.round(h * 1.28);
+        const raySize = Math.round(Math.max(w, h) * 1.55);
+
+        corona.style.width = `${coronaSize}px`;
+        corona.style.height = `${coronaSize}px`;
+        corona.style.left = `${cx - coronaSize / 2}px`;
+        corona.style.top = `${cy - coronaSize / 2}px`;
+
+        [raysA, raysB].forEach((rEl) => {
+          rEl.style.width = `${raySize}px`;
+          rEl.style.height = `${raySize}px`;
+          rEl.style.left = `${cx - raySize / 2}px`;
+          rEl.style.top = `${cy - raySize / 2}px`;
+        });
+
+        const vx = w * 0.5 - cx;
+        const vy = h * 0.5 - cy;
+        const specs = [
+          { k: 0.42, s: 44, col: cfg.bColor, ring: false },
+          { k: 0.86, s: 26, col: cfg.bCyan,  ring: true },
+          { k: 1.38, s: 74, col: cfg.bColor, ring: true },
+        ];
+        specs.forEach((sp, idx) => {
+          const bEl = bokehEls[idx];
+          const px = cx + vx * sp.k;
+          const py = cy + vy * sp.k;
+          bEl.style.width = `${sp.s}px`;
+          bEl.style.height = `${sp.s}px`;
+          bEl.style.left = `${px - sp.s / 2}px`;
+          bEl.style.top = `${py - sp.s / 2}px`;
+          bEl.style.background = sp.ring
+            ? `radial-gradient(circle, transparent 52%, ${sp.col} 78%, transparent 100%)`
+            : `radial-gradient(circle, ${sp.col} 0%, transparent 72%)`;
+        });
+
+        const mx = w * cfg.mx;
+        const my = h * cfg.my;
+        const moonSize = Math.round(Math.min(Math.max(h * 0.145, 52), 78));
+        const haloSize = Math.round(moonSize * 6.0);
+
+        moon.style.width = `${moonSize}px`;
+        moon.style.height = `${moonSize}px`;
+        moon.style.left = `${mx - moonSize / 2}px`;
+        moon.style.top = `${my - moonSize / 2}px`;
+
+        moonHalo.style.width = `${haloSize}px`;
+        moonHalo.style.height = `${haloSize}px`;
+        moonHalo.style.left = `${mx - haloSize / 2}px`;
+        moonHalo.style.top = `${my - haloSize / 2}px`;
+
+        geom.pBackW = Math.round(h * 2.22);
+        geom.pHeroW = Math.round(h * 2.12);
+        geom.pWispW = Math.round(h * 2.28);
+        geom.oBackW = Math.round(h * 2.17);
+        geom.oHeroW = Math.round(h * 2.10);
+        geom.oWispW = Math.round(h * 2.24);
+
+        const setSpan = (el, unitW) => {
+          const span = Math.ceil((w + unitW) / unitW) * unitW + unitW;
+          el.style.width = `${span}px`;
+          el.style.backgroundSize = `${unitW}px 100%`;
+        };
+        setSpan(pBack, geom.pBackW);
+        setSpan(pHero, geom.pHeroW);
+        setSpan(pWisp, geom.pWispW);
+        setSpan(oBack, geom.oBackW);
+        setSpan(oHero, geom.oHeroW);
+        setSpan(oWisp, geom.oWispW);
+
+        const fogW = Math.round(w * 2.0);
+        fogHigh.style.width = `${fogW}px`;
+        fogMid.style.width = `${fogW}px`;
+        fogLow.style.width = `${fogW}px`;
+
+        initPrecipitation();
+      }
+
+      function updatePrecipitation(dt) {
+        if (state.weather === 'light-rain' || state.weather === 'heavy-rain' || state.weather === 'storm') {
+          const isStorm = state.weather === 'storm';
+          const isHeavy = state.weather === 'heavy-rain' || isStorm;
+          for (let i = 0; i < drops.length; i++) {
+            const d = drops[i];
+            d.x += d.vx * dt;
+            d.y += d.vy * dt;
+            if (d.y > dims.h + 24 || d.x < -140) {
+              if (isHeavy && d.y > dims.h && splashes.length < (isStorm ? 36 : 26) && Math.random() < (isStorm ? 0.28 : 0.20)) {
+                splashes.push({
+                  x: Math.max(0, Math.min(dims.w, d.x)),
+                  y: dims.h - rand(2, 16),
+                  r: 1.5,
+                  maxR: rand(8, 16),
+                  alpha: isStorm ? 0.38 : 0.30,
+                });
+              }
+              d.x = Math.random() * (dims.w + 260) - 20;
+              d.y = -rand(10, 60);
+            }
+          }
+          for (let i = splashes.length - 1; i >= 0; i--) {
+            const sp = splashes[i];
+            sp.r += 28 * dt;
+            sp.alpha -= 0.72 * dt;
+            if (sp.alpha <= 0 || sp.r >= sp.maxR) splashes.splice(i, 1);
+          }
+
+          if (isStorm) {
+            if (state.simTime >= nextBoltAt) {
+              buildBolt();
+              nextBoltAt = state.simTime + rand(2.6, 5.4);
+            }
+            if (bolt) {
+              bolt.life -= dt;
+              if (bolt.life <= 0) bolt = null;
+            }
+            flashStrength = Math.max(0, flashStrength - dt * 2.8);
+          } else {
+            bolt = null;
+            flashStrength = 0;
+          }
+        } else if (state.weather === 'snow') {
+          const t = state.simTime;
+          for (let i = 0; i < flakes.length; i++) {
+            const f = flakes[i];
+            f.y += f.vy * dt;
+            f.x += (Math.sin(t * f.swayFreq + f.phase) * f.swayAmp * 0.55 - 8) * dt;
+            if (f.y > dims.h + f.r + 6) {
+              f.y = -f.r - rand(4, 18);
+              f.x = Math.random() * dims.w;
+            }
+            if (f.x < -f.r - 12) f.x = dims.w + f.r + 6;
+            if (f.x > dims.w + f.r + 12) f.x = -f.r - 6;
+          }
+        }
+      }
+
+      function drawBoltPath(pts, width, alpha) {
+        if (pts.length < 2) return;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.strokeStyle = `rgba(180, 214, 255, ${(alpha * 0.42).toFixed(3)})`;
+        ctx.lineWidth = width * 4.2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.strokeStyle = `rgba(240, 248, 255, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+
+      function drawPrecipitation() {
+        ctx.clearRect(0, 0, dims.w, dims.h);
+        if (state.weather === 'light-rain' || state.weather === 'heavy-rain' || state.weather === 'storm') {
+          const rgb = (state.time === 'sunset' || state.time === 'evening' || state.time === 'midnight')
+            ? '204, 222, 246'
+            : '216, 232, 250';
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          if (bolt && state.weather === 'storm') {
+            const alpha = Math.max(0, bolt.life / bolt.maxLife);
+            drawBoltPath(bolt.main, 2.2, alpha);
+            for (let i = 0; i < bolt.branches.length; i++) {
+              drawBoltPath(bolt.branches[i], 1.15, alpha * 0.78);
+            }
+          }
+
+          for (let i = 0; i < drops.length; i++) {
+            const d = drops[i];
+            const dx = (d.vx / d.vy) * d.len;
+            ctx.beginPath();
+            ctx.strokeStyle = `rgba(${rgb}, ${d.alpha.toFixed(3)})`;
+            ctx.lineWidth = d.lw;
+            ctx.moveTo(d.x, d.y);
+            ctx.lineTo(d.x + dx, d.y + d.len);
+            ctx.stroke();
+          }
+          for (let i = 0; i < splashes.length; i++) {
+            const sp = splashes[i];
+            ctx.beginPath();
+            ctx.strokeStyle = `rgba(${rgb}, ${Math.max(0, sp.alpha).toFixed(3)})`;
+            ctx.lineWidth = 1;
+            ctx.ellipse(sp.x, sp.y, sp.r, sp.r * 0.28, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        } else if (state.weather === 'snow') {
+          const tint = state.time === 'sunset' ? '240, 247, 255' : '242, 248, 255';
+          for (let i = 0; i < flakes.length; i++) {
+            const f = flakes[i];
+            const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+            g.addColorStop(0, `rgba(${tint}, ${f.alpha.toFixed(3)})`);
+            g.addColorStop(0.55, `rgba(${tint}, ${(f.alpha * 0.62).toFixed(3)})`);
+            g.addColorStop(1, `rgba(${tint}, 0)`);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      function applyFrame() {
+        const t = state.simTime;
+        const cfg = TIME_CFG[state.time];
+        const showMoon = (state.weather === 'clear' || state.weather === 'partly') && cfg.isNight;
+
+        if (state.weather === 'clear' && !cfg.isNight) {
+          const pulse = 0.96 + 0.045 * Math.sin(t * 0.52);
+          corona.style.transform = `scale(${pulse.toFixed(4)})`;
+          corona.style.opacity = (cfg.coronaOp * (0.94 + 0.06 * Math.sin(t * 0.45))).toFixed(3);
+
+          const rotA = (t * 4.0) % 360;
+          const rotB = -(t * 2.67) % 360;
+          raysA.style.transform = `rotate(${rotA.toFixed(2)}deg)`;
+          raysA.style.opacity = (cfg.rayOp * (0.56 + 0.14 * Math.sin(t * 0.34))).toFixed(3);
+          raysB.style.transform = `rotate(${rotB.toFixed(2)}deg) scale(1.12)`;
+          raysB.style.opacity = (cfg.rayOp * (0.50 + 0.16 * Math.cos(t * 0.28 + 1.0))).toFixed(3);
+
+          bokehEls.forEach((bEl, idx) => {
+            const drift = Math.sin(t * (0.38 + idx * 0.11) + idx * 1.4) * 5;
+            bEl.style.transform = `translate3d(${drift.toFixed(2)}px, ${(-drift * 0.5).toFixed(2)}px, 0)`;
+            bEl.style.opacity = (0.72 + 0.28 * Math.sin(t * 0.5 + idx * 1.9)).toFixed(3);
+          });
+
+          for (let i = 0; i < motes.length; i++) {
+            const m = motes[i];
+            const x = m.bx * dims.w + Math.sin(t * m.spd + m.phase) * m.ampX;
+            const y = m.by * dims.h + Math.cos(t * m.spd * 0.8 + m.phase) * m.ampY;
+            const op = 0.08 + 0.22 * (0.5 + 0.5 * Math.sin(t * 0.65 + m.phase * 1.7));
+            m.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+            m.el.style.opacity = op.toFixed(3);
+          }
+        }
+
+        if (showMoon) {
+          const mp = 0.96 + 0.05 * Math.sin(t * 0.42);
+          moonHalo.style.transform = `scale(${mp.toFixed(4)})`;
+          moonHalo.style.opacity = (cfg.moonHaloOp * (0.9 + 0.1 * Math.sin(t * 0.36))).toFixed(3);
+          moon.style.opacity = cfg.moonOp.toFixed(2);
+
+          for (let i = 0; i < stars.length; i++) {
+            const s = stars[i];
+            const dist = Math.hypot(s.x - cfg.mx, s.y - cfg.my);
+            const moonDim = dist < 0.12 ? 0.35 : (dist < 0.20 ? 0.72 : 1.0);
+            const horizonFade = s.y > 0.68 ? Math.max(0.25, 1 - (s.y - 0.68) * 2.2) : 1.0;
+            const twinkle = 0.48 + 0.52 * Math.sin(t * s.freq + s.phase);
+            s.el.style.opacity = (cfg.starBase * s.base * twinkle * moonDim * horizonFade).toFixed(3);
+          }
+
+          if (state.weather === 'clear' && state.time === 'midnight') {
+            const cycle = t % 9.5;
+            if (cycle > 1.2 && cycle < 2.25) {
+              const p = (cycle - 1.2) / 1.05;
+              const startX = dims.w * 0.16;
+              const startY = dims.h * 0.10;
+              const fade = Math.sin(p * Math.PI);
+              shootingStar.style.opacity = (fade * 0.85).toFixed(3);
+              shootingStar.style.transform = `translate3d(${(startX + p * dims.w * 0.42).toFixed(1)}px, ${(startY + p * dims.h * 0.24).toFixed(1)}px, 0) rotate(21deg) scaleX(${(0.55 + fade * 0.65).toFixed(2)})`;
+            } else {
+              shootingStar.style.opacity = '0';
+            }
+          } else {
+            shootingStar.style.opacity = '0';
+          }
+        } else {
+          moon.style.opacity = '0';
+          moonHalo.style.opacity = '0';
+          shootingStar.style.opacity = '0';
+        }
+
+        if (state.weather === 'partly') {
+          const backX = -geom.pBackW + ((t / 56) % 1) * geom.pBackW;
+          const heroX = -geom.pHeroW + (((t / 38) + 0.16) % 1) * geom.pHeroW;
+          const wispX = -geom.pWispW + (((t / 26) + 0.58) % 1) * geom.pWispW;
+          pBack.style.transform = `translate3d(${backX.toFixed(2)}px, 0, 0)`;
+          pBack.style.opacity = cfg.pBackOp.toFixed(3);
+          pHero.style.transform = `translate3d(${heroX.toFixed(2)}px, ${(Math.sin(t * 0.22) * 2.5).toFixed(2)}px, 0)`;
+          pHero.style.opacity = cfg.pHeroOp.toFixed(3);
+          pWisp.style.transform = `translate3d(${wispX.toFixed(2)}px, ${(Math.cos(t * 0.29) * 3.5).toFixed(2)}px, 0)`;
+          pWisp.style.opacity = (cfg.pWispOp + Math.sin(t * 0.19) * 0.04).toFixed(3);
+        }
+
+        if (
+          state.weather === 'overcast' ||
+          state.weather === 'fog' ||
+          state.weather === 'light-rain' ||
+          state.weather === 'heavy-rain' ||
+          state.weather === 'storm' ||
+          state.weather === 'snow'
+        ) {
+          let pB = 48, pH = 34, pW = 24, bOp = 1, hOp = cfg.oHeroOp, wOp = cfg.oWispOp;
+          if (state.weather === 'fog') {
+            pB = 76; pH = 58; pW = 48; bOp = 0.52; hOp = 0.46; wOp = 0;
+          } else if (state.weather === 'light-rain') {
+            pB = 40; pH = 28; pW = 20; hOp = 0.94; wOp = 0.38;
+          } else if (state.weather === 'heavy-rain') {
+            pB = 28; pH = 19; pW = 13; hOp = 0.98; wOp = 0.48;
+          } else if (state.weather === 'storm') {
+            pB = 20; pH = 14; pW = 10; hOp = 0.98; wOp = 0.56;
+          } else if (state.weather === 'snow') {
+            pB = 62; pH = 46; pW = 32; hOp = 0.90; wOp = 0.34;
+          }
+          const backX = -geom.oBackW + ((t / pB) % 1) * geom.oBackW;
+          const heroX = -geom.oHeroW + (((t / pH) + 0.12) % 1) * geom.oHeroW;
+          const wispX = -geom.oWispW + (((t / pW) + 0.55) % 1) * geom.oWispW;
+          oBack.style.transform = `translate3d(${backX.toFixed(2)}px, 0, 0)`;
+          oBack.style.opacity = bOp.toFixed(2);
+          oHero.style.transform = `translate3d(${heroX.toFixed(2)}px, ${(Math.sin(t * 0.24) * 2.5).toFixed(2)}px, 0)`;
+          oHero.style.opacity = hOp.toFixed(3);
+          oWisp.style.transform = `translate3d(${wispX.toFixed(2)}px, ${(Math.cos(t * 0.31) * 3.5).toFixed(2)}px, 0)`;
+          oWisp.style.opacity = wOp === 0 ? '0' : (wOp + Math.sin(t * 0.22) * 0.04).toFixed(3);
+        }
+
+        if (state.weather === 'fog') {
+          const maxShift = dims.w * 0.45;
+          fogHigh.style.transform = `translate3d(${(-maxShift * (0.5 + 0.5 * Math.sin(t * 0.085))).toFixed(1)}px, ${(Math.sin(t * 0.22) * 5).toFixed(1)}px, 0)`;
+          fogHigh.style.opacity = (0.76 + 0.18 * Math.sin(t * 0.19)).toFixed(3);
+          fogMid.style.transform = `translate3d(${(-maxShift * (0.5 + 0.5 * Math.sin(t * 0.115 + 1.8))).toFixed(1)}px, ${(Math.cos(t * 0.19) * 6).toFixed(1)}px, 0)`;
+          fogMid.style.opacity = (0.82 + 0.16 * Math.cos(t * 0.16 + 0.8)).toFixed(3);
+          fogLow.style.transform = `translate3d(${(-maxShift * (0.5 + 0.5 * Math.sin(t * 0.145 + 3.6))).toFixed(1)}px, ${(Math.sin(t * 0.17 + 1.2) * 5).toFixed(1)}px, 0)`;
+          fogLow.style.opacity = (0.88 + 0.12 * Math.sin(t * 0.14 + 2.1)).toFixed(3);
+        }
+
+        lightningFlash.style.opacity = state.weather === 'storm' ? flashStrength.toFixed(3) : '0';
+      }
+
+      function updateUI() {
+        const wMeta = WEATHER_META[state.weather];
+        const tLabel = TIME_CFG[state.time].label;
+
+        stageEl.className = `stage w-${state.weather} t-${state.time}`;
+        controlsBar.classList.toggle('cool-dusk', state.weather !== 'clear' && state.weather !== 'partly');
+        weatherBtns.forEach((b) => b.classList.toggle('active', b.dataset.weather === state.weather));
+        timeBtns.forEach((b) => b.classList.toggle('active', b.dataset.time === state.time));
+
+        speedVal.textContent = `${state.speed.toFixed(1)}×`;
+        toggleBtn.textContent = state.paused ? 'Chạy' : 'Tạm dừng';
+        sceneTag.textContent = `${wMeta.label} · ${tLabel}`;
+        statusBadge.textContent = state.paused
+          ? (reducedMotion && state.simTime === 0
+              ? `${wMeta.wmo} · ${wMeta.label} · ${tLabel} · Giảm chuyển động`
+              : `${wMeta.wmo} · ${wMeta.label} · ${tLabel} · Tạm dừng`)
+          : `${wMeta.wmo} · ${wMeta.label} · ${tLabel} · Đang chạy`;
+
+        syncLayout();
+        applyFrame();
+        drawPrecipitation();
+      }
+
+      weatherBtns.forEach((b) => {
+        b.addEventListener('click', () => {
+          state.weather = b.dataset.weather;
+          updateUI();
+        });
+      });
+
+      timeBtns.forEach((b) => {
+        b.addEventListener('click', () => {
+          state.time = b.dataset.time;
+          updateUI();
+        });
+      });
+
+      speedRange.addEventListener('input', () => {
+        state.speed = Number(speedRange.value) || 1.0;
+        speedVal.textContent = `${state.speed.toFixed(1)}×`;
+      });
+
+      toggleBtn.addEventListener('click', () => {
+        state.paused = !state.paused;
+        last = performance.now();
+        updateUI();
+      });
+
+      window.addEventListener('resize', () => {
+        syncLayout();
+        applyFrame();
+        drawPrecipitation();
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        last = performance.now();
+      });
+
+      let last = performance.now();
+      updateUI();
+
+      function tick(now) {
+        requestAnimationFrame(tick);
+        if (document.hidden || state.paused) {
+          last = now;
+          return;
+        }
+        const dt = Math.min(0.05, (now - last) / 1000) * state.speed;
+        last = now;
+        state.simTime += dt;
+        applyFrame();
+        updatePrecipitation(dt);
+        drawPrecipitation();
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bản nháp mây trôi — 3 lớp WebP (Không WebGL)</title>
+  <title>Nhiều mây / Âm u (6 khung giờ) — 3 lớp WebP (Không WebGL)</title>
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -33,6 +33,12 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px 16px;
+    }
+    .head-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
     }
     .title {
       margin: 0;
@@ -79,6 +85,7 @@
     }
     .btn-group {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 2px;
       padding: 3px;
@@ -105,6 +112,16 @@
     }
     .pill-btn.active {
       background: #3b82f6;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .pill-btn.active[data-scene="sunset"] {
+      background: #ea580c;
+      color: #fff7ed;
+    }
+    .pill-btn.active[data-scene="evening"],
+    .pill-btn.active[data-scene="midnight"] {
+      background: #4f46e5;
       color: #ffffff;
     }
     .right-controls {
@@ -157,16 +174,16 @@
       height: clamp(360px, 68vh, 560px);
       border-radius: 22px;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.72);
       background-color: #1a2335;
-      transition: background-color 0.45s ease;
+      transition: background-color 0.55s ease;
     }
     .cloud-stack {
       position: absolute;
       inset: 0;
       isolation: isolate;
-      transition: filter 0.45s ease;
+      transition: filter 0.5s ease;
     }
     .cloud-layer {
       position: absolute;
@@ -200,35 +217,70 @@
       inset: 0;
       z-index: 4;
       pointer-events: none;
-      transition: background 0.45s ease;
+      transition: background 0.55s ease;
     }
-    .stage.scene-night {
-      background-color: #1a2335;
+
+    /* 6 time-of-day scenes */
+    .stage.scene-morning {
+      background-color: #63768d;
     }
-    .stage.scene-night .cloud-stack {
-      filter: brightness(0.95) contrast(1.06) saturate(0.96);
+    .stage.scene-morning .cloud-stack {
+      filter: brightness(1.42) contrast(0.86) saturate(0.62);
     }
-    .stage.scene-night .horizon-fade {
-      background: linear-gradient(to bottom, rgba(16, 22, 34, 0.34) 0%, transparent 22%, transparent 64%, #1a2335 98%);
+    .stage.scene-morning .horizon-fade {
+      background: linear-gradient(to bottom, rgba(72, 92, 118, 0.22) 0%, transparent 22%, transparent 66%, #63768d 98%);
     }
-    .stage.scene-day {
+
+    .stage.scene-noon {
       background-color: #536378;
     }
-    .stage.scene-day .cloud-stack {
-      filter: brightness(1.36) contrast(0.88) saturate(0.65);
+    .stage.scene-noon .cloud-stack {
+      filter: brightness(1.36) contrast(0.88) saturate(0.60);
     }
-    .stage.scene-day .horizon-fade {
+    .stage.scene-noon .horizon-fade {
       background: linear-gradient(to bottom, rgba(58, 71, 89, 0.20) 0%, transparent 22%, transparent 66%, #536378 98%);
     }
-    .stage.scene-thick {
-      background-color: #141c2c;
+
+    .stage.scene-afternoon {
+      background-color: #495566;
     }
-    .stage.scene-thick .cloud-stack {
-      filter: brightness(0.82) contrast(1.16) saturate(0.92);
+    .stage.scene-afternoon .cloud-stack {
+      filter: brightness(1.16) contrast(0.94) sepia(0.14) saturate(0.78);
     }
-    .stage.scene-thick .horizon-fade {
-      background: linear-gradient(to bottom, rgba(11, 16, 26, 0.48) 0%, transparent 28%, transparent 62%, #141c2c 98%);
+    .stage.scene-afternoon .horizon-fade {
+      background: linear-gradient(to bottom, rgba(46, 54, 68, 0.26) 0%, transparent 24%, transparent 64%, #495566 98%);
     }
+
+    .stage.scene-sunset {
+      background-color: #2a3345;
+    }
+    .stage.scene-sunset .cloud-stack {
+      filter: brightness(0.96) contrast(1.04) saturate(0.86);
+    }
+    .stage.scene-sunset .horizon-fade {
+      background: linear-gradient(to bottom, rgba(22, 28, 42, 0.40) 0%, transparent 26%, transparent 64%, #2a3345 98%);
+    }
+
+    .stage.scene-evening {
+      background-color: #1a2335;
+    }
+    .stage.scene-evening .cloud-stack {
+      filter: brightness(0.92) contrast(1.08) saturate(0.96);
+    }
+    .stage.scene-evening .horizon-fade {
+      background: linear-gradient(to bottom, rgba(16, 22, 34, 0.36) 0%, transparent 24%, transparent 64%, #1a2335 98%);
+    }
+
+    .stage.scene-midnight {
+      background-color: #0e1524;
+    }
+    .stage.scene-midnight .cloud-stack {
+      filter: brightness(0.68) contrast(1.20) saturate(0.90);
+    }
+    .stage.scene-midnight .horizon-fade {
+      background: linear-gradient(to bottom, rgba(6, 10, 20, 0.52) 0%, transparent 28%, transparent 60%, #0e1524 98%);
+    }
+
     .status-pill {
       display: inline-flex;
       align-items: center;
@@ -242,7 +294,7 @@
       border: 1px solid #24314a;
       align-self: flex-start;
     }
-    @media (max-width: 560px) {
+    @media (max-width: 600px) {
       .wrap {
         padding: 14px 12px 22px;
       }
@@ -259,20 +311,23 @@
   <main class="wrap">
     <header class="head">
       <div>
-        <h1 class="title">Bản nháp mây trôi — 3 lớp WebP</h1>
+        <h1 class="title">Nhiều mây / Âm u — 6 khung giờ (3 lớp WebP)</h1>
         <p class="sub">Chạy hoàn toàn bằng CSS translate3d (không dùng WebGL), 3 lớp cùng trôi trái sang phải (48s / 34s / 24s)</p>
       </div>
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+      <div class="head-links">
         <a class="switch-link" href="./index.html">&larr; Danh sách nháp</a>
-        <a class="switch-link" href="./clouds-webgl.html">Mở bản WebGL 3D &rarr;</a>
+        <a class="switch-link" href="./sky-webp.html">Bộ tổng hợp 48 cảnh &rarr;</a>
       </div>
     </header>
 
-    <section class="controls" aria-label="Điều khiển bản nháp mây">
-      <div class="btn-group" role="group" aria-label="Chế độ mây">
-        <button data-scene="night" type="button" class="pill-btn scene-btn active">U ám tối</button>
-        <button data-scene="day" type="button" class="pill-btn scene-btn">U ám ngày</button>
-        <button data-scene="thick" type="button" class="pill-btn scene-btn">Mây dày</button>
+    <section class="controls" aria-label="Điều khiển nhiều mây">
+      <div class="btn-group" role="group" aria-label="Khung giờ trong ngày">
+        <button data-scene="morning" type="button" class="pill-btn scene-btn">Sáng</button>
+        <button data-scene="noon" type="button" class="pill-btn scene-btn">Trưa</button>
+        <button data-scene="afternoon" type="button" class="pill-btn scene-btn">Chiều</button>
+        <button data-scene="sunset" type="button" class="pill-btn scene-btn">Chiều tà</button>
+        <button data-scene="evening" type="button" class="pill-btn scene-btn active">Tối</button>
+        <button data-scene="midnight" type="button" class="pill-btn scene-btn">Đêm muộn</button>
       </div>
 
       <div class="right-controls">
@@ -285,7 +340,7 @@
       </div>
     </section>
 
-    <div id="stage" class="stage scene-night" aria-label="Mô phỏng mây trôi 3 lớp WebP">
+    <div id="stage" class="stage scene-evening" aria-label="Mô phỏng nhiều mây 6 khung giờ bằng WebP">
       <div class="cloud-stack">
         <div id="layerBack" class="cloud-layer layer-back"></div>
         <div id="layerHero" class="cloud-layer layer-hero"></div>
@@ -294,7 +349,7 @@
       <div class="horizon-fade"></div>
     </div>
 
-    <div id="statusBadge" class="status-pill">WebP · 3 lớp normal blend · Đang chạy</div>
+    <div id="statusBadge" class="status-pill">WebP · Nhiều mây · Tối · Đang chạy</div>
   </main>
 
   <script>
@@ -312,16 +367,19 @@
       const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
       const state = {
-        scene: 'night',
+        scene: 'evening',
         speed: 1.0,
         simTime: 0,
         paused: reducedMotion,
       };
 
       const SCENE_CFG = {
-        night: { cls: 'scene-night', heroOp: 0.94, wispOp: 0.36 },
-        day:   { cls: 'scene-day',   heroOp: 0.92, wispOp: 0.30 },
-        thick: { cls: 'scene-thick', heroOp: 0.98, wispOp: 0.50 },
+        morning:   { cls: 'scene-morning',   label: 'Sáng',     heroOp: 0.90, wispOp: 0.28 },
+        noon:      { cls: 'scene-noon',      label: 'Trưa',     heroOp: 0.92, wispOp: 0.30 },
+        afternoon: { cls: 'scene-afternoon', label: 'Chiều',    heroOp: 0.94, wispOp: 0.34 },
+        sunset:    { cls: 'scene-sunset',    label: 'Chiều tà', heroOp: 0.96, wispOp: 0.42 },
+        evening:   { cls: 'scene-evening',   label: 'Tối',      heroOp: 0.95, wispOp: 0.38 },
+        midnight:  { cls: 'scene-midnight',  label: 'Đêm muộn', heroOp: 0.98, wispOp: 0.48 },
       };
 
       let geom = { backW: 800, heroW: 780, wispW: 830 };
@@ -375,7 +433,10 @@
 
       function updateUI() {
         const cfg = SCENE_CFG[state.scene];
-        stageEl.classList.remove('scene-night', 'scene-day', 'scene-thick');
+        stageEl.classList.remove(
+          'scene-morning', 'scene-noon', 'scene-afternoon',
+          'scene-sunset', 'scene-evening', 'scene-midnight'
+        );
         stageEl.classList.add(cfg.cls);
         sceneBtns.forEach((b) => {
           b.classList.toggle('active', b.dataset.scene === state.scene);
@@ -384,9 +445,9 @@
         toggleBtn.textContent = state.paused ? 'Chạy' : 'Tạm dừng';
         statusBadge.textContent = state.paused
           ? (reducedMotion && state.simTime === 0
-              ? 'WebP · Giảm chuyển động (khung tĩnh)'
-              : 'WebP · 3 lớp normal blend · Tạm dừng')
-          : 'WebP · 3 lớp normal blend · Đang chạy';
+              ? `WebP · Nhiều mây · ${cfg.label} · Giảm chuyển động`
+              : `WebP · Nhiều mây · ${cfg.label} · Tạm dừng`)
+          : `WebP · Nhiều mây · ${cfg.label} · Đang chạy`;
         applyFrame();
       }
 

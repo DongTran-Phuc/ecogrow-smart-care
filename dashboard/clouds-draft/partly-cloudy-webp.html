@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bản nháp ít mây trời xanh — 3 lớp WebP (Không WebGL)</title>
+  <title>Ít mây (6 khung giờ) — 3 lớp WebP (Không WebGL)</title>
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -85,6 +85,7 @@
     }
     .btn-group {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 2px;
       padding: 3px;
@@ -111,6 +112,16 @@
     }
     .pill-btn.active {
       background: #3b82f6;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .pill-btn.active[data-scene="sunset"] {
+      background: #ea580c;
+      color: #fff7ed;
+    }
+    .pill-btn.active[data-scene="evening"],
+    .pill-btn.active[data-scene="midnight"] {
+      background: #4f46e5;
       color: #ffffff;
     }
     .right-controls {
@@ -159,20 +170,120 @@
     }
     .stage {
       position: relative;
+      isolation: isolate;
       width: 100%;
       height: clamp(360px, 68vh, 560px);
       border-radius: 22px;
       overflow: hidden;
       border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.72);
       background: linear-gradient(180deg, #1759b8 0%, #2f7bd6 42%, #5ea4ec 78%, #85bff4 100%);
       transition: background 0.55s ease;
     }
+
+    /* Direct children of #stage behind .cloud-stack (z-index: 2) */
+    .sunset-glow {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.55s ease, background 0.55s ease;
+      background: radial-gradient(ellipse 85% 48% at 72% 82%, rgba(255, 190, 108, 0.55) 0%, rgba(235, 122, 92, 0.24) 44%, transparent 78%);
+    }
+    .stage.scene-afternoon .sunset-glow {
+      opacity: 0.28;
+      background: radial-gradient(ellipse 75% 40% at 78% 76%, rgba(255, 224, 170, 0.45) 0%, transparent 72%);
+    }
+    .stage.scene-sunset .sunset-glow {
+      opacity: 1;
+      background: radial-gradient(ellipse 85% 52% at 74% 84%, rgba(255, 190, 108, 0.62) 0%, rgba(235, 122, 92, 0.28) 46%, transparent 78%);
+    }
+    .stars-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.55s ease;
+    }
+    .stage.scene-evening .stars-wrap,
+    .stage.scene-midnight .stars-wrap {
+      opacity: 1;
+    }
+    .star {
+      position: absolute;
+      border-radius: 50%;
+      will-change: opacity;
+    }
+    .moon-halo {
+      position: absolute;
+      z-index: 1;
+      border-radius: 50%;
+      pointer-events: none;
+      background: radial-gradient(
+        circle,
+        rgba(215, 232, 255, 0.34) 0%,
+        rgba(155, 192, 245, 0.14) 30%,
+        rgba(110, 155, 230, 0.04) 56%,
+        transparent 74%
+      );
+      opacity: 0;
+      will-change: transform, opacity;
+      transform-origin: center center;
+      transition: opacity 0.55s ease;
+    }
+    .moon {
+      position: absolute;
+      z-index: 1;
+      border-radius: 50%;
+      overflow: hidden;
+      pointer-events: none;
+      opacity: 0;
+      background:
+        radial-gradient(circle at 36% 30%, rgba(255, 255, 255, 1) 0%, rgba(242, 246, 255, 0.96) 40%, rgba(208, 222, 244, 0.92) 76%, rgba(176, 196, 226, 0.88) 100%);
+      box-shadow:
+        0 0 24px rgba(212, 230, 255, 0.50),
+        0 0 58px rgba(135, 175, 240, 0.22);
+      transition: opacity 0.55s ease;
+    }
+    .moon::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 64% 38%, rgba(138, 158, 192, 0.20) 0%, transparent 18%),
+        radial-gradient(circle at 46% 64%, rgba(132, 152, 186, 0.18) 0%, transparent 15%),
+        radial-gradient(circle at 70% 62%, rgba(128, 148, 182, 0.14) 0%, transparent 11%);
+    }
+    .moon::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      opacity: 0;
+      transition: opacity 0.55s ease, transform 0.55s ease;
+      background: radial-gradient(circle at 32% 38%, rgba(14, 27, 56, 0.92) 0%, rgba(14, 27, 56, 0.82) 48%, rgba(14, 27, 56, 0) 74%);
+    }
+    .stage.scene-evening .moon::after {
+      opacity: 0.72;
+      transform: translate(-34%, -10%) scale(1.06);
+    }
+    .stage.scene-midnight .moon::after {
+      opacity: 0.14;
+      transform: translate(-54%, -10%) scale(1.02);
+    }
+
+    /* Clouds above moon & stars */
     .cloud-stack {
       position: absolute;
       inset: 0;
+      z-index: 2;
       isolation: isolate;
-      transition: filter 0.45s ease;
+      pointer-events: none;
+      transition: filter 0.5s ease;
     }
     .cloud-layer {
       position: absolute;
@@ -206,35 +317,70 @@
       inset: 0;
       z-index: 4;
       pointer-events: none;
-      transition: background 0.45s ease;
+      transition: background 0.55s ease;
     }
-    .stage.scene-bright {
+
+    /* 6 time-of-day scenes */
+    .stage.scene-morning {
+      background: linear-gradient(180deg, #2473cc 0%, #4f9ce8 46%, #88c5f6 82%, #bce0fb 100%);
+    }
+    .stage.scene-morning .cloud-stack {
+      filter: brightness(1.02) contrast(0.98);
+    }
+    .stage.scene-morning .horizon-fade {
+      background: linear-gradient(to bottom, rgba(28, 96, 182, 0.14) 0%, transparent 20%, transparent 72%, rgba(188, 224, 251, 0.78) 100%);
+    }
+
+    .stage.scene-noon {
       background: linear-gradient(180deg, #1759b8 0%, #2f7bd6 42%, #5ea4ec 78%, #85bff4 100%);
     }
-    .stage.scene-bright .cloud-stack {
+    .stage.scene-noon .cloud-stack {
       filter: none;
     }
-    .stage.scene-bright .horizon-fade {
-      background: linear-gradient(to bottom, rgba(17, 74, 158, 0.14) 0%, transparent 18%, transparent 72%, rgba(133, 191, 244, 0.85) 100%);
+    .stage.scene-noon .horizon-fade {
+      background: linear-gradient(to bottom, rgba(17, 74, 158, 0.14) 0%, transparent 18%, transparent 72%, rgba(133, 191, 244, 0.82) 100%);
     }
-    .stage.scene-breezy {
-      background: linear-gradient(180deg, #2264be 0%, #4288da 46%, #7bb3eb 84%, #9cc8f3 100%);
-    }
-    .stage.scene-breezy .cloud-stack {
-      filter: contrast(1.03) brightness(1.01);
-    }
-    .stage.scene-breezy .horizon-fade {
-      background: linear-gradient(to bottom, rgba(24, 82, 166, 0.14) 0%, transparent 18%, transparent 74%, rgba(156, 200, 243, 0.82) 100%);
-    }
+
     .stage.scene-afternoon {
-      background: linear-gradient(180deg, #1d4a8e 0%, #3d6fb2 45%, #7598c4 78%, #b6b3be 100%);
+      background: linear-gradient(180deg, #1d4a8e 0%, #3d6fb2 45%, #7598c4 78%, #c4b8b4 100%);
     }
     .stage.scene-afternoon .cloud-stack {
-      filter: sepia(0.18) saturate(1.08) brightness(0.96);
+      filter: sepia(0.14) saturate(1.08) brightness(0.96);
     }
     .stage.scene-afternoon .horizon-fade {
-      background: linear-gradient(to bottom, rgba(20, 56, 114, 0.18) 0%, transparent 20%, transparent 70%, rgba(182, 179, 190, 0.84) 100%);
+      background: linear-gradient(to bottom, rgba(20, 56, 114, 0.18) 0%, transparent 20%, transparent 70%, rgba(196, 184, 180, 0.78) 100%);
     }
+
+    .stage.scene-sunset {
+      background: linear-gradient(180deg, #213063 0%, #584c7c 32%, #ae6572 62%, #e08d5b 86%, #f0ba73 100%);
+    }
+    .stage.scene-sunset .cloud-stack {
+      filter: sepia(0.46) saturate(1.6) hue-rotate(-18deg) brightness(0.90) contrast(1.06);
+    }
+    .stage.scene-sunset .horizon-fade {
+      background: linear-gradient(to bottom, rgba(24, 30, 62, 0.24) 0%, transparent 22%, transparent 66%, rgba(230, 146, 94, 0.72) 100%);
+    }
+
+    .stage.scene-evening {
+      background: linear-gradient(180deg, #0b1530 0%, #16264e 44%, #243b6b 78%, #314b7e 100%);
+    }
+    .stage.scene-evening .cloud-stack {
+      filter: brightness(0.36) sepia(0.28) hue-rotate(185deg) saturate(1.45) contrast(1.12);
+    }
+    .stage.scene-evening .horizon-fade {
+      background: linear-gradient(to bottom, rgba(7, 13, 28, 0.30) 0%, transparent 24%, transparent 66%, rgba(36, 56, 96, 0.76) 100%);
+    }
+
+    .stage.scene-midnight {
+      background: linear-gradient(180deg, #040814 0%, #091228 40%, #111f3f 76%, #18294f 100%);
+    }
+    .stage.scene-midnight .cloud-stack {
+      filter: brightness(0.24) sepia(0.32) hue-rotate(190deg) saturate(1.55) contrast(1.18);
+    }
+    .stage.scene-midnight .horizon-fade {
+      background: linear-gradient(to bottom, rgba(3, 6, 15, 0.38) 0%, transparent 24%, transparent 64%, rgba(20, 34, 66, 0.80) 100%);
+    }
+
     .status-pill {
       display: inline-flex;
       align-items: center;
@@ -248,16 +394,10 @@
       border: 1px solid #24314a;
       align-self: flex-start;
     }
-    @media (max-width: 560px) {
-      .wrap {
-        padding: 14px 12px 22px;
-      }
-      .controls {
-        padding: 9px 10px;
-      }
-      .speed-label input[type="range"] {
-        width: 96px;
-      }
+    @media (max-width: 600px) {
+      .wrap { padding: 14px 12px 22px; }
+      .controls { padding: 9px 10px; }
+      .speed-label input[type="range"] { width: 96px; }
     }
   </style>
 </head>
@@ -265,20 +405,23 @@
   <main class="wrap">
     <header class="head">
       <div>
-        <h1 class="title">Bản nháp ít mây trời xanh — 3 lớp WebP</h1>
-        <p class="sub">Nền xanh trời quang đãng (không mặt trời), chạy CSS translate3d mượt 3 lớp trái sang phải (56s / 38s / 26s)</p>
+        <h1 class="title">Ít mây — 6 khung giờ (3 lớp WebP)</h1>
+        <p class="sub">Đã sửa quầng trăng sang radial-gradient trong suốt (không viền khung đen), mây trôi phía trước trăng sao</p>
       </div>
       <div class="head-links">
         <a class="switch-link" href="./index.html">&larr; Danh sách nháp</a>
-        <a class="switch-link" href="./partly-cloudy-webgl.html">Mở bản WebGL 3D &rarr;</a>
+        <a class="switch-link" href="./sky-webp.html">Bộ tổng hợp 48 cảnh &rarr;</a>
       </div>
     </header>
 
-    <section class="controls" aria-label="Điều khiển bản nháp ít mây">
-      <div class="btn-group" role="group" aria-label="Chế độ ít mây">
-        <button data-scene="bright" type="button" class="pill-btn scene-btn active">Ít mây sáng</button>
-        <button data-scene="breezy" type="button" class="pill-btn scene-btn">Mây rải rác</button>
-        <button data-scene="afternoon" type="button" class="pill-btn scene-btn">Chiều ít mây</button>
+    <section class="controls" aria-label="Điều khiển ít mây">
+      <div class="btn-group" role="group" aria-label="Khung giờ trong ngày">
+        <button data-scene="morning" type="button" class="pill-btn scene-btn">Sáng</button>
+        <button data-scene="noon" type="button" class="pill-btn scene-btn active">Trưa</button>
+        <button data-scene="afternoon" type="button" class="pill-btn scene-btn">Chiều</button>
+        <button data-scene="sunset" type="button" class="pill-btn scene-btn">Chiều tà</button>
+        <button data-scene="evening" type="button" class="pill-btn scene-btn">Tối</button>
+        <button data-scene="midnight" type="button" class="pill-btn scene-btn">Đêm muộn</button>
       </div>
 
       <div class="right-controls">
@@ -291,7 +434,12 @@
       </div>
     </section>
 
-    <div id="stage" class="stage scene-bright" aria-label="Mô phỏng ít mây trôi trên nền trời xanh bằng WebP">
+    <div id="stage" class="stage scene-noon" aria-label="Mô phỏng ít mây trôi 6 khung giờ bằng WebP">
+      <div class="sunset-glow"></div>
+      <div id="stars" class="stars-wrap"></div>
+      <div id="moonHalo" class="moon-halo"></div>
+      <div id="moon" class="moon"></div>
+
       <div class="cloud-stack">
         <div id="layerBack" class="cloud-layer layer-back"></div>
         <div id="layerHero" class="cloud-layer layer-hero"></div>
@@ -300,7 +448,7 @@
       <div class="horizon-fade"></div>
     </div>
 
-    <div id="statusBadge" class="status-pill">WebP · 3 lớp normal blend · Đang chạy</div>
+    <div id="statusBadge" class="status-pill">WebP · Ít mây · Trưa · Đang chạy</div>
   </main>
 
   <script>
@@ -309,6 +457,9 @@
       const layerBack = document.getElementById('layerBack');
       const layerHero = document.getElementById('layerHero');
       const layerWisp = document.getElementById('layerWisp');
+      const starsWrap = document.getElementById('stars');
+      const moon = document.getElementById('moon');
+      const moonHalo = document.getElementById('moonHalo');
       const speedRange = document.getElementById('speedRange');
       const speedVal = document.getElementById('speedVal');
       const toggleBtn = document.getElementById('toggleBtn');
@@ -318,17 +469,54 @@
       const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
       const state = {
-        scene: 'bright',
+        scene: 'noon',
         speed: 1.0,
         simTime: 0,
         paused: reducedMotion,
       };
 
       const SCENE_CFG = {
-        bright:    { cls: 'scene-bright',    backOp: 0.58, heroOp: 0.94, wispOp: 0.50 },
-        breezy:    { cls: 'scene-breezy',    backOp: 0.78, heroOp: 0.98, wispOp: 0.68 },
-        afternoon: { cls: 'scene-afternoon', backOp: 0.62, heroOp: 0.92, wispOp: 0.52 },
+        morning:   { cls: 'scene-morning',   label: 'Sáng',     isNight: false, backOp: 0.54, heroOp: 0.90, wispOp: 0.46, starBase: 0,    moonOp: 0,    moonHaloOp: 0,    mx: 0.76, my: 0.22 },
+        noon:      { cls: 'scene-noon',      label: 'Trưa',     isNight: false, backOp: 0.58, heroOp: 0.94, wispOp: 0.50, starBase: 0,    moonOp: 0,    moonHaloOp: 0,    mx: 0.76, my: 0.22 },
+        afternoon: { cls: 'scene-afternoon', label: 'Chiều',    isNight: false, backOp: 0.62, heroOp: 0.92, wispOp: 0.52, starBase: 0,    moonOp: 0,    moonHaloOp: 0,    mx: 0.76, my: 0.22 },
+        sunset:    { cls: 'scene-sunset',    label: 'Chiều tà', isNight: false, backOp: 0.68, heroOp: 0.94, wispOp: 0.58, starBase: 0,    moonOp: 0,    moonHaloOp: 0,    mx: 0.76, my: 0.22 },
+        evening:   { cls: 'scene-evening',   label: 'Tối',      isNight: true,  backOp: 0.52, heroOp: 0.80, wispOp: 0.44, starBase: 0.60, moonOp: 0.92, moonHaloOp: 0.76, mx: 0.76, my: 0.24 },
+        midnight:  { cls: 'scene-midnight',  label: 'Đêm muộn', isNight: true,  backOp: 0.48, heroOp: 0.78, wispOp: 0.40, starBase: 0.94, moonOp: 1.00, moonHaloOp: 1.00, mx: 0.73, my: 0.19 },
       };
+
+      function hash(n) {
+        const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+        return s - Math.floor(s);
+      }
+
+      const starColors = [
+        'rgba(255, 255, 255, 0.95)',
+        'rgba(218, 234, 255, 0.92)',
+        'rgba(255, 244, 214, 0.88)',
+      ];
+      const stars = [];
+      for (let i = 0; i < 55; i++) {
+        const el = document.createElement('div');
+        el.className = 'star';
+        const size = 1.2 + Math.pow(hash(i * 3 + 1), 2.1) * 1.6;
+        const x = 0.03 + hash(i * 5 + 2) * 0.94;
+        const y = 0.03 + Math.pow(hash(i * 7 + 3), 1.2) * 0.72;
+        el.style.width = `${size.toFixed(2)}px`;
+        el.style.height = `${size.toFixed(2)}px`;
+        el.style.left = `${(x * 100).toFixed(2)}%`;
+        el.style.top = `${(y * 100).toFixed(2)}%`;
+        el.style.background = starColors[i % starColors.length];
+        if (size > 2.0) {
+          el.style.boxShadow = `0 0 ${(size * 2.2).toFixed(1)}px rgba(215, 234, 255, 0.68)`;
+        }
+        starsWrap.appendChild(el);
+        stars.push({
+          el, x, y,
+          base: 0.44 + hash(i * 11 + 4) * 0.56,
+          phase: hash(i * 13 + 5) * Math.PI * 2,
+          freq: 0.65 + hash(i * 17 + 6) * 1.55,
+        });
+      }
 
       let geom = { backW: 800, heroW: 780, wispW: 830 };
 
@@ -336,10 +524,11 @@
         const rect = stageEl.getBoundingClientRect();
         const w = Math.max(320, rect.width || 400);
         const h = Math.max(200, rect.height || 400);
+        const cfg = SCENE_CFG[state.scene];
+
         const backW = Math.round(h * 2.22);
         const heroW = Math.round(h * 2.12);
         const wispW = Math.round(h * 2.28);
-
         geom = { backW, heroW, wispW };
 
         const backSpan = Math.ceil((w + backW) / backW) * backW + backW;
@@ -354,6 +543,21 @@
 
         layerWisp.style.width = `${wispSpan}px`;
         layerWisp.style.backgroundSize = `${wispW}px 100%`;
+
+        const mx = w * cfg.mx;
+        const my = h * cfg.my;
+        const moonSize = Math.round(Math.min(Math.max(h * 0.14, 50), 74));
+        const haloSize = Math.round(moonSize * 5.8);
+
+        moon.style.width = `${moonSize}px`;
+        moon.style.height = `${moonSize}px`;
+        moon.style.left = `${mx - moonSize / 2}px`;
+        moon.style.top = `${my - moonSize / 2}px`;
+
+        moonHalo.style.width = `${haloSize}px`;
+        moonHalo.style.height = `${haloSize}px`;
+        moonHalo.style.left = `${mx - haloSize / 2}px`;
+        moonHalo.style.top = `${my - haloSize / 2}px`;
       }
 
       const P_BACK = 56;
@@ -377,11 +581,32 @@
         layerHero.style.opacity = cfg.heroOp.toFixed(3);
         layerWisp.style.transform = `translate3d(${wispX.toFixed(2)}px, ${wispY.toFixed(2)}px, 0)`;
         layerWisp.style.opacity = (cfg.wispOp + Math.sin(t * 0.19) * 0.04).toFixed(3);
+
+        if (cfg.isNight) {
+          const mp = 0.96 + 0.05 * Math.sin(t * 0.42);
+          moonHalo.style.transform = `scale(${mp.toFixed(4)})`;
+          moonHalo.style.opacity = (cfg.moonHaloOp * (0.9 + 0.1 * Math.sin(t * 0.36))).toFixed(3);
+          moon.style.opacity = cfg.moonOp.toFixed(2);
+
+          for (let i = 0; i < stars.length; i++) {
+            const s = stars[i];
+            const dist = Math.hypot(s.x - cfg.mx, s.y - cfg.my);
+            const moonDim = dist < 0.12 ? 0.35 : (dist < 0.20 ? 0.72 : 1.0);
+            const twinkle = 0.50 + 0.50 * Math.sin(t * s.freq + s.phase);
+            s.el.style.opacity = (cfg.starBase * s.base * twinkle * moonDim).toFixed(3);
+          }
+        } else {
+          moon.style.opacity = '0';
+          moonHalo.style.opacity = '0';
+        }
       }
 
       function updateUI() {
         const cfg = SCENE_CFG[state.scene];
-        stageEl.classList.remove('scene-bright', 'scene-breezy', 'scene-afternoon');
+        stageEl.classList.remove(
+          'scene-morning', 'scene-noon', 'scene-afternoon',
+          'scene-sunset', 'scene-evening', 'scene-midnight'
+        );
         stageEl.classList.add(cfg.cls);
         sceneBtns.forEach((b) => {
           b.classList.toggle('active', b.dataset.scene === state.scene);
@@ -390,9 +615,10 @@
         toggleBtn.textContent = state.paused ? 'Chạy' : 'Tạm dừng';
         statusBadge.textContent = state.paused
           ? (reducedMotion && state.simTime === 0
-              ? 'WebP · Giảm chuyển động (khung tĩnh)'
-              : 'WebP · 3 lớp normal blend · Tạm dừng')
-          : 'WebP · 3 lớp normal blend · Đang chạy';
+              ? `WebP · Ít mây · ${cfg.label} · Giảm chuyển động`
+              : `WebP · Ít mây · ${cfg.label} · Tạm dừng`)
+          : `WebP · Ít mây · ${cfg.label} · Đang chạy`;
+        syncGeometry();
         applyFrame();
       }
 
@@ -424,7 +650,6 @@
       });
 
       let last = performance.now();
-      syncGeometry();
       updateUI();
 
       function tick(now) {

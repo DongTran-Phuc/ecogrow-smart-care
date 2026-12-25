@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bản nháp trời quang nắng to — WebP + CSS (Không WebGL)</title>
+  <title>Trời quang (6 khung giờ) — WebP + CSS (Không WebGL)</title>
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -85,6 +85,7 @@
     }
     .btn-group {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 2px;
       padding: 3px;
@@ -113,6 +114,15 @@
       background: #f59e0b;
       color: #111827;
       font-weight: 600;
+    }
+    .pill-btn.active[data-scene="sunset"] {
+      background: #ea580c;
+      color: #fff7ed;
+    }
+    .pill-btn.active[data-scene="evening"],
+    .pill-btn.active[data-scene="midnight"] {
+      background: #4f46e5;
+      color: #ffffff;
     }
     .right-controls {
       display: flex;
@@ -160,24 +170,142 @@
     }
     .stage {
       position: relative;
+      isolation: isolate;
       width: 100%;
       height: clamp(360px, 68vh, 560px);
       border-radius: 22px;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.72);
       background: linear-gradient(155deg, #0b4eb4 0%, #2279de 48%, #6eb7f7 100%);
       transition: background 0.55s ease;
+    }
+    .stage.scene-morning {
+      background: linear-gradient(155deg, #1b69c9 0%, #4c9be8 52%, #98d4fa 100%);
     }
     .stage.scene-noon {
       background: linear-gradient(155deg, #0b4eb4 0%, #2279de 48%, #6eb7f7 100%);
     }
-    .stage.scene-morning {
-      background: linear-gradient(155deg, #1b69c9 0%, #4c9be8 52%, #92cdf8 100%);
+    .stage.scene-afternoon {
+      background: linear-gradient(160deg, #1556ad 0%, #3882d4 46%, #88bce8 82%, #c5d6e6 100%);
     }
-    .stage.scene-golden {
-      background: linear-gradient(162deg, #18458e 0%, #3f7ac0 46%, #d9ad76 88%, #e8b574 100%);
+    .stage.scene-sunset {
+      background: linear-gradient(175deg, #1c2e63 0%, #4d497b 32%, #b0626f 62%, #e28d5b 84%, #f5bd71 100%);
     }
+    .stage.scene-evening {
+      background: linear-gradient(175deg, #0a132c 0%, #14234a 42%, #223869 78%, #304b7c 100%);
+    }
+    .stage.scene-midnight {
+      background: linear-gradient(175deg, #030712 0%, #081024 38%, #0f1b38 74%, #162447 100%);
+    }
+
+    /* Direct children of #stage — NO wrapping stacking contexts around blended elements */
+    .sunset-horizon {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.55s ease;
+      background: radial-gradient(ellipse 90% 48% at 78% 82%, rgba(255, 186, 98, 0.42) 0%, rgba(240, 128, 86, 0.18) 46%, transparent 78%);
+    }
+    .stage.scene-sunset .sunset-horizon {
+      opacity: 1;
+    }
+
+    /* Night elements (direct children of #stage) */
+    .stars-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.55s ease;
+    }
+    .stage.scene-evening .stars-wrap,
+    .stage.scene-midnight .stars-wrap {
+      opacity: 1;
+    }
+    .star {
+      position: absolute;
+      border-radius: 50%;
+      will-change: opacity;
+    }
+    .shooting-star {
+      position: absolute;
+      z-index: 2;
+      width: 110px;
+      height: 1.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(215, 232, 255, 0.72) 72%, rgba(255, 255, 255, 0.98) 100%);
+      filter: drop-shadow(0 0 4px rgba(190, 220, 255, 0.8));
+      opacity: 0;
+      transform-origin: right center;
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+    .moon-halo {
+      position: absolute;
+      z-index: 2;
+      border-radius: 50%;
+      pointer-events: none;
+      background: radial-gradient(
+        circle,
+        rgba(215, 232, 255, 0.34) 0%,
+        rgba(155, 192, 245, 0.14) 30%,
+        rgba(110, 155, 230, 0.04) 56%,
+        transparent 74%
+      );
+      opacity: 0;
+      will-change: transform, opacity;
+      transform-origin: center center;
+      transition: opacity 0.55s ease;
+    }
+    .moon {
+      position: absolute;
+      z-index: 3;
+      border-radius: 50%;
+      overflow: hidden;
+      pointer-events: none;
+      opacity: 0;
+      background:
+        radial-gradient(circle at 36% 30%, rgba(255, 255, 255, 1) 0%, rgba(242, 246, 255, 0.96) 40%, rgba(208, 222, 244, 0.92) 76%, rgba(176, 196, 226, 0.88) 100%);
+      box-shadow:
+        0 0 26px rgba(212, 230, 255, 0.52),
+        0 0 64px rgba(135, 175, 240, 0.24);
+      transition: opacity 0.55s ease;
+    }
+    .moon::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 64% 38%, rgba(138, 158, 192, 0.20) 0%, transparent 18%),
+        radial-gradient(circle at 46% 64%, rgba(132, 152, 186, 0.18) 0%, transparent 15%),
+        radial-gradient(circle at 70% 62%, rgba(128, 148, 182, 0.14) 0%, transparent 11%),
+        radial-gradient(circle at 30% 44%, rgba(152, 170, 198, 0.12) 0%, transparent 10%);
+    }
+    .moon::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      opacity: 0;
+      transition: opacity 0.55s ease, transform 0.55s ease;
+      background: radial-gradient(circle at 32% 38%, rgba(14, 27, 56, 0.92) 0%, rgba(14, 27, 56, 0.82) 48%, rgba(14, 27, 56, 0) 74%);
+    }
+    .stage.scene-evening .moon::after {
+      opacity: 0.72;
+      transform: translate(-34%, -10%) scale(1.06);
+    }
+    .stage.scene-midnight .moon::after {
+      opacity: 0.14;
+      transform: translate(-54%, -10%) scale(1.02);
+    }
+
+    /* Sun layers (direct children of #stage with mix-blend-mode: screen + radial mask) */
     .sun-layer {
       position: absolute;
       pointer-events: none;
@@ -185,8 +313,11 @@
       background-repeat: no-repeat;
       background-position: center;
       background-size: contain;
+      -webkit-mask-image: radial-gradient(circle, #000 32%, transparent 71%);
+      mask-image: radial-gradient(circle, #000 32%, transparent 71%);
       will-change: transform, opacity;
       transform-origin: center center;
+      transition: opacity 0.55s ease;
     }
     .sun-rays {
       background-image: url("./assets/sunny_rays.webp");
@@ -196,22 +327,39 @@
       background-image: url("./assets/sunny_corona.webp");
       z-index: 3;
     }
-    .stage.scene-golden .sun-corona {
-      filter: sepia(0.32) saturate(1.55) hue-rotate(-10deg);
-    }
-    .stage.scene-golden .sun-rays {
-      filter: sepia(0.45) saturate(1.75) hue-rotate(-14deg);
-    }
     .stage.scene-morning .sun-corona {
       filter: brightness(0.95) saturate(0.82);
     }
+    .stage.scene-afternoon .sun-corona {
+      filter: sepia(0.18) saturate(1.22);
+    }
+    .stage.scene-afternoon .sun-rays {
+      filter: sepia(0.24) saturate(1.32);
+    }
+    .stage.scene-sunset .sun-corona {
+      filter: sepia(0.55) saturate(2.1) hue-rotate(-18deg);
+    }
+    .stage.scene-sunset .sun-rays {
+      filter: sepia(0.62) saturate(2.2) hue-rotate(-20deg);
+    }
+    .stage.scene-evening .sun-layer,
+    .stage.scene-midnight .sun-layer {
+      opacity: 0 !important;
+      visibility: hidden;
+    }
+
     .bokeh {
       position: absolute;
       border-radius: 50%;
       pointer-events: none;
-      mix-blend-mode: screen;
       z-index: 4;
       will-change: transform, opacity;
+      transition: opacity 0.55s ease;
+    }
+    .stage.scene-evening .bokeh,
+    .stage.scene-midnight .bokeh {
+      opacity: 0 !important;
+      visibility: hidden;
     }
     .motes-wrap {
       position: absolute;
@@ -219,14 +367,38 @@
       z-index: 5;
       pointer-events: none;
       overflow: hidden;
+      transition: opacity 0.55s ease;
+    }
+    .stage.scene-evening .motes-wrap,
+    .stage.scene-midnight .motes-wrap {
+      opacity: 0;
+      visibility: hidden;
     }
     .mote {
       position: absolute;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 249, 224, 0.9) 0%, rgba(255, 245, 205, 0) 72%);
-      mix-blend-mode: screen;
+      background: radial-gradient(circle, rgba(255, 249, 224, 0.85) 0%, rgba(255, 245, 205, 0) 72%);
       will-change: transform, opacity;
     }
+    .stage.scene-sunset .mote {
+      background: radial-gradient(circle, rgba(255, 212, 146, 0.92) 0%, rgba(255, 168, 92, 0) 74%);
+    }
+
+    .horizon-glow {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      transition: background 0.55s ease;
+      background: linear-gradient(to bottom, transparent 68%, rgba(110, 183, 247, 0.16) 100%);
+    }
+    .stage.scene-evening .horizon-glow {
+      background: linear-gradient(to bottom, rgba(6, 11, 24, 0.24) 0%, transparent 22%, transparent 66%, rgba(48, 75, 124, 0.34) 100%);
+    }
+    .stage.scene-midnight .horizon-glow {
+      background: linear-gradient(to bottom, rgba(2, 5, 12, 0.35) 0%, transparent 22%, transparent 66%, rgba(22, 36, 71, 0.42) 100%);
+    }
+
     .status-pill {
       display: inline-flex;
       align-items: center;
@@ -240,16 +412,10 @@
       border: 1px solid #24314a;
       align-self: flex-start;
     }
-    @media (max-width: 560px) {
-      .wrap {
-        padding: 14px 12px 22px;
-      }
-      .controls {
-        padding: 9px 10px;
-      }
-      .speed-label input[type="range"] {
-        width: 96px;
-      }
+    @media (max-width: 600px) {
+      .wrap { padding: 14px 12px 22px; }
+      .controls { padding: 9px 10px; }
+      .speed-label input[type="range"] { width: 96px; }
     }
   </style>
 </head>
@@ -257,20 +423,23 @@
   <main class="wrap">
     <header class="head">
       <div>
-        <h1 class="title">Bản nháp trời quang nắng to — WebP + CSS</h1>
-        <p class="sub">Không mây, chạy bằng tia nắng xoay ngược &amp; hào quang mặt trời WebP hòa trộn screen (không WebGL)</p>
+        <h1 class="title">Trời quang không mây — 6 khung giờ (WebP + CSS)</h1>
+        <p class="sub">Đã sửa lỗi khung đen quanh mặt trời/mặt trăng: nắng hòa trộn trực tiếp lên nền trời, đêm trăng sao lấp lánh</p>
       </div>
       <div class="head-links">
         <a class="switch-link" href="./index.html">&larr; Danh sách nháp</a>
-        <a class="switch-link" href="./sunny-webgl.html">Mở bản WebGL &rarr;</a>
+        <a class="switch-link" href="./sky-webp.html">Bộ tổng hợp 48 cảnh &rarr;</a>
       </div>
     </header>
 
-    <section class="controls" aria-label="Điều khiển bản nháp trời nắng">
-      <div class="btn-group" role="group" aria-label="Chế độ nắng">
-        <button data-scene="noon" type="button" class="pill-btn scene-btn active">Nắng to (Trưa)</button>
-        <button data-scene="morning" type="button" class="pill-btn scene-btn">Sáng quang dịu</button>
-        <button data-scene="golden" type="button" class="pill-btn scene-btn">Nắng chiều vàng</button>
+    <section class="controls" aria-label="Điều khiển trời quang">
+      <div class="btn-group" role="group" aria-label="Khung giờ trong ngày">
+        <button data-scene="morning" type="button" class="pill-btn scene-btn">Sáng</button>
+        <button data-scene="noon" type="button" class="pill-btn scene-btn active">Trưa</button>
+        <button data-scene="afternoon" type="button" class="pill-btn scene-btn">Chiều</button>
+        <button data-scene="sunset" type="button" class="pill-btn scene-btn">Chiều tà</button>
+        <button data-scene="evening" type="button" class="pill-btn scene-btn">Tối</button>
+        <button data-scene="midnight" type="button" class="pill-btn scene-btn">Đêm muộn</button>
       </div>
 
       <div class="right-controls">
@@ -283,7 +452,16 @@
       </div>
     </section>
 
-    <div id="stage" class="stage scene-noon" aria-label="Mô phỏng trời quang không mây nắng to bằng WebP">
+    <div id="stage" class="stage scene-noon" aria-label="Mô phỏng trời quang 6 khung giờ bằng WebP và CSS">
+      <div class="sunset-horizon"></div>
+
+      <!-- Night elements directly under #stage -->
+      <div id="stars" class="stars-wrap"></div>
+      <div id="shootingStar" class="shooting-star"></div>
+      <div id="moonHalo" class="moon-halo"></div>
+      <div id="moon" class="moon"></div>
+
+      <!-- Sun elements directly under #stage so mix-blend-mode: screen blends cleanly -->
       <div id="raysA" class="sun-layer sun-rays"></div>
       <div id="raysB" class="sun-layer sun-rays"></div>
       <div id="corona" class="sun-layer sun-corona"></div>
@@ -291,9 +469,11 @@
       <div id="bokeh2" class="bokeh"></div>
       <div id="bokeh3" class="bokeh"></div>
       <div id="motes" class="motes-wrap"></div>
+
+      <div class="horizon-glow"></div>
     </div>
 
-    <div id="statusBadge" class="status-pill">WebP · Tia nắng screen blend · Đang chạy</div>
+    <div id="statusBadge" class="status-pill">WebP · Trời quang · Trưa · Đang chạy</div>
   </main>
 
   <script>
@@ -302,6 +482,10 @@
       const raysA = document.getElementById('raysA');
       const raysB = document.getElementById('raysB');
       const corona = document.getElementById('corona');
+      const moon = document.getElementById('moon');
+      const moonHalo = document.getElementById('moonHalo');
+      const starsWrap = document.getElementById('stars');
+      const shootingStar = document.getElementById('shootingStar');
       const bokehEls = [
         document.getElementById('bokeh1'),
         document.getElementById('bokeh2'),
@@ -317,9 +501,42 @@
       const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
       const SCENES = {
-        noon:    { cls: 'scene-noon',    sx: 0.78, sy: 0.18, coronaOp: 0.96, rayOp: 0.62, bColor: 'rgba(255, 245, 210, 0.16)', bCyan: 'rgba(180, 226, 255, 0.13)' },
-        morning: { cls: 'scene-morning', sx: 0.76, sy: 0.22, coronaOp: 0.80, rayOp: 0.44, bColor: 'rgba(255, 250, 232, 0.12)', bCyan: 'rgba(195, 235, 255, 0.11)' },
-        golden:  { cls: 'scene-golden',  sx: 0.80, sy: 0.34, coronaOp: 0.98, rayOp: 0.68, bColor: 'rgba(255, 214, 145, 0.20)', bCyan: 'rgba(255, 185, 128, 0.14)' },
+        morning: {
+          cls: 'scene-morning', label: 'Sáng', isNight: false,
+          sx: 0.78, sy: 0.28, coronaOp: 0.82, rayOp: 0.44,
+          bColor: 'rgba(255, 250, 232, 0.14)', bCyan: 'rgba(195, 235, 255, 0.13)',
+          starBase: 0, moonOp: 0, moonHaloOp: 0, mx: 0.76, my: 0.20,
+        },
+        noon: {
+          cls: 'scene-noon', label: 'Trưa', isNight: false,
+          sx: 0.76, sy: 0.16, coronaOp: 0.96, rayOp: 0.62,
+          bColor: 'rgba(255, 245, 210, 0.18)', bCyan: 'rgba(180, 226, 255, 0.14)',
+          starBase: 0, moonOp: 0, moonHaloOp: 0, mx: 0.76, my: 0.20,
+        },
+        afternoon: {
+          cls: 'scene-afternoon', label: 'Chiều', isNight: false,
+          sx: 0.79, sy: 0.27, coronaOp: 0.92, rayOp: 0.56,
+          bColor: 'rgba(255, 232, 182, 0.18)', bCyan: 'rgba(210, 228, 255, 0.14)',
+          starBase: 0, moonOp: 0, moonHaloOp: 0, mx: 0.76, my: 0.20,
+        },
+        sunset: {
+          cls: 'scene-sunset', label: 'Chiều tà', isNight: false,
+          sx: 0.78, sy: 0.54, coronaOp: 0.98, rayOp: 0.66,
+          bColor: 'rgba(255, 198, 128, 0.24)', bCyan: 'rgba(255, 152, 118, 0.16)',
+          starBase: 0, moonOp: 0, moonHaloOp: 0, mx: 0.76, my: 0.20,
+        },
+        evening: {
+          cls: 'scene-evening', label: 'Tối', isNight: true,
+          sx: 0.76, sy: 0.20, coronaOp: 0, rayOp: 0,
+          bColor: 'rgba(0,0,0,0)', bCyan: 'rgba(0,0,0,0)',
+          starBase: 0.62, moonOp: 0.92, moonHaloOp: 0.78, mx: 0.77, my: 0.24,
+        },
+        midnight: {
+          cls: 'scene-midnight', label: 'Đêm muộn', isNight: true,
+          sx: 0.76, sy: 0.20, coronaOp: 0, rayOp: 0,
+          bColor: 'rgba(0,0,0,0)', bCyan: 'rgba(0,0,0,0)',
+          starBase: 0.96, moonOp: 1.00, moonHaloOp: 1.00, mx: 0.74, my: 0.18,
+        },
       };
 
       const state = {
@@ -329,7 +546,42 @@
         paused: reducedMotion,
       };
 
-      // 14 subtle warm sunlit air motes
+      function hash(n) {
+        const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+        return s - Math.floor(s);
+      }
+
+      const starColors = [
+        'rgba(255, 255, 255, 0.96)',
+        'rgba(218, 234, 255, 0.94)',
+        'rgba(255, 244, 214, 0.90)',
+        'rgba(198, 224, 255, 0.92)',
+      ];
+      const stars = [];
+      for (let i = 0; i < 65; i++) {
+        const el = document.createElement('div');
+        el.className = 'star';
+        const rSize = hash(i * 3 + 1);
+        const size = 1.2 + Math.pow(rSize, 2.2) * 1.7;
+        const x = 0.03 + hash(i * 5 + 2) * 0.94;
+        const y = 0.03 + Math.pow(hash(i * 7 + 3), 1.15) * 0.84;
+        el.style.width = `${size.toFixed(2)}px`;
+        el.style.height = `${size.toFixed(2)}px`;
+        el.style.left = `${(x * 100).toFixed(2)}%`;
+        el.style.top = `${(y * 100).toFixed(2)}%`;
+        el.style.background = starColors[i % starColors.length];
+        if (size > 2.1) {
+          el.style.boxShadow = `0 0 ${(size * 2.4).toFixed(1)}px rgba(215, 234, 255, 0.72)`;
+        }
+        starsWrap.appendChild(el);
+        stars.push({
+          el, x, y,
+          base: 0.42 + hash(i * 11 + 4) * 0.58,
+          phase: hash(i * 13 + 5) * Math.PI * 2,
+          freq: 0.65 + hash(i * 17 + 6) * 1.65,
+        });
+      }
+
       const motes = [];
       for (let i = 0; i < 14; i++) {
         const el = document.createElement('div');
@@ -340,8 +592,8 @@
         motesWrap.appendChild(el);
         motes.push({
           el,
-          bx: (0.08 + ((i * 0.173) % 0.86)),
-          by: (0.06 + ((i * 0.237) % 0.82)),
+          bx: 0.08 + ((i * 0.173) % 0.86),
+          by: 0.06 + ((i * 0.237) % 0.82),
           phase: i * 1.13,
           ampX: 12 + (i % 5) * 6,
           ampY: 8 + (i % 4) * 5,
@@ -356,9 +608,9 @@
         dims.w = Math.max(300, rect.width || 800);
         dims.h = Math.max(200, rect.height || 460);
         const cfg = SCENES[state.scene];
+
         const cx = dims.w * cfg.sx;
         const cy = dims.h * cfg.sy;
-
         const coronaSize = Math.round(dims.h * 1.28);
         const raySize = Math.round(Math.max(dims.w, dims.h) * 1.55);
 
@@ -374,7 +626,6 @@
           rEl.style.top = `${cy - raySize / 2}px`;
         });
 
-        // 3 delicate lens-flare bokeh rings along sun-to-center diagonal
         const vx = dims.w * 0.5 - cx;
         const vy = dims.h * 0.5 - cy;
         const specs = [
@@ -394,44 +645,100 @@
             ? `radial-gradient(circle, transparent 52%, ${sp.col} 78%, transparent 100%)`
             : `radial-gradient(circle, ${sp.col} 0%, transparent 72%)`;
         });
+
+        const mx = dims.w * cfg.mx;
+        const my = dims.h * cfg.my;
+        const moonSize = Math.round(Math.min(Math.max(dims.h * 0.145, 52), 78));
+        const haloSize = Math.round(moonSize * 6.0);
+
+        moon.style.width = `${moonSize}px`;
+        moon.style.height = `${moonSize}px`;
+        moon.style.left = `${mx - moonSize / 2}px`;
+        moon.style.top = `${my - moonSize / 2}px`;
+
+        moonHalo.style.width = `${haloSize}px`;
+        moonHalo.style.height = `${haloSize}px`;
+        moonHalo.style.left = `${mx - haloSize / 2}px`;
+        moonHalo.style.top = `${my - haloSize / 2}px`;
       }
 
       function applyFrame() {
         const t = state.simTime;
         const cfg = SCENES[state.scene];
 
-        const pulse = 0.96 + 0.045 * Math.sin(t * 0.52);
-        corona.style.transform = `scale(${pulse.toFixed(4)})`;
-        corona.style.opacity = (cfg.coronaOp * (0.94 + 0.06 * Math.sin(t * 0.45))).toFixed(3);
+        if (!cfg.isNight) {
+          const pulse = 0.96 + 0.045 * Math.sin(t * 0.52);
+          corona.style.transform = `scale(${pulse.toFixed(4)})`;
+          corona.style.opacity = (cfg.coronaOp * (0.94 + 0.06 * Math.sin(t * 0.45))).toFixed(3);
 
-        const rotA = (t * 4.0) % 360;   // ~90s full turn
-        const rotB = -(t * 2.67) % 360; // ~135s counter-turn
-        const opA = cfg.rayOp * (0.56 + 0.14 * Math.sin(t * 0.34));
-        const opB = cfg.rayOp * (0.50 + 0.16 * Math.cos(t * 0.28 + 1.0));
-        raysA.style.transform = `rotate(${rotA.toFixed(2)}deg)`;
-        raysA.style.opacity = opA.toFixed(3);
-        raysB.style.transform = `rotate(${rotB.toFixed(2)}deg) scale(1.12)`;
-        raysB.style.opacity = opB.toFixed(3);
+          const rotA = (t * 4.0) % 360;
+          const rotB = -(t * 2.67) % 360;
+          raysA.style.transform = `rotate(${rotA.toFixed(2)}deg)`;
+          raysA.style.opacity = (cfg.rayOp * (0.56 + 0.14 * Math.sin(t * 0.34))).toFixed(3);
+          raysB.style.transform = `rotate(${rotB.toFixed(2)}deg) scale(1.12)`;
+          raysB.style.opacity = (cfg.rayOp * (0.50 + 0.16 * Math.cos(t * 0.28 + 1.0))).toFixed(3);
 
-        bokehEls.forEach((bEl, idx) => {
-          const drift = Math.sin(t * (0.38 + idx * 0.11) + idx * 1.4) * 5;
-          bEl.style.transform = `translate3d(${drift.toFixed(2)}px, ${(-drift * 0.5).toFixed(2)}px, 0)`;
-          bEl.style.opacity = (0.72 + 0.28 * Math.sin(t * 0.5 + idx * 1.9)).toFixed(3);
-        });
+          bokehEls.forEach((bEl, idx) => {
+            const drift = Math.sin(t * (0.38 + idx * 0.11) + idx * 1.4) * 5;
+            bEl.style.transform = `translate3d(${drift.toFixed(2)}px, ${(-drift * 0.5).toFixed(2)}px, 0)`;
+            bEl.style.opacity = (0.72 + 0.28 * Math.sin(t * 0.5 + idx * 1.9)).toFixed(3);
+          });
 
-        for (let i = 0; i < motes.length; i++) {
-          const m = motes[i];
-          const x = m.bx * dims.w + Math.sin(t * m.spd + m.phase) * m.ampX;
-          const y = m.by * dims.h + Math.cos(t * m.spd * 0.8 + m.phase) * m.ampY;
-          const op = 0.08 + 0.22 * (0.5 + 0.5 * Math.sin(t * 0.65 + m.phase * 1.7));
-          m.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-          m.el.style.opacity = op.toFixed(3);
+          for (let i = 0; i < motes.length; i++) {
+            const m = motes[i];
+            const x = m.bx * dims.w + Math.sin(t * m.spd + m.phase) * m.ampX;
+            const y = m.by * dims.h + Math.cos(t * m.spd * 0.8 + m.phase) * m.ampY;
+            const op = 0.08 + 0.22 * (0.5 + 0.5 * Math.sin(t * 0.65 + m.phase * 1.7));
+            m.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+            m.el.style.opacity = op.toFixed(3);
+          }
+
+          moon.style.opacity = '0';
+          moonHalo.style.opacity = '0';
+          shootingStar.style.opacity = '0';
+        } else {
+          const mp = 0.96 + 0.05 * Math.sin(t * 0.42);
+          moonHalo.style.transform = `scale(${mp.toFixed(4)})`;
+          moonHalo.style.opacity = (cfg.moonHaloOp * (0.9 + 0.1 * Math.sin(t * 0.36))).toFixed(3);
+          moon.style.opacity = cfg.moonOp.toFixed(2);
+
+          for (let i = 0; i < stars.length; i++) {
+            const s = stars[i];
+            const dx = s.x - cfg.mx;
+            const dy = s.y - cfg.my;
+            const dist = Math.hypot(dx, dy);
+            const moonDim = dist < 0.12 ? 0.35 : (dist < 0.20 ? 0.72 : 1.0);
+            const horizonFade = s.y > 0.68 ? Math.max(0.25, 1 - (s.y - 0.68) * 2.2) : 1.0;
+            const twinkle = 0.48 + 0.52 * Math.sin(t * s.freq + s.phase);
+            s.el.style.opacity = (cfg.starBase * s.base * twinkle * moonDim * horizonFade).toFixed(3);
+          }
+
+          if (state.scene === 'midnight') {
+            const cycle = t % 9.5;
+            if (cycle > 1.2 && cycle < 2.25) {
+              const p = (cycle - 1.2) / 1.05;
+              const startX = dims.w * 0.16;
+              const startY = dims.h * 0.10;
+              const travelX = p * dims.w * 0.42;
+              const travelY = p * dims.h * 0.24;
+              const fade = Math.sin(p * Math.PI);
+              shootingStar.style.opacity = (fade * 0.85).toFixed(3);
+              shootingStar.style.transform = `translate3d(${(startX + travelX).toFixed(1)}px, ${(startY + travelY).toFixed(1)}px, 0) rotate(21deg) scaleX(${(0.55 + fade * 0.65).toFixed(2)})`;
+            } else {
+              shootingStar.style.opacity = '0';
+            }
+          } else {
+            shootingStar.style.opacity = '0';
+          }
         }
       }
 
       function updateUI() {
         const cfg = SCENES[state.scene];
-        stageEl.classList.remove('scene-noon', 'scene-morning', 'scene-golden');
+        stageEl.classList.remove(
+          'scene-morning', 'scene-noon', 'scene-afternoon',
+          'scene-sunset', 'scene-evening', 'scene-midnight'
+        );
         stageEl.classList.add(cfg.cls);
         sceneBtns.forEach((b) => {
           b.classList.toggle('active', b.dataset.scene === state.scene);
@@ -440,9 +747,9 @@
         toggleBtn.textContent = state.paused ? 'Chạy' : 'Tạm dừng';
         statusBadge.textContent = state.paused
           ? (reducedMotion && state.simTime === 0
-              ? 'WebP · Giảm chuyển động (khung tĩnh)'
-              : 'WebP · Tia nắng screen blend · Tạm dừng')
-          : 'WebP · Tia nắng screen blend · Đang chạy';
+              ? `WebP · Trời quang · ${cfg.label} · Giảm chuyển động`
+              : `WebP · Trời quang · ${cfg.label} · Tạm dừng`)
+          : `WebP · Trời quang · ${cfg.label} · Đang chạy`;
         syncLayout();
         applyFrame();
       }
