@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bản nháp ít mây trời xanh — 3 lớp WebP (Không WebGL)</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: #0f1522;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+    }
+    .head-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: #f1f5f9;
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .switch-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #1a2234;
+      border: 1px solid #2b3852;
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 500;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+    .switch-link:hover {
+      background: #243049;
+      border-color: #3d5075;
+      color: #ffffff;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #141c2c;
+      border: 1px solid #24314a;
+    }
+    .btn-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 10px;
+      background: #0d1320;
+      border: 1px solid #233049;
+    }
+    .pill-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, color 0.2s;
+    }
+    .pill-btn:hover {
+      color: #e2e8f0;
+    }
+    .pill-btn.active {
+      background: #3b82f6;
+      color: #ffffff;
+    }
+    .right-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+    }
+    .speed-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .speed-label input[type="range"] {
+      width: 112px;
+      accent-color: #3b82f6;
+      cursor: pointer;
+    }
+    .speed-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: #f1f5f9;
+      min-width: 34px;
+      text-align: right;
+    }
+    .action-btn {
+      appearance: none;
+      border: 1px solid #2c3a55;
+      background: #1b2538;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .action-btn:hover {
+      background: #25334d;
+      border-color: #3d5175;
+    }
+    .stage {
+      position: relative;
+      width: 100%;
+      height: clamp(360px, 68vh, 560px);
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.65);
+      background: linear-gradient(180deg, #1759b8 0%, #2f7bd6 42%, #5ea4ec 78%, #85bff4 100%);
+      transition: background 0.55s ease;
+    }
+    .cloud-stack {
+      position: absolute;
+      inset: 0;
+      isolation: isolate;
+      transition: filter 0.45s ease;
+    }
+    .cloud-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      background-repeat: repeat-x;
+      background-position: 0 0;
+      mix-blend-mode: normal;
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+    .layer-back {
+      background-image: url("./assets/partly_back.webp");
+      z-index: 1;
+    }
+    .layer-hero {
+      background-image: url("./assets/partly_hero.webp");
+      z-index: 2;
+      top: -4px;
+      height: calc(100% + 8px);
+    }
+    .layer-wisp {
+      background-image: url("./assets/partly_wisp.webp");
+      z-index: 3;
+      top: -6px;
+      height: calc(100% + 12px);
+    }
+    .horizon-fade {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      transition: background 0.45s ease;
+    }
+    .stage.scene-bright {
+      background: linear-gradient(180deg, #1759b8 0%, #2f7bd6 42%, #5ea4ec 78%, #85bff4 100%);
+    }
+    .stage.scene-bright .cloud-stack {
+      filter: none;
+    }
+    .stage.scene-bright .horizon-fade {
+      background: linear-gradient(to bottom, rgba(17, 74, 158, 0.14) 0%, transparent 18%, transparent 72%, rgba(133, 191, 244, 0.85) 100%);
+    }
+    .stage.scene-breezy {
+      background: linear-gradient(180deg, #2264be 0%, #4288da 46%, #7bb3eb 84%, #9cc8f3 100%);
+    }
+    .stage.scene-breezy .cloud-stack {
+      filter: contrast(1.03) brightness(1.01);
+    }
+    .stage.scene-breezy .horizon-fade {
+      background: linear-gradient(to bottom, rgba(24, 82, 166, 0.14) 0%, transparent 18%, transparent 74%, rgba(156, 200, 243, 0.82) 100%);
+    }
+    .stage.scene-afternoon {
+      background: linear-gradient(180deg, #1d4a8e 0%, #3d6fb2 45%, #7598c4 78%, #b6b3be 100%);
+    }
+    .stage.scene-afternoon .cloud-stack {
+      filter: sepia(0.18) saturate(1.08) brightness(0.96);
+    }
+    .stage.scene-afternoon .horizon-fade {
+      background: linear-gradient(to bottom, rgba(20, 56, 114, 0.18) 0%, transparent 20%, transparent 70%, rgba(182, 179, 190, 0.84) 100%);
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #94a3b8;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #141c2c;
+      border: 1px solid #24314a;
+      align-self: flex-start;
+    }
+    @media (max-width: 560px) {
+      .wrap {
+        padding: 14px 12px 22px;
+      }
+      .controls {
+        padding: 9px 10px;
+      }
+      .speed-label input[type="range"] {
+        width: 96px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <div>
+        <h1 class="title">Bản nháp ít mây trời xanh — 3 lớp WebP</h1>
+        <p class="sub">Nền xanh trời quang đãng (không mặt trời), chạy CSS translate3d mượt 3 lớp trái sang phải (56s / 38s / 26s)</p>
+      </div>
+      <div class="head-links">
+        <a class="switch-link" href="./index.html">&larr; Danh sách nháp</a>
+        <a class="switch-link" href="./partly-cloudy-webgl.html">Mở bản WebGL 3D &rarr;</a>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="Điều khiển bản nháp ít mây">
+      <div class="btn-group" role="group" aria-label="Chế độ ít mây">
+        <button data-scene="bright" type="button" class="pill-btn scene-btn active">Ít mây sáng</button>
+        <button data-scene="breezy" type="button" class="pill-btn scene-btn">Mây rải rác</button>
+        <button data-scene="afternoon" type="button" class="pill-btn scene-btn">Chiều ít mây</button>
+      </div>
+
+      <div class="right-controls">
+        <label class="speed-label">
+          <span>Tốc độ</span>
+          <input id="speedRange" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+          <span id="speedVal" class="speed-val">1.0×</span>
+        </label>
+        <button id="toggleBtn" type="button" class="action-btn">Tạm dừng</button>
+      </div>
+    </section>
+
+    <div id="stage" class="stage scene-bright" aria-label="Mô phỏng ít mây trôi trên nền trời xanh bằng WebP">
+      <div class="cloud-stack">
+        <div id="layerBack" class="cloud-layer layer-back"></div>
+        <div id="layerHero" class="cloud-layer layer-hero"></div>
+        <div id="layerWisp" class="cloud-layer layer-wisp"></div>
+      </div>
+      <div class="horizon-fade"></div>
+    </div>
+
+    <div id="statusBadge" class="status-pill">WebP · 3 lớp normal blend · Đang chạy</div>
+  </main>
+
+  <script>
+    (function () {
+      const stageEl = document.getElementById('stage');
+      const layerBack = document.getElementById('layerBack');
+      const layerHero = document.getElementById('layerHero');
+      const layerWisp = document.getElementById('layerWisp');
+      const speedRange = document.getElementById('speedRange');
+      const speedVal = document.getElementById('speedVal');
+      const toggleBtn = document.getElementById('toggleBtn');
+      const statusBadge = document.getElementById('statusBadge');
+      const sceneBtns = Array.from(document.querySelectorAll('.scene-btn'));
+
+      const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+      const state = {
+        scene: 'bright',
+        speed: 1.0,
+        simTime: 0,
+        paused: reducedMotion,
+      };
+
+      const SCENE_CFG = {
+        bright:    { cls: 'scene-bright',    backOp: 0.58, heroOp: 0.94, wispOp: 0.50 },
+        breezy:    { cls: 'scene-breezy',    backOp: 0.78, heroOp: 0.98, wispOp: 0.68 },
+        afternoon: { cls: 'scene-afternoon', backOp: 0.62, heroOp: 0.92, wispOp: 0.52 },
+      };
+
+      let geom = { backW: 800, heroW: 780, wispW: 830 };
+
+      function syncGeometry() {
+        const rect = stageEl.getBoundingClientRect();
+        const w = Math.max(320, rect.width || 400);
+        const h = Math.max(200, rect.height || 400);
+        const backW = Math.round(h * 2.22);
+        const heroW = Math.round(h * 2.12);
+        const wispW = Math.round(h * 2.28);
+
+        geom = { backW, heroW, wispW };
+
+        const backSpan = Math.ceil((w + backW) / backW) * backW + backW;
+        const heroSpan = Math.ceil((w + heroW) / heroW) * heroW + heroW;
+        const wispSpan = Math.ceil((w + wispW) / wispW) * wispW + wispW;
+
+        layerBack.style.width = `${backSpan}px`;
+        layerBack.style.backgroundSize = `${backW}px 100%`;
+
+        layerHero.style.width = `${heroSpan}px`;
+        layerHero.style.backgroundSize = `${heroW}px 100%`;
+
+        layerWisp.style.width = `${wispSpan}px`;
+        layerWisp.style.backgroundSize = `${wispW}px 100%`;
+      }
+
+      const P_BACK = 56;
+      const P_HERO = 38;
+      const P_WISP = 26;
+
+      function applyFrame() {
+        const t = state.simTime;
+        const cfg = SCENE_CFG[state.scene];
+
+        const backX = -geom.backW + ((t / P_BACK) % 1) * geom.backW;
+        const heroX = -geom.heroW + (((t / P_HERO) + 0.16) % 1) * geom.heroW;
+        const wispX = -geom.wispW + (((t / P_WISP) + 0.58) % 1) * geom.wispW;
+
+        const heroY = Math.sin(t * 0.22) * 2.5;
+        const wispY = Math.cos(t * 0.29) * 3.5;
+
+        layerBack.style.transform = `translate3d(${backX.toFixed(2)}px, 0, 0)`;
+        layerBack.style.opacity = cfg.backOp.toFixed(3);
+        layerHero.style.transform = `translate3d(${heroX.toFixed(2)}px, ${heroY.toFixed(2)}px, 0)`;
+        layerHero.style.opacity = cfg.heroOp.toFixed(3);
+        layerWisp.style.transform = `translate3d(${wispX.toFixed(2)}px, ${wispY.toFixed(2)}px, 0)`;
+        layerWisp.style.opacity = (cfg.wispOp + Math.sin(t * 0.19) * 0.04).toFixed(3);
+      }
+
+      function updateUI() {
+        const cfg = SCENE_CFG[state.scene];
+        stageEl.classList.remove('scene-bright', 'scene-breezy', 'scene-afternoon');
+        stageEl.classList.add(cfg.cls);
+        sceneBtns.forEach((b) => {
+          b.classList.toggle('active', b.dataset.scene === state.scene);
+        });
+        speedVal.textContent = `${state.speed.toFixed(1)}×`;
+        toggleBtn.textContent = state.paused ? 'Chạy' : 'Tạm dừng';
+        statusBadge.textContent = state.paused
+          ? (reducedMotion && state.simTime === 0
+              ? 'WebP · Giảm chuyển động (khung tĩnh)'
+              : 'WebP · 3 lớp normal blend · Tạm dừng')
+          : 'WebP · 3 lớp normal blend · Đang chạy';
+        applyFrame();
+      }
+
+      sceneBtns.forEach((b) => {
+        b.addEventListener('click', () => {
+          state.scene = b.dataset.scene;
+          updateUI();
+        });
+      });
+
+      speedRange.addEventListener('input', () => {
+        state.speed = Number(speedRange.value) || 1.0;
+        speedVal.textContent = `${state.speed.toFixed(1)}×`;
+      });
+
+      toggleBtn.addEventListener('click', () => {
+        state.paused = !state.paused;
+        last = performance.now();
+        updateUI();
+      });
+
+      window.addEventListener('resize', () => {
+        syncGeometry();
+        applyFrame();
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        last = performance.now();
+      });
+
+      let last = performance.now();
+      syncGeometry();
+      updateUI();
+
+      function tick(now) {
+        requestAnimationFrame(tick);
+        if (document.hidden || state.paused) {
+          last = now;
+          return;
+        }
+        const dt = Math.min(0.1, (now - last) / 1000);
+        last = now;
+        state.simTime += dt * state.speed;
+        applyFrame();
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

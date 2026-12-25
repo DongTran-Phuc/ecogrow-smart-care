@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bản nháp mây khối 3D — WebGL Volumetric</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: #0f1522;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+    }
+    .title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: #f1f5f9;
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .switch-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #1a2234;
+      border: 1px solid #2b3852;
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 500;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+    .switch-link:hover {
+      background: #243049;
+      border-color: #3d5075;
+      color: #ffffff;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #141c2c;
+      border: 1px solid #24314a;
+    }
+    .btn-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 10px;
+      background: #0d1320;
+      border: 1px solid #233049;
+    }
+    .pill-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, color 0.2s;
+    }
+    .pill-btn:hover {
+      color: #e2e8f0;
+    }
+    .pill-btn.active {
+      background: #3b82f6;
+      color: #ffffff;
+    }
+    .right-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+    }
+    .speed-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .speed-label input[type="range"] {
+      width: 112px;
+      accent-color: #3b82f6;
+      cursor: pointer;
+    }
+    .speed-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: #f1f5f9;
+      min-width: 34px;
+      text-align: right;
+    }
+    .action-btn {
+      appearance: none;
+      border: 1px solid #2c3a55;
+      background: #1b2538;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .action-btn:hover {
+      background: #25334d;
+      border-color: #3d5175;
+    }
+    .stage {
+      position: relative;
+      width: 100%;
+      height: clamp(360px, 68vh, 560px);
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
+      background: #1a2335;
+    }
+    #cloudCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .overlay-msg {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 24px;
+      text-align: center;
+      background: rgba(15, 21, 34, 0.88);
+      color: #cbd5e1;
+      font-size: 14px;
+    }
+    .overlay-msg.show {
+      display: flex;
+    }
+    .overlay-msg a {
+      color: #60a5fa;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .overlay-msg a:hover {
+      text-decoration: underline;
+    }
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: #94a3b8;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #141c2c;
+      border: 1px solid #24314a;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      flex-shrink: 0;
+    }
+    .status-dot.warn {
+      background: #f59e0b;
+    }
+    .status-dot.err {
+      background: #ef4444;
+    }
+    @media (max-width: 560px) {
+      .wrap {
+        padding: 14px 12px 22px;
+      }
+      .controls {
+        padding: 9px 10px;
+      }
+      .speed-label input[type="range"] {
+        width: 96px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <div>
+        <h1 class="title">Bản nháp mây khối 3D — WebGL Volumetric</h1>
+        <p class="sub">Raymarching 44 bước + Perlin-Worley + tán xạ Beer-Lambert + tự khôi phục context &amp; tự hạ độ phân giải</p>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+        <a class="switch-link" href="./index.html">&larr; Danh sách nháp</a>
+        <a class="switch-link" href="./clouds-webp.html">Mở bản WebP 3 lớp &rarr;</a>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="Điều khiển bản nháp mây WebGL">
+      <div class="btn-group" role="group" aria-label="Chế độ mây">
+        <button data-scene="night" type="button" class="pill-btn scene-btn active">U ám tối</button>
+        <button data-scene="day" type="button" class="pill-btn scene-btn">U ám ngày</button>
+        <button data-scene="thick" type="button" class="pill-btn scene-btn">Mây dày</button>
+      </div>
+
+      <div class="right-controls">
+        <label class="speed-label">
+          <span>Tốc độ</span>
+          <input id="speedRange" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+          <span id="speedVal" class="speed-val">1.0×</span>
+        </label>
+        <button id="toggleBtn" type="button" class="action-btn">Tạm dừng</button>
+      </div>
+    </section>
+
+    <div class="stage" aria-label="Mô phỏng mây khối 3D bằng WebGL">
+      <canvas id="cloudCanvas"></canvas>
+      <div id="overlayMsg" class="overlay-msg" role="status" aria-live="polite">
+        <div id="overlayText">WebGL không khả dụng trên trình duyệt này.</div>
+        <a href="./clouds-webp.html">Chuyển sang bản mây 3 lớp WebP (không cần WebGL) &rarr;</a>
+      </div>
+    </div>
+
+    <div class="status-row">
+      <div id="statusBadge" class="status-pill">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="statusText">WebGL · Đang khởi tạo...</span>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('cloudCanvas');
+      const speedRange = document.getElementById('speedRange');
+      const speedVal = document.getElementById('speedVal');
+      const toggleBtn = document.getElementById('toggleBtn');
+      const overlayMsg = document.getElementById('overlayMsg');
+      const overlayText = document.getElementById('overlayText');
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      const sceneBtns = Array.from(document.querySelectorAll('.scene-btn'));
+
+      const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+      const SCENES = {
+        night: { mode: 1.0, coverage: 0.27, thickness: 0.0 },
+        day:   { mode: 0.0, coverage: 0.28, thickness: 0.0 },
+        thick: { mode: 1.0, coverage: 0.21, thickness: 1.0 },
+      };
+
+      const SCALE_STEPS = [1.0, 0.8, 0.65];
+
+      const state = {
+        scene: 'night',
+        speed: 1.0,
+        simTime: 24.0,
+        paused: reducedMotion,
+        contextLost: false,
+        scaleIdx: 0,
+        rafId: 0,
+        fps: 0,
+      };
+
+      let gl = null;
+      let resources = null;
+      let cachedNoiseData = null;
+
+      function setStatus(level, text) {
+        statusDot.className = 'status-dot' + (level === 'warn' ? ' warn' : level === 'err' ? ' err' : '');
+        statusText.textContent = text;
+      }
+
+      function showOverlay(text) {
+        overlayText.textContent = text;
+        overlayMsg.classList.add('show');
+      }
+
+      function hideOverlay() {
+        overlayMsg.classList.remove('show');
+      }
+
+      function updateControls() {
+        sceneBtns.forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.scene === state.scene);
+        });
+        speedVal.textContent = `${state.speed.toFixed(1)}×`;
+        toggleBtn.textContent = state.paused ? 'Chạy' : 'Tạm dừng';
+      }
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function getNoiseTextureData() {
+        if (cachedNoiseData) return cachedNoiseData;
+        const SIZE = 256;
+        const rng = mulberry32(2027);
+        const randGrid = new Uint8Array(SIZE * SIZE);
+        for (let i = 0; i < randGrid.length; i++) {
+          randGrid[i] = Math.floor(rng() * 256);
+        }
+
+        function makeWorleyField(cells, seedOffset) {
+          const cRng = mulberry32(2027 + seedOffset);
+          const ptsX = new Float32Array(cells * cells);
+          const ptsY = new Float32Array(cells * cells);
+          for (let cy = 0; cy < cells; cy++) {
+            for (let cx = 0; cx < cells; cx++) {
+              const idx = cy * cells + cx;
+              ptsX[idx] = cx + cRng();
+              ptsY[idx] = cy + cRng();
+            }
+          }
+          const out = new Float32Array(SIZE * SIZE);
+          const scale = cells / SIZE;
+          for (let y = 0; y < SIZE; y++) {
+            const py = (y + 0.5) * scale;
+            const cy = Math.floor(py);
+            for (let x = 0; x < SIZE; x++) {
+              const px = (x + 0.5) * scale;
+              const cx = Math.floor(px);
+              let minD2 = 1e9;
+              for (let dy = -1; dy <= 1; dy++) {
+                const ny = (cy + dy + cells) % cells;
+                const oy = (cy + dy) - ny;
+                for (let dx = -1; dx <= 1; dx++) {
+                  const nx = (cx + dx + cells) % cells;
+                  const ox = (cx + dx) - nx;
+                  const idx = ny * cells + nx;
+                  const ddx = (ptsX[idx] + ox) - px;
+                  const ddy = (ptsY[idx] + oy) - py;
+                  const d2 = ddx * ddx + ddy * ddy;
+                  if (d2 < minD2) minD2 = d2;
+                }
+              }
+              const d = Math.sqrt(minD2);
+              let w = 1.0 - d * 1.1;
+              if (w < 0) w = 0;
+              else if (w > 1) w = 1;
+              out[y * SIZE + x] = w * w * (3 - 2 * w);
+            }
+          }
+          return out;
+        }
+
+        const w1 = makeWorleyField(16, 101);
+        const w2 = makeWorleyField(32, 409);
+        const worleyGrid = new Uint8Array(SIZE * SIZE);
+        for (let i = 0; i < worleyGrid.length; i++) {
+          worleyGrid[i] = Math.round((0.68 * w1[i] + 0.32 * w2[i]) * 255);
+        }
+
+        const rgba = new Uint8Array(SIZE * SIZE * 4);
+        for (let y = 0; y < SIZE; y++) {
+          const yOff = (y + 239) & 255;
+          for (let x = 0; x < SIZE; x++) {
+            const xOff = (x + 37) & 255;
+            const i = y * SIZE + x;
+            const iOff = yOff * SIZE + xOff;
+            const p = i * 4;
+            rgba[p]     = randGrid[i];
+            rgba[p + 1] = randGrid[iOff];
+            rgba[p + 2] = worleyGrid[i];
+            rgba[p + 3] = worleyGrid[iOff];
+          }
+        }
+        cachedNoiseData = rgba;
+        return rgba;
+      }
+
+      const VERT_SRC = `
+        attribute vec2 aPos;
+        void main() {
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+      `;
+
+      const FRAG_SRC = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+        precision highp float;
+        #else
+        precision mediump float;
+        #endif
+
+        uniform sampler2D uNoise;
+        uniform vec2 uRes;
+        uniform float uTime;
+        uniform float uMode;
+        uniform float uCoverage;
+        uniform float uThickness;
+
+        const float Y_MIN = 1.65;
+        const float Y_MAX = 3.55;
+        const float INV_SLAB = 0.5263158;
+
+        float remap(float v, float lo0, float hi0, float lo1, float hi1) {
+          return clamp(lo1 + (v - lo0) * (hi1 - lo1) / max(hi0 - lo0, 0.0001), lo1, hi1);
+        }
+
+        float noise3(vec3 pos) {
+          vec3 x = vec3(pos.x, pos.z, pos.y);
+          vec3 p = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          vec2 uv = (p.xy + vec2(37.0, 239.0) * p.z) + f.xy;
+          vec2 rg = texture2D(uNoise, (uv + 0.5) / 256.0).rg;
+          return mix(rg.x, rg.y, f.z);
+        }
+
+        float worley3(vec3 pos) {
+          vec3 x = vec3(pos.x, pos.z, pos.y);
+          float pz = floor(x.z);
+          float fz = fract(x.z);
+          float sz = fz * fz * (3.0 - 2.0 * fz);
+          vec2 uv = (x.xy * 16.0 + vec2(37.0, 239.0) * pz + 0.5) / 256.0;
+          vec2 ba = texture2D(uNoise, uv).ba;
+          return mix(ba.x, ba.y, sz);
+        }
+
+        float fbm4(vec3 p) {
+          float f = 0.0;
+          float a = 0.52;
+          for (int i = 0; i < 4; i++) {
+            f += a * noise3(p);
+            p = vec3(
+              p.x * 1.62 - p.z * 1.21,
+              p.y * 1.98 + 1.37,
+              p.x * 1.21 + p.z * 1.62
+            ) + vec3(11.3, 4.7, 7.1);
+            a *= 0.50;
+          }
+          return f;
+        }
+
+        float fbm5(vec3 p) {
+          float f = 0.0;
+          float a = 0.51;
+          for (int i = 0; i < 5; i++) {
+            f += a * noise3(p);
+            p = vec3(
+              p.x * 1.62 - p.z * 1.21,
+              p.y * 1.98 + 1.37,
+              p.x * 1.21 + p.z * 1.62
+            ) + vec3(11.3, 4.7, 7.1);
+            a *= 0.50;
+          }
+          return f;
+        }
+
+        float sampleBase(vec3 p) {
+          float h = clamp((p.y - Y_MIN) * INV_SLAB, 0.0, 1.0);
+          float hMask = smoothstep(0.0, 0.18, h) * smoothstep(1.0, 0.38, h);
+          vec3 wind = vec3(uTime * 0.11, 0.0, uTime * 0.03);
+          vec3 q = (p - wind) * vec3(0.76, 0.88, 0.76);
+          float baseFbm = fbm4(q);
+          float wCell = worley3(q * 0.84);
+          float baseShape = remap(baseFbm, (1.0 - wCell) * 0.32, 0.96, 0.0, 1.0);
+          return remap(baseShape * (0.36 + 0.80 * hMask), uCoverage, 0.88, 0.0, 1.0);
+        }
+
+        float sampleCloud(vec3 p) {
+          float h = clamp((p.y - Y_MIN) * INV_SLAB, 0.0, 1.0);
+          float hMask = smoothstep(0.0, 0.18, h) * smoothstep(1.0, 0.38, h);
+          vec3 wind = vec3(uTime * 0.11, 0.0, uTime * 0.03);
+          vec3 q = (p - wind) * vec3(0.76, 0.88, 0.76);
+
+          float baseFbm = fbm5(q);
+          float wCell = worley3(q * 0.84);
+          float baseShape = remap(baseFbm, (1.0 - wCell) * 0.32, 0.96, 0.0, 1.0);
+          float d = remap(baseShape * (0.36 + 0.80 * hMask), uCoverage, 0.88, 0.0, 1.0);
+          if (d <= 0.004) return 0.0;
+
+          vec3 qd = (p - wind * 1.15) * vec3(2.2, 1.8, 2.2) + vec3(0.0, uTime * 0.02, 0.0);
+          float nFine =
+            0.58 * noise3(qd) +
+            0.42 * noise3(qd * 1.92 + vec3(3.7, 1.9, 8.2));
+          float wFine = worley3(q * 1.95 - vec3(uTime * 0.014, 0.0, 0.0));
+          float detail = mix(nFine, wFine, 0.42);
+
+          float erode = mix(0.20, 0.42, 1.0 - d);
+          d = remap(d, (1.0 - detail) * erode, 0.96, 0.0, 1.0);
+          return d * (0.70 + 0.30 * smoothstep(0.0, 0.42, d));
+        }
+
+        void main() {
+          vec2 uv = gl_FragCoord.xy / max(uRes, vec2(1.0));
+          vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / max(uRes.y, 1.0);
+
+          vec3 horizonCol  = mix(vec3(0.320, 0.375, 0.455), vec3(0.102, 0.137, 0.208), uMode);
+          vec3 skyBreakCol = mix(vec3(0.560, 0.618, 0.695), vec3(0.240, 0.295, 0.412), uMode);
+          vec3 cloudShadow = mix(vec3(0.245, 0.295, 0.372), vec3(0.108, 0.140, 0.218), uMode);
+          vec3 cloudMid    = mix(vec3(0.495, 0.552, 0.632), vec3(0.295, 0.348, 0.458), uMode);
+          vec3 cloudLit    = mix(vec3(0.760, 0.802, 0.855), vec3(0.515, 0.576, 0.695), uMode);
+          vec3 cloudRim    = mix(vec3(0.900, 0.925, 0.955), vec3(0.665, 0.720, 0.825), uMode);
+
+          cloudShadow *= mix(1.0, 0.82, uThickness);
+          cloudMid    *= mix(1.0, 0.92, uThickness);
+          cloudLit    *= mix(1.0, 0.95, uThickness);
+
+          vec3 bgSky = mix(horizonCol, skyBreakCol, smoothstep(0.08, 0.60, uv.y));
+          bgSky = mix(bgSky, cloudShadow * 0.92, smoothstep(0.72, 1.02, uv.y));
+
+          vec3 forward = normalize(vec3(0.0, 0.48, 1.0));
+          vec3 right = vec3(1.0, 0.0, 0.0);
+          vec3 up = normalize(cross(forward, right));
+          vec3 rd = normalize(forward * 1.08 + right * p.x + up * p.y);
+
+          vec3 col = horizonCol;
+          if (rd.y > 0.02) {
+            float t0 = Y_MIN / rd.y;
+            float t1 = min(Y_MAX / rd.y, t0 + 5.8);
+
+            float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+            const int STEPS = 44;
+            float stepSize = (t1 - t0) / float(STEPS);
+            float t = t0 + stepSize * (ign * 0.8);
+
+            vec3 lightDir = normalize(vec3(-0.28, 0.86, 0.34));
+
+            vec3 accCol = vec3(0.0);
+            float trans = 1.0;
+            float wSum = 0.0;
+            float dSum = 0.0;
+            const float sigmaT = 2.9;
+
+            for (int i = 0; i < STEPS; i++) {
+              vec3 pos = rd * t;
+              float d = sampleCloud(pos);
+              if (d > 0.004) {
+                float h = clamp((pos.y - Y_MIN) * INV_SLAB, 0.0, 1.0);
+
+                float od = 0.0;
+                od += sampleBase(pos + lightDir * 0.10) * 0.24;
+                od += sampleBase(pos + lightDir * 0.28) * 0.38;
+                od += sampleBase(pos + lightDir * 0.62) * 0.56;
+
+                float beer = max(exp(-od * 1.45), exp(-od * 0.42) * 0.58);
+                float dTowardLight = sampleBase(pos + lightDir * 0.16);
+                float dif = clamp((d - dTowardLight) * 2.5 + 0.46, 0.0, 1.0);
+                float powder = 1.0 - exp(-d * 4.5);
+                float lit = clamp(beer * (0.58 + 0.42 * dif) * mix(1.0, 0.68 + 0.62 * powder, 0.42), 0.0, 1.0);
+
+                vec3 amb = mix(cloudShadow, cloudMid, smoothstep(0.04, 0.72, h));
+                vec3 cBody = mix(amb, cloudLit, smoothstep(0.18, 0.76, lit));
+                vec3 sampleCol = mix(cBody, cloudRim, smoothstep(0.60, 0.96, lit) * smoothstep(0.12, 0.68, h) * 0.78);
+
+                float stepTrans = exp(-d * stepSize * sigmaT);
+                float contrib = trans * (1.0 - stepTrans);
+                accCol += contrib * sampleCol;
+                wSum += contrib;
+                dSum += contrib * t;
+                trans *= stepTrans;
+
+                if (trans < 0.025) break;
+              }
+              t += stepSize;
+            }
+
+            float avgDist = wSum > 0.001 ? (dSum / wSum) : t1;
+            float fogAmt = 1.0 - exp(-max(0.0, avgDist - 3.8) * 0.16);
+            vec3 cloudCol = mix(accCol / max(wSum, 0.0001), horizonCol, fogAmt * 0.54);
+            col = mix(bgSky, cloudCol, clamp(1.0 - trans, 0.0, 1.0));
+
+            float botFade = smoothstep(0.06, 0.34, uv.y);
+            col = mix(horizonCol, col, botFade);
+
+            float topVig = smoothstep(0.72, 1.04, uv.y);
+            col = mix(col, cloudShadow * 0.86, topVig * (0.40 * uMode + 0.14));
+
+            col += (ign - 0.5) / 255.0;
+          }
+
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        }
+      `;
+
+      function compileShader(type, src) {
+        const sh = gl.createShader(type);
+        if (!sh) return null;
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          console.error('Shader error:', gl.getShaderInfoLog(sh));
+          gl.deleteShader(sh);
+          return null;
+        }
+        return sh;
+      }
+
+      function buildResources() {
+        if (!gl || gl.isContextLost()) return false;
+
+        const vs = compileShader(gl.VERTEX_SHADER, VERT_SRC);
+        const fs = compileShader(gl.FRAGMENT_SHADER, FRAG_SRC);
+        if (!vs || !fs) return false;
+
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          console.error('Program link error:', gl.getProgramInfoLog(prog));
+          gl.deleteProgram(prog);
+          gl.deleteShader(vs);
+          gl.deleteShader(fs);
+          return false;
+        }
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+        const aPos = gl.getAttribLocation(prog, 'aPos');
+        gl.useProgram(prog);
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, getNoiseTextureData());
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+
+        const uniforms = {
+          uNoise: gl.getUniformLocation(prog, 'uNoise'),
+          uRes: gl.getUniformLocation(prog, 'uRes'),
+          uTime: gl.getUniformLocation(prog, 'uTime'),
+          uMode: gl.getUniformLocation(prog, 'uMode'),
+          uCoverage: gl.getUniformLocation(prog, 'uCoverage'),
+          uThickness: gl.getUniformLocation(prog, 'uThickness'),
+        };
+        gl.uniform1i(uniforms.uNoise, 0);
+
+        resources = { vs, fs, prog, buf, tex, uniforms };
+        return true;
+      }
+
+      function initContext() {
+        try {
+          gl =
+            canvas.getContext('webgl', {
+              antialias: false,
+              alpha: false,
+              depth: false,
+              stencil: false,
+              powerPreference: 'default',
+            }) ||
+            canvas.getContext('experimental-webgl', {
+              antialias: false,
+              alpha: false,
+              depth: false,
+              stencil: false,
+            });
+        } catch (_) {
+          gl = null;
+        }
+        if (!gl) {
+          showOverlay('WebGL không khả dụng trên trình duyệt/thiết bị này.');
+          setStatus('err', 'WebGL không khả dụng');
+          return false;
+        }
+        if (!buildResources()) {
+          showOverlay('Không thể biên dịch shader WebGL trên thiết bị này.');
+          setStatus('err', 'Lỗi biên dịch shader');
+          return false;
+        }
+        hideOverlay();
+        return true;
+      }
+
+      function syncSize() {
+        const rect = canvas.getBoundingClientRect();
+        const cssW = Math.max(180, rect.width || 400);
+        const cssH = Math.max(120, rect.height || 360);
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+        const scale = SCALE_STEPS[state.scaleIdx] || 1.0;
+        const baseW = Math.min(640, Math.round(cssW * dpr));
+        const targetW = Math.max(200, Math.round(baseW * scale));
+        const targetH = Math.max(120, Math.round((targetW * cssH) / cssW));
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+      }
+
+      function drawFrame() {
+        if (!gl || !resources || state.contextLost || gl.isContextLost()) return false;
+        syncSize();
+        const cfg = SCENES[state.scene];
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.useProgram(resources.prog);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, resources.tex);
+        gl.uniform2f(resources.uniforms.uRes, canvas.width, canvas.height);
+        gl.uniform1f(resources.uniforms.uTime, state.simTime);
+        gl.uniform1f(resources.uniforms.uMode, cfg.mode);
+        gl.uniform1f(resources.uniforms.uCoverage, cfg.coverage);
+        gl.uniform1f(resources.uniforms.uThickness, cfg.thickness);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        return true;
+      }
+
+      function refreshBadge() {
+        if (state.contextLost) {
+          setStatus('warn', 'WebGL · Đang khôi phục context...');
+          return;
+        }
+        const scalePct = Math.round((SCALE_STEPS[state.scaleIdx] || 1.0) * 100);
+        const fpsLabel = state.paused ? 'Tạm dừng' : `${state.fps} FPS`;
+        const extra = scalePct < 100 ? ` · tự hạ ${scalePct}%` : '';
+        setStatus('ok', `WebGL · ${canvas.width}×${canvas.height} · ${fpsLabel}${extra}`);
+      }
+
+      // Rolling frame-interval safety scaler (avoids GPU watchdog resets on weak GPUs)
+      const frameTimes = [];
+      let slowStreak = 0;
+      let last = performance.now();
+      let lastBadgeAt = 0;
+      const MIN_STEP_MS = 1000 / 30;
+
+      function stopLoop() {
+        if (state.rafId) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = 0;
+        }
+      }
+
+      function startLoop() {
+        if (state.rafId || state.paused || state.contextLost || document.hidden || !gl) return;
+        last = performance.now();
+        frameTimes.length = 0;
+        slowStreak = 0;
+
+        const tick = (now) => {
+          if (state.paused || state.contextLost || document.hidden || !gl) {
+            state.rafId = 0;
+            return;
+          }
+          state.rafId = requestAnimationFrame(tick);
+          const elapsed = now - last;
+          if (elapsed < MIN_STEP_MS) return;
+          last = now;
+
+          const dt = Math.min(0.1, elapsed / 1000);
+          state.simTime += dt * state.speed;
+          drawFrame();
+
+          // Ignore first few warm-up spikes, then track rolling average interval
+          frameTimes.push(elapsed);
+          if (frameTimes.length > 20) frameTimes.shift();
+          if (frameTimes.length >= 12) {
+            const avgMs = frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length;
+            state.fps = Math.min(60, Math.round(1000 / Math.max(avgMs, 1)));
+            if (avgMs > 70 && state.scaleIdx < SCALE_STEPS.length - 1) {
+              slowStreak += 1;
+              if (slowStreak >= 10) {
+                state.scaleIdx += 1;
+                slowStreak = 0;
+                frameTimes.length = 0;
+                syncSize();
+                refreshBadge();
+              }
+            } else {
+              slowStreak = Math.max(0, slowStreak - 1);
+            }
+          }
+
+          if (now - lastBadgeAt >= 600) {
+            lastBadgeAt = now;
+            refreshBadge();
+          }
+        };
+        state.rafId = requestAnimationFrame(tick);
+      }
+
+      canvas.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        state.contextLost = true;
+        resources = null;
+        stopLoop();
+        showOverlay('Đang khôi phục WebGL...');
+        refreshBadge();
+      });
+
+      canvas.addEventListener('webglcontextrestored', () => {
+        state.contextLost = false;
+        if (buildResources()) {
+          hideOverlay();
+          drawFrame();
+          refreshBadge();
+          startLoop();
+        } else {
+          showOverlay('Không thể khôi phục WebGL trên thiết bị này.');
+          setStatus('err', 'WebGL mất kết nối');
+        }
+      });
+
+      sceneBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.scene = btn.dataset.scene;
+          updateControls();
+          if (!state.contextLost) {
+            drawFrame();
+            refreshBadge();
+          }
+        });
+      });
+
+      speedRange.addEventListener('input', () => {
+        state.speed = Number(speedRange.value) || 1.0;
+        speedVal.textContent = `${state.speed.toFixed(1)}×`;
+      });
+
+      toggleBtn.addEventListener('click', () => {
+        state.paused = !state.paused;
+        updateControls();
+        if (state.paused) {
+          stopLoop();
+          refreshBadge();
+        } else {
+          startLoop();
+          refreshBadge();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (!state.contextLost && gl && resources) {
+          drawFrame();
+          refreshBadge();
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          stopLoop();
+        } else if (!state.paused && !state.contextLost && gl && resources) {
+          startLoop();
+          refreshBadge();
+        }
+      });
+
+      updateControls();
+      if (initContext()) {
+        drawFrame();
+        refreshBadge();
+        if (!state.paused) startLoop();
+      }
+    })();
+  </script>
+</body>
+</html>

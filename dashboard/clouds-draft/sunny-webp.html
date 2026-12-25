@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bản nháp trời quang nắng to — WebP + CSS (Không WebGL)</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: #0f1522;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+    }
+    .head-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: #f1f5f9;
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .switch-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #1a2234;
+      border: 1px solid #2b3852;
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 500;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+    .switch-link:hover {
+      background: #243049;
+      border-color: #3d5075;
+      color: #ffffff;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #141c2c;
+      border: 1px solid #24314a;
+    }
+    .btn-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 10px;
+      background: #0d1320;
+      border: 1px solid #233049;
+    }
+    .pill-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, color 0.2s;
+    }
+    .pill-btn:hover {
+      color: #e2e8f0;
+    }
+    .pill-btn.active {
+      background: #f59e0b;
+      color: #111827;
+      font-weight: 600;
+    }
+    .right-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+    }
+    .speed-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .speed-label input[type="range"] {
+      width: 112px;
+      accent-color: #f59e0b;
+      cursor: pointer;
+    }
+    .speed-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: #f1f5f9;
+      min-width: 34px;
+      text-align: right;
+    }
+    .action-btn {
+      appearance: none;
+      border: 1px solid #2c3a55;
+      background: #1b2538;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .action-btn:hover {
+      background: #25334d;
+      border-color: #3d5175;
+    }
+    .stage {
+      position: relative;
+      width: 100%;
+      height: clamp(360px, 68vh, 560px);
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.65);
+      background: linear-gradient(155deg, #0b4eb4 0%, #2279de 48%, #6eb7f7 100%);
+      transition: background 0.55s ease;
+    }
+    .stage.scene-noon {
+      background: linear-gradient(155deg, #0b4eb4 0%, #2279de 48%, #6eb7f7 100%);
+    }
+    .stage.scene-morning {
+      background: linear-gradient(155deg, #1b69c9 0%, #4c9be8 52%, #92cdf8 100%);
+    }
+    .stage.scene-golden {
+      background: linear-gradient(162deg, #18458e 0%, #3f7ac0 46%, #d9ad76 88%, #e8b574 100%);
+    }
+    .sun-layer {
+      position: absolute;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: contain;
+      will-change: transform, opacity;
+      transform-origin: center center;
+    }
+    .sun-rays {
+      background-image: url("./assets/sunny_rays.webp");
+      z-index: 2;
+    }
+    .sun-corona {
+      background-image: url("./assets/sunny_corona.webp");
+      z-index: 3;
+    }
+    .stage.scene-golden .sun-corona {
+      filter: sepia(0.32) saturate(1.55) hue-rotate(-10deg);
+    }
+    .stage.scene-golden .sun-rays {
+      filter: sepia(0.45) saturate(1.75) hue-rotate(-14deg);
+    }
+    .stage.scene-morning .sun-corona {
+      filter: brightness(0.95) saturate(0.82);
+    }
+    .bokeh {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      z-index: 4;
+      will-change: transform, opacity;
+    }
+    .motes-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .mote {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 249, 224, 0.9) 0%, rgba(255, 245, 205, 0) 72%);
+      mix-blend-mode: screen;
+      will-change: transform, opacity;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #94a3b8;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #141c2c;
+      border: 1px solid #24314a;
+      align-self: flex-start;
+    }
+    @media (max-width: 560px) {
+      .wrap {
+        padding: 14px 12px 22px;
+      }
+      .controls {
+        padding: 9px 10px;
+      }
+      .speed-label input[type="range"] {
+        width: 96px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <div>
+        <h1 class="title">Bản nháp trời quang nắng to — WebP + CSS</h1>
+        <p class="sub">Không mây, chạy bằng tia nắng xoay ngược &amp; hào quang mặt trời WebP hòa trộn screen (không WebGL)</p>
+      </div>
+      <div class="head-links">
+        <a class="switch-link" href="./index.html">&larr; Danh sách nháp</a>
+        <a class="switch-link" href="./sunny-webgl.html">Mở bản WebGL &rarr;</a>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="Điều khiển bản nháp trời nắng">
+      <div class="btn-group" role="group" aria-label="Chế độ nắng">
+        <button data-scene="noon" type="button" class="pill-btn scene-btn active">Nắng to (Trưa)</button>
+        <button data-scene="morning" type="button" class="pill-btn scene-btn">Sáng quang dịu</button>
+        <button data-scene="golden" type="button" class="pill-btn scene-btn">Nắng chiều vàng</button>
+      </div>
+
+      <div class="right-controls">
+        <label class="speed-label">
+          <span>Tốc độ</span>
+          <input id="speedRange" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+          <span id="speedVal" class="speed-val">1.0×</span>
+        </label>
+        <button id="toggleBtn" type="button" class="action-btn">Tạm dừng</button>
+      </div>
+    </section>
+
+    <div id="stage" class="stage scene-noon" aria-label="Mô phỏng trời quang không mây nắng to bằng WebP">
+      <div id="raysA" class="sun-layer sun-rays"></div>
+      <div id="raysB" class="sun-layer sun-rays"></div>
+      <div id="corona" class="sun-layer sun-corona"></div>
+      <div id="bokeh1" class="bokeh"></div>
+      <div id="bokeh2" class="bokeh"></div>
+      <div id="bokeh3" class="bokeh"></div>
+      <div id="motes" class="motes-wrap"></div>
+    </div>
+
+    <div id="statusBadge" class="status-pill">WebP · Tia nắng screen blend · Đang chạy</div>
+  </main>
+
+  <script>
+    (function () {
+      const stageEl = document.getElementById('stage');
+      const raysA = document.getElementById('raysA');
+      const raysB = document.getElementById('raysB');
+      const corona = document.getElementById('corona');
+      const bokehEls = [
+        document.getElementById('bokeh1'),
+        document.getElementById('bokeh2'),
+        document.getElementById('bokeh3'),
+      ];
+      const motesWrap = document.getElementById('motes');
+      const speedRange = document.getElementById('speedRange');
+      const speedVal = document.getElementById('speedVal');
+      const toggleBtn = document.getElementById('toggleBtn');
+      const statusBadge = document.getElementById('statusBadge');
+      const sceneBtns = Array.from(document.querySelectorAll('.scene-btn'));
+
+      const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+      const SCENES = {
+        noon:    { cls: 'scene-noon',    sx: 0.78, sy: 0.18, coronaOp: 0.96, rayOp: 0.62, bColor: 'rgba(255, 245, 210, 0.16)', bCyan: 'rgba(180, 226, 255, 0.13)' },
+        morning: { cls: 'scene-morning', sx: 0.76, sy: 0.22, coronaOp: 0.80, rayOp: 0.44, bColor: 'rgba(255, 250, 232, 0.12)', bCyan: 'rgba(195, 235, 255, 0.11)' },
+        golden:  { cls: 'scene-golden',  sx: 0.80, sy: 0.34, coronaOp: 0.98, rayOp: 0.68, bColor: 'rgba(255, 214, 145, 0.20)', bCyan: 'rgba(255, 185, 128, 0.14)' },
+      };
+
+      const state = {
+        scene: 'noon',
+        speed: 1.0,
+        simTime: 0,
+        paused: reducedMotion,
+      };
+
+      // 14 subtle warm sunlit air motes
+      const motes = [];
+      for (let i = 0; i < 14; i++) {
+        const el = document.createElement('div');
+        el.className = 'mote';
+        const size = 6 + ((i * 7) % 14);
+        el.style.width = `${size}px`;
+        el.style.height = `${size}px`;
+        motesWrap.appendChild(el);
+        motes.push({
+          el,
+          bx: (0.08 + ((i * 0.173) % 0.86)),
+          by: (0.06 + ((i * 0.237) % 0.82)),
+          phase: i * 1.13,
+          ampX: 12 + (i % 5) * 6,
+          ampY: 8 + (i % 4) * 5,
+          spd: 0.22 + (i % 5) * 0.06,
+        });
+      }
+
+      let dims = { w: 800, h: 460 };
+
+      function syncLayout() {
+        const rect = stageEl.getBoundingClientRect();
+        dims.w = Math.max(300, rect.width || 800);
+        dims.h = Math.max(200, rect.height || 460);
+        const cfg = SCENES[state.scene];
+        const cx = dims.w * cfg.sx;
+        const cy = dims.h * cfg.sy;
+
+        const coronaSize = Math.round(dims.h * 1.28);
+        const raySize = Math.round(Math.max(dims.w, dims.h) * 1.55);
+
+        corona.style.width = `${coronaSize}px`;
+        corona.style.height = `${coronaSize}px`;
+        corona.style.left = `${cx - coronaSize / 2}px`;
+        corona.style.top = `${cy - coronaSize / 2}px`;
+
+        [raysA, raysB].forEach((rEl) => {
+          rEl.style.width = `${raySize}px`;
+          rEl.style.height = `${raySize}px`;
+          rEl.style.left = `${cx - raySize / 2}px`;
+          rEl.style.top = `${cy - raySize / 2}px`;
+        });
+
+        // 3 delicate lens-flare bokeh rings along sun-to-center diagonal
+        const vx = dims.w * 0.5 - cx;
+        const vy = dims.h * 0.5 - cy;
+        const specs = [
+          { k: 0.42, s: 44, col: cfg.bColor, ring: false },
+          { k: 0.86, s: 26, col: cfg.bCyan,  ring: true },
+          { k: 1.38, s: 74, col: cfg.bColor, ring: true },
+        ];
+        specs.forEach((sp, idx) => {
+          const bEl = bokehEls[idx];
+          const px = cx + vx * sp.k;
+          const py = cy + vy * sp.k;
+          bEl.style.width = `${sp.s}px`;
+          bEl.style.height = `${sp.s}px`;
+          bEl.style.left = `${px - sp.s / 2}px`;
+          bEl.style.top = `${py - sp.s / 2}px`;
+          bEl.style.background = sp.ring
+            ? `radial-gradient(circle, transparent 52%, ${sp.col} 78%, transparent 100%)`
+            : `radial-gradient(circle, ${sp.col} 0%, transparent 72%)`;
+        });
+      }
+
+      function applyFrame() {
+        const t = state.simTime;
+        const cfg = SCENES[state.scene];
+
+        const pulse = 0.96 + 0.045 * Math.sin(t * 0.52);
+        corona.style.transform = `scale(${pulse.toFixed(4)})`;
+        corona.style.opacity = (cfg.coronaOp * (0.94 + 0.06 * Math.sin(t * 0.45))).toFixed(3);
+
+        const rotA = (t * 4.0) % 360;   // ~90s full turn
+        const rotB = -(t * 2.67) % 360; // ~135s counter-turn
+        const opA = cfg.rayOp * (0.56 + 0.14 * Math.sin(t * 0.34));
+        const opB = cfg.rayOp * (0.50 + 0.16 * Math.cos(t * 0.28 + 1.0));
+        raysA.style.transform = `rotate(${rotA.toFixed(2)}deg)`;
+        raysA.style.opacity = opA.toFixed(3);
+        raysB.style.transform = `rotate(${rotB.toFixed(2)}deg) scale(1.12)`;
+        raysB.style.opacity = opB.toFixed(3);
+
+        bokehEls.forEach((bEl, idx) => {
+          const drift = Math.sin(t * (0.38 + idx * 0.11) + idx * 1.4) * 5;
+          bEl.style.transform = `translate3d(${drift.toFixed(2)}px, ${(-drift * 0.5).toFixed(2)}px, 0)`;
+          bEl.style.opacity = (0.72 + 0.28 * Math.sin(t * 0.5 + idx * 1.9)).toFixed(3);
+        });
+
+        for (let i = 0; i < motes.length; i++) {
+          const m = motes[i];
+          const x = m.bx * dims.w + Math.sin(t * m.spd + m.phase) * m.ampX;
+          const y = m.by * dims.h + Math.cos(t * m.spd * 0.8 + m.phase) * m.ampY;
+          const op = 0.08 + 0.22 * (0.5 + 0.5 * Math.sin(t * 0.65 + m.phase * 1.7));
+          m.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+          m.el.style.opacity = op.toFixed(3);
+        }
+      }
+
+      function updateUI() {
+        const cfg = SCENES[state.scene];
+        stageEl.classList.remove('scene-noon', 'scene-morning', 'scene-golden');
+        stageEl.classList.add(cfg.cls);
+        sceneBtns.forEach((b) => {
+          b.classList.toggle('active', b.dataset.scene === state.scene);
+        });
+        speedVal.textContent = `${state.speed.toFixed(1)}×`;
+        toggleBtn.textContent = state.paused ? 'Chạy' : 'Tạm dừng';
+        statusBadge.textContent = state.paused
+          ? (reducedMotion && state.simTime === 0
+              ? 'WebP · Giảm chuyển động (khung tĩnh)'
+              : 'WebP · Tia nắng screen blend · Tạm dừng')
+          : 'WebP · Tia nắng screen blend · Đang chạy';
+        syncLayout();
+        applyFrame();
+      }
+
+      sceneBtns.forEach((b) => {
+        b.addEventListener('click', () => {
+          state.scene = b.dataset.scene;
+          updateUI();
+        });
+      });
+
+      speedRange.addEventListener('input', () => {
+        state.speed = Number(speedRange.value) || 1.0;
+        speedVal.textContent = `${state.speed.toFixed(1)}×`;
+      });
+
+      toggleBtn.addEventListener('click', () => {
+        state.paused = !state.paused;
+        last = performance.now();
+        updateUI();
+      });
+
+      window.addEventListener('resize', () => {
+        syncLayout();
+        applyFrame();
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        last = performance.now();
+      });
+
+      let last = performance.now();
+      updateUI();
+
+      function tick(now) {
+        requestAnimationFrame(tick);
+        if (document.hidden || state.paused) {
+          last = now;
+          return;
+        }
+        const dt = Math.min(0.1, (now - last) / 1000);
+        last = now;
+        state.simTime += dt * state.speed;
+        applyFrame();
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

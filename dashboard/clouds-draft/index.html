@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoGrow — Bộ bản nháp hiệu ứng bầu trời</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: #0f1522;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .head h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: -0.02em;
+    }
+    .head p {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      border-radius: 18px;
+      overflow: hidden;
+      background: #141c2c;
+      border: 1px solid #24314a;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.7);
+    }
+    .swatch {
+      height: 132px;
+      position: relative;
+      overflow: hidden;
+    }
+    .swatch-overcast {
+      background: linear-gradient(180deg, #131927 0%, #2b3852 46%, #1a2335 100%);
+    }
+    .swatch-overcast::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 65% 48% at 32% 48%, rgba(140, 158, 190, 0.34), transparent 70%),
+        radial-gradient(ellipse 58% 42% at 72% 40%, rgba(112, 129, 163, 0.28), transparent 72%);
+    }
+    .swatch-partly {
+      background: linear-gradient(180deg, #1759b8 0%, #3d89de 54%, #85bff4 100%);
+    }
+    .swatch-partly::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 46% 32% at 28% 58%, rgba(255, 255, 255, 0.92), transparent 72%),
+        radial-gradient(ellipse 38% 28% at 70% 42%, rgba(255, 255, 255, 0.85), transparent 70%),
+        radial-gradient(ellipse 30% 20% at 52% 68%, rgba(235, 244, 255, 0.72), transparent 74%);
+    }
+    .swatch-sunny {
+      background: linear-gradient(155deg, #0b4eb4 0%, #2279de 50%, #6eb7f7 100%);
+    }
+    .swatch-sunny::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 78% 28%, rgba(255, 252, 232, 0.98) 0%, rgba(255, 236, 178, 0.65) 14%, rgba(255, 224, 150, 0.16) 36%, transparent 62%);
+    }
+    .body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 650;
+      color: #f1f5f9;
+    }
+    .card p {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: #94a3b8;
+      flex: 1;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+    .btn-gl {
+      background: #2563eb;
+      border: 1px solid #3b82f6;
+      color: #ffffff;
+    }
+    .btn-gl:hover {
+      background: #1d4ed8;
+    }
+    .btn-wp {
+      background: #1b2538;
+      border: 1px solid #2e3e5c;
+      color: #e2e8f0;
+    }
+    .btn-wp:hover {
+      background: #24324c;
+      border-color: #41567d;
+      color: #ffffff;
+    }
+    .note {
+      font-size: 12px;
+      color: #64748b;
+      line-height: 1.5;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #111827;
+      border: 1px solid #1f2a40;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <h1>Bộ bản nháp hiệu ứng bầu trời thời tiết</h1>
+      <p>Gồm 3 bối cảnh (Âm u · Ít mây · Nắng to), mỗi bối cảnh có cả 2 bản <strong>WebGL</strong> và <strong>WebP + CSS</strong> chạy độc lập để bạn so sánh trước khi ghép vào EcoGrow.</p>
+    </header>
+
+    <section class="grid">
+      <article class="card">
+        <div class="swatch swatch-overcast"></div>
+        <div class="body">
+          <h2>Âm u / Nhiều mây</h2>
+          <p>Tầng mây dày sẫm màu chàm-xám bồng bềnh, gồm 3 chế độ (U ám tối · U ám ngày · Mây dày).</p>
+          <div class="actions">
+            <a class="btn btn-gl" href="./clouds-webgl.html">Bản WebGL</a>
+            <a class="btn btn-wp" href="./clouds-webp.html">Bản WebP</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="swatch swatch-partly"></div>
+        <div class="body">
+          <h2>Ít mây / Trời xanh</h2>
+          <p>Mây trắng cumulus trôi thoáng trên nền xanh trời (không đĩa mặt trời), gồm 3 chế độ (Sáng · Rải rác · Chiều).</p>
+          <div class="actions">
+            <a class="btn btn-gl" href="./partly-cloudy-webgl.html">Bản WebGL</a>
+            <a class="btn btn-wp" href="./partly-cloudy-webp.html">Bản WebP</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="swatch swatch-sunny"></div>
+        <div class="body">
+          <h2>Không mây / Nắng to</h2>
+          <p>Trời quang xanh thẳm với vầng sáng mặt trời, tia nắng dịu &amp; bokeh nhẹ (Trưa · Sáng dịu · Chiều vàng).</p>
+          <div class="actions">
+            <a class="btn btn-gl" href="./sunny-webgl.html">Bản WebGL</a>
+            <a class="btn btn-wp" href="./sunny-webp.html">Bản WebP</a>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <footer class="note">
+      Tất cả các tệp trong <code>dashboard/clouds-draft/</code> đều là bản nháp độc lập, chưa gộp vào <code>index.html</code> / <code>styles.css</code> / <code>app.js</code> / <code>sw.js</code> của dự án chính. Các bản WebGL đều có tự bắt <code>webglcontextlost</code>/<code>restored</code> và tự hạ độ phân giải khi GPU yếu.
+    </footer>
+  </main>
+</body>
+</html>
