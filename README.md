@@ -2,7 +2,7 @@
 
 **EcoGrow Smart Care** là hệ thống IoT chăm sóc sân vườn hoạt động theo kiến trúc **Offline-first**, kết hợp **đo độ ẩm đất trực tiếp tại gốc cây (ESP32 + cảm biến điện dung + van điện từ 12V)** với **dự báo thời tiết trực tuyến (Open-Meteo API)** và **điều khiển bảo mật qua EMQX Cloud MQTT (TLS)**.
 
-- **Phiên bản hiện tại:** **`v3.1.0`** (Service Worker **`ecogrow-v32`**)
+- **Phiên bản hiện tại:** **`v3.2.0`** (Service Worker **`ecogrow-v39`**)
 - **Web Dashboard PWA trực tuyến:** https://egrow32.pages.dev *(Cloudflare Pages)* · https://egrow32.netlify.app *(Netlify)*
 - **Báo cáo tổng quan sản phẩm:** [docs/PRODUCT_REPORT.md](docs/PRODUCT_REPORT.md)
 - **Tài liệu luồng vận hành & thuật toán:** [docs/WORKFLOW_GUIDE.md](docs/WORKFLOW_GUIDE.md)
@@ -10,6 +10,7 @@
 - **Đặc tả lịch sử độ ẩm & tưới (31 ngày EMQX):** [docs/telemetry_history_spec.md](docs/telemetry_history_spec.md)
 - **Kiến trúc & Bản đồ MQTT:** [docs/architecture.md](docs/architecture.md)
 - **Quy trình phát triển & chuẩn MISRA-C:** [docs/development_workflow.md](docs/development_workflow.md)
+- **Báo cáo thiết kế mạch PCB 4 lớp (ESP32-PICO-V3):** [hardware/pcb_4layer/README.md](hardware/pcb_4layer/README.md)
 
 ---
 
@@ -39,7 +40,7 @@ ecogrow-smart-care/
 │   ├── styles.css                      # Giao diện Liquid Glass (Light/Dark Mode) & Responsive Mobile
 │   ├── app.js                          # Logic MQTT, đồng bộ đa thiết bị, cây trồng 3 lớp, biểu đồ Chart.js
 │   ├── manifest.json                   # Cấu hình cài đặt ứng dụng PWA (Android / iOS / Windows)
-│   ├── sw.js                           # Service Worker quản lý cache ngoại tuyến (ecogrow-v32)
+│   ├── sw.js                           # Service Worker quản lý cache ngoại tuyến (ecogrow-v39)
 │   ├── weather-sky/                    # Module nền bầu trời thời tiết độc lập (8 WMO × 6 khung giờ)
 │   │   ├── weather-sky.css             # Style 48 cảnh bầu trời WebP + CSS (không WebGL)
 │   │   ├── weather-sky.js              # Logic dựng lớp nền WebP + mưa/sét/tuyết Canvas 2D
@@ -59,6 +60,16 @@ ecogrow-smart-care/
 │   ├── esp32_hardware_test/
 │   │   └── esp32_hardware_test.ino     # Sketch test riêng phần cứng (ADC, Relay sweep, Wi-Fi, MQTT)
 │   └── esp32_firmware_sample.ino       # Firmware chính ESP32 (Captive Portal, NVS, TLS 8883, Watchdog)
+├── hardware/                           # Tài liệu đấu nối & thiết kế mạch in PCB 4 lớp (KiCad 10)
+│   ├── pinout.md                       # Sơ đồ đấu nối nhanh bản thử nghiệm (ESP32 DevKit + module)
+│   └── pcb_4layer/                     # Bo điều khiển trung tâm 4 lớp tích hợp ESP32-PICO-V3 (QFN-48)
+│       ├── ecogrow_controller_4l.kicad_pro  # Project KiCad 10
+│       ├── ecogrow_controller_4l.kicad_sch  # Sơ đồ nguyên lý khổ A2 (6 khối chức năng)
+│       ├── ecogrow_controller_4l.kicad_pcb  # Mạch in PCB 4 lớp (165 × 110 mm)
+│       ├── ecogrow_controller_4l.kicad_dru  # Luật DRC riêng theo năng lực JLCPCB
+│       ├── fab/                        # Bộ file sản xuất: Gerber ZIP, BOM JLCPCB, CPL, STEP 3D, PDF, ảnh 3D
+│       ├── docs/                       # Ảnh 4 lớp đồng 2D & cận cảnh kiểm tra đường mạch
+│       └── README.md                   # Báo cáo chi tiết thiết kế phần cứng & kiểm tra ERC/DRC
 ├── docs/                               # Tài liệu thiết kế, báo cáo sản phẩm & quy chuẩn kỹ thuật
 │   ├── PRODUCT_REPORT.md
 │   ├── WORKFLOW_GUIDE.md
@@ -93,7 +104,7 @@ ecogrow-smart-care/
   - Lấy mẫu độ ẩm **1 giờ/lần (`00h–23h`)**, lưu **31 slot Retained** (`history/d/01..31`) trên EMQX kết hợp bộ đệm **7 ngày trong NVS ESP32** (`ecogrow_hist`, `1.288 B`).
   - Trang chủ vẽ **24h trượt gần nhất**; trang *Biểu đồ & Nhật ký* cho phép **chọn lịch tối đa 7 ngày** (**ngày còn dữ liệu sáng rõ + chấm xanh**, **ngày mất dữ liệu mờ hơn**), tích lũy **giây mở van thực tế** (0% sai số làm tròn) và click cột ngày để xem chi tiết độ ẩm 24h.
   - **Hiệu ứng bầu trời thời tiết động (`dashboard/weather-sky/`):** Module độc lập chạy thuần **WebP + CSS + Canvas 2D** (không cần WebGL), hỗ trợ **48 cảnh (`8` nhóm mã WMO Open-Meteo × `6` khung giờ `Sáng · Trưa · Chiều · Chiều tà · Tối · Đêm muộn`)** tự động chia theo `sunrise`/`sunset` thực tế. Áp dụng đồng bộ cho cả banner **Trang chủ** (`#smartBanner`) và màn hình **Thời tiết** (`#weatherStage`), tự tạm dừng animation khi tab/view đang ẩn, ánh sáng chiều tà thực tế (chỉ có vầng vàng cam khi trời quang/ít mây; sấm sét rẽ nhánh chỉ khi mưa dông `95–99`), kèm trang test cục bộ `tools/weather-sky-demo.html` (không deploy).
-  - Giao diện **Liquid Glass** giữ nguyên hiệu ứng và màu thương hiệu xanh EcoGrow trên nền tối giản **trắng tinh (`#ffffff`, Sáng) / đen tinh (`#000000`, Tối)**, thanh bên thu gọn/mở rộng và menu mobile căn giữa chính xác, **giao diện Thời tiết phong cách OPPO/ColorOS** (**34 tỉnh/thành A–Z**, tự cập nhật mỗi 15 phút, biểu đồ đường đôi 7 ngày, widget Trang chủ mở rộng trên màn hình lớn), **tối ưu responsive toàn diện 8 màn hình**, hộp thoại trượt *Xóa van* màu đỏ cảnh báo, song ngữ Việt–Anh, cài **PWA** (`ecogrow-v32`) lên màn hình chính.
+  - Giao diện **Liquid Glass** giữ nguyên hiệu ứng và màu thương hiệu xanh EcoGrow trên nền tối giản **trắng tinh (`#ffffff`, Sáng) / đen tinh (`#000000`, Tối)**, thanh bên thu gọn/mở rộng và menu mobile căn giữa chính xác, **giao diện Thời tiết phong cách OPPO/ColorOS** (**34 tỉnh/thành A–Z**, tự cập nhật mỗi 15 phút, biểu đồ đường đôi 7 ngày, widget Trang chủ mở rộng trên màn hình lớn), **tối ưu responsive toàn diện 8 màn hình**, hộp thoại trượt *Xóa van* màu đỏ cảnh báo, song ngữ Việt–Anh, cài **PWA** (`ecogrow-v39`) lên màn hình chính.
 
 ### B. Firmware nhúng ESP32 (`firmware/`)
 - **Lõi điều khiển thuần v2 chuẩn MISRA-C:2012 (`irrigation_ctrl.c`):**
@@ -126,9 +137,38 @@ Hệ thống hỗ trợ **tối đa 6 van độc lập** vì khi bật Wi-Fi tr�
 
 | Nhóm chân | Danh sách chân hỗ trợ trên Web & Firmware | Mặc định Van 1 → Van 6 | Ghi chú kỹ thuật |
 |---|---|---|---|
-| **Relay điều khiển van** | `GPIO 26, 27, 14, 25, 13, 18, 19, 21, 22, 23` | `26, 27, 14, 25, 13, 18` | Có thể đổi động trên Web; tránh dùng `GPIO 12` (strapping pin) và không trùng nhóm ADC1 |
+| **Relay điều khiển van** | `GPIO 26, 27, 14, 25, 13, 18, 19, 21, 22, 23` | `26, 27, 14, 25, 13, 18` *(DevKit)* · **`19`** *(chân 6 trên PCB 4L)* | Có thể đổi động trên Web; tránh `GPIO 12` (strapping pin) và không trùng ADC1. Trên PCB 4 lớp dùng `ESP32-PICO-V3`, `RELAY_CH6` gán cố định **`GPIO 19`** (do `GPIO 18` là Flash nội bộ) |
 | **Cảm biến độ ẩm (ADC1)** | `GPIO 34, 35, 32, 33, 36, 39` | `34, 35, 32, 33, 36, 39` | Tương thích đồng thời với Wi-Fi 2.4GHz; bỏ chọn cảm biến trên Web nếu chỉ tưới theo lịch |
 | **Nút Reset cấu hình mạng** | `GPIO 0` (`BOOT` tích hợp sẵn trên kit) | `GPIO 0` | Giữ `3` giây để xóa cấu hình Wi-Fi cũ và mở lại Captive Portal `EcoGrow-Setup` |
+
+### Thiết kế mạch in PCB 4 lớp (`hardware/pcb_4layer/`)
+
+Bo mạch điều khiển trung tâm tích hợp chip rời **`ESP32-PICO-V3` (QFN-48)**, nguồn vào jack DC tròn `2.1 mm` (`12V`), cổng nạp **`USB-C 16P` + `CH340C` + ESD (`USBLC6-2SC6`)**, hạ áp **`LM2596S-5.0` → `AMS1117-3.3`** (có diode OR nguồn `D4/D5`), **6 kênh Relay `SRD-05VDC-SL-C` cách ly quang `PC817`** cho van điện từ 12V và **6 ngõ vào cảm biến độ ẩm đất lọc RC** nối vào **ADC1**.
+
+![Tổng quan 3D mạch PCB 4 lớp EcoGrow Smart Care](hardware/pcb_4layer/fab/render_3d_iso.png)
+
+| Thông số | Giá trị |
+|---|---|
+| **Kích thước / Stackup** | `165 × 110 mm` · FR-4 4 lớp (`1.6 mm`, đồng `1 oz`) · 4 lỗ bắt vít `M3` · 3 fiducial |
+| **Vai trò 4 lớp đồng** | `F.Cu` (tín hiệu, RF `50 Ω`, nguồn dòng cao) · `In1.Cu` (`GND` liền mạch) · `In2.Cu` (`+3V3` & `/+5V_BUCK`) · `B.Cu` (bus `ADC1` / `RELAY` song song) |
+| **RF / Anten** | Mạng phối hợp Pi-match `50 Ω` (`0.35 mm`, 0 via) + anten PCB meander 2.4 GHz (khoét keepout xuyên 4 lớp) |
+| **Thống kê & Kiểm tra** | `155` footprints · `53` mã BOM (`Qty = 143`) · `745` đoạn mạch · `226` vias · **ERC/DRC 0 lỗi · 0 chưa kết nối · 0 lỗi parity** |
+
+| Mặt trên 3D (`Top View`) | Mặt dưới 3D (`Bottom View`) |
+|---|---|
+| ![Mặt trên 3D PCB 4 lớp](hardware/pcb_4layer/fab/render_top.png) | ![Mặt dưới 3D PCB 4 lớp](hardware/pcb_4layer/fab/render_bottom.png) |
+
+#### Bố trí 4 lớp đồng 2D (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`)
+
+![Bố trí 4 lớp đồng 2D](hardware/pcb_4layer/docs/pcb_layers_2d.png)
+
+#### Cận cảnh đường mạch khu vực USB-C / ESD / `CH340C`
+
+| Cụm `J2` (USB-C) & `/VBUS_5V` / `A6–A7` / `CC1–CC2` | Cụm `U_ESD` ↔ `U3` (`CH340C`) |
+|---|---|
+| ![Cận cảnh đi dây tại cổng USB-C J2](hardware/pcb_4layer/docs/zoom_j2_vbus.png) | ![Cận cảnh đi dây giữa U_ESD và CH340C](hardware/pcb_4layer/docs/zoom_usb_u3.png) |
+
+**Tài liệu & bộ tệp sản xuất:** [Báo cáo PCB chi tiết](hardware/pcb_4layer/README.md) · [Sơ đồ nguyên lý (PDF)](hardware/pcb_4layer/fab/ecogrow_controller_4l_schematic.pdf) · [Gerbers + Drill (ZIP)](hardware/pcb_4layer/fab/ecogrow_controller_4l_gerbers.zip) · [BOM JLCPCB (CSV)](hardware/pcb_4layer/fab/ecogrow_controller_4l_bom_jlcpcb.csv) · [CPL / Pick & Place (CSV)](hardware/pcb_4layer/fab/ecogrow_controller_4l_cpl.csv) · [Mô hình 3D (STEP)](hardware/pcb_4layer/fab/ecogrow_controller_4l_3d.step)
 
 ---
 

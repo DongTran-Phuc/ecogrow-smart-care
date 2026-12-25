@@ -1,7 +1,7 @@
 # Kiến trúc Kỹ thuật, Bảo mật & Thi công Thực địa — EcoGrow Smart Care
 
 > **Phạm vi tài liệu:** Đi sâu vào thiết kế kết nối, cấp phát mạng không cần sửa code (Captive Portal + NVS), cơ chế đồng bộ đa thiết bị (`Retained MQTT`), phân tách bảo mật thương mại (Multi-tenant) và kỹ thuật thi công dây ngoài trời.  
-> *(Xem sơ đồ tổng quan, bảng chân GPIO và bản đồ 14 MQTT Topic rút gọn tại [README.md](../README.md).)*
+> *(Xem sơ đồ tổng quan, bảng chân GPIO và bản đồ 15 MQTT Topic rút gọn tại [README.md](../README.md).)*
 
 ---
 
@@ -81,3 +81,12 @@ Khi kéo dây cảm biến Analog từ hộp điều khiển trung tâm ra bồn
 2. **Chống nước & ăn mòn đầu mạch cảm biến:** Đổ **keo epoxy** hoặc bọc **ống co nhiệt có keo** bịt kín toàn bộ phần linh kiện điện tử và mối hàn ở đầu trên bản mạch cảm biến điện dung; khuyến nghị cấp nguồn cảm biến gián đoạn qua GPIO/MOSFET mỗi khi đo.
 3. **Bảo vệ chân ADC & chống nước chảy ngược vào hộp:** Mắc nối tiếp điện trở hạn dòng **1kΩ – 4.7kΩ** trên đường tín hiệu về ESP32; đặt **ốc siết cáp (cable gland) ở mặt đáy hộp IP65** và uốn dây võng chữ U (**drip loop**) để nước mưa nhỏ giọt xuống đất thay vì men theo dây vào mạch.
 4. **An toàn cơ học ngoài vườn:** Đi dây sát mép tường/gạch bồn hoa hoặc luồn trong **ống nhựa HDPE / ống ruột gà** bảo vệ khỏi máy cắt cỏ và côn trùng gặm nhấm.
+
+---
+
+## 6. Triển khai phần cứng trên mạch in PCB 4 lớp (`ESP32-PICO-V3`)
+
+Ngoài bản thử nghiệm đấu nối bằng ESP32 DevKit và module rời, kiến trúc trên đã được hiện thực hóa trên bo mạch **PCB 4 lớp (`165 × 110 mm`, FR-4 `1.6 mm`, đồng `1 oz`)** tại [`hardware/pcb_4layer/`](../hardware/pcb_4layer/README.md):
+- **Phân lớp 4 tầng:** `F.Cu` (tín hiệu, RF `50 Ω`, nguồn dòng cao) · `In1.Cu` (`GND` liền mạch, khoét trống keepout dưới anten 2.4 GHz) · `In2.Cu` (mặt phẳng nguồn chia `+3V3` & `/+5V_BUCK`) · `B.Cu` (bus `ADC1` / `RELAY_CH1..6` song song).
+- **Bảo vệ & giao tiếp:** Jack DC 2.1 mm (`12V`) qua PTC `5A` + chống ngược `SS34` + TVS `SMBJ15A` → Buck `LM2596S-5.0` → diode OR `D4/D5` → `AMS1117-3.3`; cổng `USB-C 16P` + ESD `USBLC6-2SC6` + `CH340C` nạp tự động; 6 ngõ `ADC1` có lọc RC (`2.2 kΩ + 100 nF`); 6 kênh relay `SRD-05VDC-SL-C` cách ly quang `PC817` kèm diode dập xung cả phía cuộn hút (`1N4148`) lẫn ngõ ra van (`1N4007`).
+- **Lưu ý ánh xạ chân:** Trên PCB 4 lớp dùng `ESP32-PICO-V3`, `RELAY_CH6` được gán cố định vào **`GPIO 19`** (vì `GPIO 18` là Flash nội bộ của chip SiP).
