@@ -652,10 +652,17 @@ const I18N = {
     'weather.shortClear': 'Quang',
     'weather.shortCloudy': 'Có mây',
     'weather.shortOvercast': 'U ám',
+    'weather.shortFog': 'Sương mù',
+    'weather.shortDrizzle': 'Mưa phùn',
     'weather.shortRain': 'Mưa nhẹ',
-    'weather.shortHeavyRain': 'Mưa to',
+    'weather.shortModerateRain': 'Mưa vừa',
+    'weather.shortHeavyRain': 'Mưa lớn',
+    'weather.shortFreezingRain': 'Mưa băng',
+    'weather.shortShowerLight': 'Rào nhẹ',
+    'weather.shortShowerMod': 'Rào vừa',
+    'weather.shortShowerHeavy': 'Rào lớn',
     'weather.shortSnow': 'Tuyết',
-    'weather.shortStorm': 'Giông',
+    'weather.shortStorm': 'Dông',
     'logs.all': 'Tất cả sự kiện',
     'logs.filterLabel': 'Lọc nhật ký hệ thống',
     'a11y.skipToMain': 'Chuyển tới nội dung chính',
@@ -799,9 +806,15 @@ const I18N = {
     'hist.offlineBlockToast': 'ESP32 đang ngoại tuyến — không thể mở van khi mất kết nối.',
     'weather.clear': 'Trời quang đãng',
     'weather.partlyCloudy': 'Có mây rải rác',
-    'weather.fog': 'Có sương mù nhẹ',
-    'weather.showers': 'Có mưa rào',
-    'weather.heavyRain': 'Mưa lớn / Mưa rào',
+    'weather.fog': 'Sương mù',
+    'weather.drizzle': 'Mưa phùn',
+    'weather.lightRain': 'Mưa nhẹ',
+    'weather.moderateRain': 'Mưa vừa',
+    'weather.heavyRain': 'Mưa lớn',
+    'weather.freezingRain': 'Mưa băng',
+    'weather.showers': 'Mưa rào nhẹ',
+    'weather.moderateShowers': 'Mưa rào vừa',
+    'weather.violentShowers': 'Mưa rào lớn',
     'weather.snow': 'Tuyết rơi',
     'weather.thunder': 'Mưa dông',
     'status.valvePrefix': 'Van',
@@ -953,8 +966,15 @@ const I18N = {
     'weather.shortClear': 'Clear',
     'weather.shortCloudy': 'Cloudy',
     'weather.shortOvercast': 'Overcast',
-    'weather.shortRain': 'Showers',
-    'weather.shortHeavyRain': 'Rain',
+    'weather.shortFog': 'Fog',
+    'weather.shortDrizzle': 'Drizzle',
+    'weather.shortRain': 'Light rain',
+    'weather.shortModerateRain': 'Rain',
+    'weather.shortHeavyRain': 'Heavy',
+    'weather.shortFreezingRain': 'Freezing',
+    'weather.shortShowerLight': 'Showers',
+    'weather.shortShowerMod': 'Showers',
+    'weather.shortShowerHeavy': 'Heavy',
     'weather.shortSnow': 'Snow',
     'weather.shortStorm': 'Storm',
     'logs.all': 'All Events',
@@ -1100,9 +1120,15 @@ const I18N = {
     'hist.offlineBlockToast': 'ESP32 is offline — cannot open valve while disconnected.',
     'weather.clear': 'Clear sky',
     'weather.partlyCloudy': 'Partly cloudy',
-    'weather.fog': 'Light fog',
-    'weather.showers': 'Rain showers',
-    'weather.heavyRain': 'Heavy rain / Showers',
+    'weather.fog': 'Fog',
+    'weather.drizzle': 'Drizzle',
+    'weather.lightRain': 'Slight rain',
+    'weather.moderateRain': 'Moderate rain',
+    'weather.heavyRain': 'Heavy rain',
+    'weather.freezingRain': 'Freezing rain',
+    'weather.showers': 'Slight showers',
+    'weather.moderateShowers': 'Moderate showers',
+    'weather.violentShowers': 'Violent showers',
     'weather.snow': 'Snow',
     'weather.thunder': 'Thunderstorm',
     'status.valvePrefix': 'Valve',
@@ -3875,19 +3901,32 @@ function weatherCodeToVi(code) {
   if (code <= 2) return { text: t('weather.partlyCloudy'), icon: 'cloud-sun' };
   if (code === 3) return { text: t('weather.overcast'), icon: 'cloud' };
   if (code <= 48) return { text: t('weather.fog'), icon: 'cloud' };
-  if (code <= 63 || code === 80 || code === 81) return { text: t('weather.showers'), icon: 'cloud-rain' };
+  if (code <= 57) return { text: t('weather.drizzle'), icon: 'cloud-drizzle' };
+  if (code === 61) return { text: t('weather.lightRain'), icon: 'cloud-rain' };
+  if (code === 63) return { text: t('weather.moderateRain'), icon: 'cloud-rain' };
+  if (code === 65) return { text: t('weather.heavyRain'), icon: 'cloud-rain' };
+  if (code === 66 || code === 67) return { text: t('weather.freezingRain'), icon: 'cloud-rain' };
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { text: t('weather.snow'), icon: 'cloud-snow' };
-  if (code <= 82) return { text: t('weather.heavyRain'), icon: 'cloud-rain' };
+  if (code === 80) return { text: t('weather.showers'), icon: 'cloud-rain' };
+  if (code === 81) return { text: t('weather.moderateShowers'), icon: 'cloud-rain' };
+  if (code === 82) return { text: t('weather.violentShowers'), icon: 'cloud-rain' };
   return { text: t('weather.thunder'), icon: 'cloud-lightning' };
 }
 
 function weatherCodeShort(code) {
   if (code === 0) return t('weather.shortClear');
   if (code <= 2) return t('weather.shortCloudy');
-  if (code <= 48) return t('weather.shortOvercast');
-  if (code <= 63 || code === 80 || code === 81) return t('weather.shortRain');
+  if (code === 3) return t('weather.shortOvercast');
+  if (code <= 48) return t('weather.shortFog');
+  if (code <= 57) return t('weather.shortDrizzle');
+  if (code === 61) return t('weather.shortRain');
+  if (code === 63) return t('weather.shortModerateRain');
+  if (code === 65) return t('weather.shortHeavyRain');
+  if (code === 66 || code === 67) return t('weather.shortFreezingRain');
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return t('weather.shortSnow');
-  if (code <= 82) return t('weather.shortHeavyRain');
+  if (code === 80) return t('weather.shortShowerLight');
+  if (code === 81) return t('weather.shortShowerMod');
+  if (code === 82) return t('weather.shortShowerHeavy');
   return t('weather.shortStorm');
 }
 
