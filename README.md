@@ -2,7 +2,9 @@
 
 **EcoGrow Smart Care** là hệ thống IoT chăm sóc sân vườn hoạt động theo kiến trúc **Offline-first**, kết hợp **đo độ ẩm đất trực tiếp tại gốc cây (ESP32 + cảm biến điện dung + van điện từ 12V)** với **dự báo thời tiết trực tuyến (Open-Meteo API)** và **điều khiển bảo mật qua EMQX Cloud MQTT (TLS)**.
 
+- **Phiên bản hiện tại:** **`v3.1.0`** (Service Worker **`ecogrow-v32`**)
 - **Web Dashboard PWA trực tuyến:** https://egrow32.pages.dev *(Cloudflare Pages)* · https://egrow32.netlify.app *(Netlify)*
+- **Demo bầu trời thời tiết (48 cảnh chuẩn WMO):** https://egrow32.pages.dev/weather-sky/demo
 - **Báo cáo tổng quan sản phẩm:** [docs/PRODUCT_REPORT.md](docs/PRODUCT_REPORT.md)
 - **Tài liệu luồng vận hành & thuật toán:** [docs/WORKFLOW_GUIDE.md](docs/WORKFLOW_GUIDE.md)
 - **Đặc tả thuật toán an toàn v2:** [docs/smart_irrigation_v2_spec.md](docs/smart_irrigation_v2_spec.md)
