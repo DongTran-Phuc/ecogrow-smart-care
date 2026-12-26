@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ecogrow-v40';
+const CACHE_NAME = 'ecogrow-v41';
 const CORE_ASSETS = [
   './',
   './index.html',

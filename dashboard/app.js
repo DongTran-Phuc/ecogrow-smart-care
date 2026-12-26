@@ -1726,6 +1726,7 @@ let lastEspHeartbeatMs = 0;
 let espLwtOffline = false;
 let espOfflineAlerted = false;
 let espOfflineReason = 'PROBE_TIMEOUT';
+let offlineBannerCollapsed = false;
 const pendingValveCmds = new Map();
 const WEB_SESSION_ID = 'web_' + Math.random().toString(16).slice(2, 10);
 let charts = {};
@@ -4539,6 +4540,11 @@ function renderEspConnectionUi(nowMs = Date.now()) {
   if (banner && bannerTitle && bannerDesc) {
     const showBanner = !state.simMode && (status === 'offline' || status === 'disconnected');
     banner.hidden = !showBanner;
+    banner.classList.toggle('is-collapsed', offlineBannerCollapsed);
+    const toggleBtn = document.getElementById('globalOfflineToggleBtn');
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-expanded', String(!offlineBannerCollapsed));
+    }
     if (showBanner) {
       bannerTitle.textContent = t('esp.offlineBannerTitle');
       if (status === 'disconnected') {
@@ -4589,6 +4595,7 @@ function markEspOffline(reason = 'TIMEOUT') {
   });
   if (wasOnline || !espOfflineAlerted) {
     espOfflineAlerted = true;
+    offlineBannerCollapsed = false;
     const isEn = getLang() === 'en';
     const msg =
       reason === 'LWT'
@@ -8561,6 +8568,10 @@ function initEvents() {
     } else {
       showAuthOverlay();
     }
+  });
+  document.getElementById('globalOfflineToggleBtn')?.addEventListener('click', () => {
+    offlineBannerCollapsed = !offlineBannerCollapsed;
+    renderEspConnectionUi();
   });
   document.getElementById('globalResetFaultBtn')?.addEventListener('click', () => resetFaults(null));
   document.getElementById('clearAlertsBtn')?.addEventListener('click', () => {
