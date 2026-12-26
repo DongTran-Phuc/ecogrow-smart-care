@@ -926,6 +926,9 @@ irrigation_status_t irrigation_set_valve(irrigation_ctrl_t * const ctrl,
             ctrl->zones[zone_id].state = VALVE_OPEN;
             ctrl->zones[zone_id].start_ms = now_ms;
             ctrl->zones[zone_id].duration_ms = (uint32_t)clamped_min * MS_PER_MINUTE;
+            ctrl->zones[zone_id].phase = PHASE_WATER_FULL;
+            ctrl->zones[zone_id].phase_start_ms = now_ms;
+            ctrl->zones[zone_id].phase_duration_ms = ctrl->zones[zone_id].duration_ms;
         }
         else
         {
@@ -933,6 +936,11 @@ irrigation_status_t irrigation_set_valve(irrigation_ctrl_t * const ctrl,
             ctrl->zones[zone_id].start_ms = 0UL;
             ctrl->zones[zone_id].duration_ms = 0UL;
             ctrl->zones[zone_id].last_closed_ms = now_ms;
+            ctrl->zones[zone_id].phase = PHASE_IDLE;
+            ctrl->zones[zone_id].phase_start_ms = now_ms;
+            ctrl->zones[zone_id].phase_duration_ms = 0UL;
+            ctrl->zones[zone_id].remaining_sec = 0UL;
+            ctrl->zones[zone_id].pending_remain = false;
             if (ctrl->active_queue_zone == zone_id)
             {
                 ctrl->active_queue_zone = (uint8_t)IRRIGATION_NO_ACTIVE_ZONE;
@@ -1548,6 +1556,63 @@ uint32_t irrigation_get_emergency_remaining_sec(const irrigation_ctrl_t * const 
         {
             uint32_t rem_ms = ctrl->emergency_stop_duration_ms - elapsed_ms;
             rem_sec = (uint32_t)((rem_ms + (MS_PER_SECOND - 1UL)) / MS_PER_SECOND);
+        }
+    }
+
+    return rem_sec;
+}
+
+uint32_t irrigation_get_zone_remaining_sec(const irrigation_ctrl_t * const ctrl,
+                                           uint8_t zone_id,
+                                           uint32_t now_ms)
+{
+    uint32_t rem_sec = 0UL;
+
+    if ((ctrl != NULL) && (zone_id < IRRIGATION_ZONE_COUNT))
+    {
+        const irrigation_zone_t * const zone = &ctrl->zones[zone_id];
+        if ((zone->state == VALVE_OPEN) && (zone->duration_ms > 0UL))
+        {
+            uint32_t elapsed_ms = (uint32_t)(now_ms - zone->start_ms);
+            if (elapsed_ms < zone->duration_ms)
+            {
+                uint32_t rem_ms = zone->duration_ms - elapsed_ms;
+                rem_sec = (uint32_t)((rem_ms + (MS_PER_SECOND - 1UL)) / MS_PER_SECOND);
+            }
+        }
+    }
+
+    return rem_sec;
+}
+
+uint32_t irrigation_get_zone_phase_remaining_sec(const irrigation_ctrl_t * const ctrl,
+                                                 uint8_t zone_id,
+                                                 uint32_t now_ms)
+{
+    uint32_t rem_sec = 0UL;
+
+    if ((ctrl != NULL) && (zone_id < IRRIGATION_ZONE_COUNT))
+    {
+        const irrigation_zone_t * const zone = &ctrl->zones[zone_id];
+        if (zone->state == VALVE_OPEN)
+        {
+            rem_sec = irrigation_get_zone_remaining_sec(ctrl, zone_id, now_ms);
+        }
+        else if ((zone->phase_duration_ms > 0UL) &&
+                 ((zone->phase == PHASE_CHECK_INFILTRATION) ||
+                  (zone->phase == PHASE_WAIT_RAIN) ||
+                  (zone->phase == PHASE_FAULT_RETRY_WAIT)))
+        {
+            uint32_t elapsed_ms = (uint32_t)(now_ms - zone->phase_start_ms);
+            if (elapsed_ms < zone->phase_duration_ms)
+            {
+                uint32_t rem_ms = zone->phase_duration_ms - elapsed_ms;
+                rem_sec = (uint32_t)((rem_ms + (MS_PER_SECOND - 1UL)) / MS_PER_SECOND);
+            }
+        }
+        else
+        {
+            rem_sec = 0UL;
         }
     }
 

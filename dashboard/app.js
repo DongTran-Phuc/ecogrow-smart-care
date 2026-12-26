@@ -736,6 +736,21 @@ const I18N = {
     'status.minute': 'phút',
     'status.enabled': 'Đang bật',
     'esp.online': 'ESP32 trực tuyến',
+    'esp.offline': 'ESP32 ngoại tuyến',
+    'esp.checking': 'Đang kiểm tra ESP32...',
+    'esp.brokerDisconnected': 'Mất kết nối Broker',
+    'esp.simBadge': 'Chế độ Giả lập',
+    'esp.offlineBannerTitle': 'MẤT KẾT NỐI ESP32 (NGOẠI TUYẾN)',
+    'esp.offlineBannerDescTimeout': 'Không nhận được gói tin mới từ ESP32 trong {sec}s (bình thường mỗi 5s). Điều khiển van đã bị khóa để tránh sai lệch trạng thái.',
+    'esp.offlineBannerDescProbe': 'Đã kết nối Broker nhưng chưa nhận được tín hiệu sống từ ESP32 sau {sec}s. Hãy kiểm tra nguồn điện và Wi-Fi của ESP32.',
+    'esp.offlineBannerDescLwt': 'ESP32 vừa ngắt kết nối đột ngột (mất nguồn hoặc mất mạng Wi-Fi). Điều khiển van đã bị khóa.',
+    'esp.offlineBannerDescBroker': 'Không thể kết nối tới MQTT Broker. Hãy kiểm tra mạng Internet hoặc thử kết nối lại.',
+    'esp.reconnectBtn': 'Thử kết nối lại',
+    'esp.backOnlineToast': 'ESP32 đã trực tuyến trở lại!',
+    'esp.wentOfflineToast': 'CẢNH BÁO: ESP32 đã ngoại tuyến (mất kết nối)!',
+    'valve.sending': 'Đang gửi lệnh...',
+    'valve.ackTimeoutToast': 'ESP32 không phản hồi lệnh bật/tắt van — đã hoàn tác trạng thái.',
+    'valve.offlineBlockToast': 'ESP32 đang ngoại tuyến — không thể điều khiển van khi mất kết nối.',
     'theme.toDark': 'Chuyển sang chế độ tối',
     'theme.toLight': 'Chuyển sang chế độ sáng',
     'lang.label': 'Chọn ngôn ngữ',
@@ -1048,6 +1063,21 @@ const I18N = {
     'status.minute': 'min',
     'status.enabled': 'Active',
     'esp.online': 'ESP32 Online',
+    'esp.offline': 'ESP32 Offline',
+    'esp.checking': 'Checking ESP32...',
+    'esp.brokerDisconnected': 'Broker Disconnected',
+    'esp.simBadge': 'Simulation Mode',
+    'esp.offlineBannerTitle': 'ESP32 DISCONNECTED (OFFLINE)',
+    'esp.offlineBannerDescTimeout': 'No live heartbeat from ESP32 for {sec}s (expected every 5s). Valve controls are locked to prevent state mismatch.',
+    'esp.offlineBannerDescProbe': 'Connected to broker but no live ESP32 packet arrived after {sec}s. Check ESP32 power and Wi-Fi.',
+    'esp.offlineBannerDescLwt': 'ESP32 dropped off the broker unexpectedly (power loss or Wi-Fi disconnect). Valve controls are locked.',
+    'esp.offlineBannerDescBroker': 'Cannot reach the MQTT Broker. Check your internet connection or reconnect.',
+    'esp.reconnectBtn': 'Reconnect',
+    'esp.backOnlineToast': 'ESP32 is back online!',
+    'esp.wentOfflineToast': 'ALERT: ESP32 went offline (disconnected)!',
+    'valve.sending': 'Sending...',
+    'valve.ackTimeoutToast': 'ESP32 did not acknowledge valve command — reverted switch.',
+    'valve.offlineBlockToast': 'ESP32 is offline — cannot control valve while disconnected.',
     'theme.toDark': 'Switch to dark mode',
     'theme.toLight': 'Switch to light mode',
     'lang.label': 'Choose language',
@@ -1688,6 +1718,15 @@ const DEFAULT_STATE = {
 let state = loadState();
 let mqttClient = null;
 let mqttConnected = false;
+const ESP_INITIAL_PROBE_MS = 8000;
+const ESP_HEARTBEAT_TIMEOUT_MS = 15000;
+const VALVE_CMD_ACK_TIMEOUT_MS = 6000;
+let mqttConnectedAtMs = 0;
+let lastEspHeartbeatMs = 0;
+let espLwtOffline = false;
+let espOfflineAlerted = false;
+let espOfflineReason = 'PROBE_TIMEOUT';
+const pendingValveCmds = new Map();
 const WEB_SESSION_ID = 'web_' + Math.random().toString(16).slice(2, 10);
 let charts = {};
 const HISTORY_REAL_STORAGE_KEY = 'ecogrow_history_real_v1';
@@ -4178,8 +4217,8 @@ function toggleValve(zoneId, forceOpen = null, customDuration = null, source = '
   if (!zone) return;
 
   const targetOpen = forceOpen !== null ? forceOpen : !zone.isOpen;
-  if (!state.simMode && targetOpen && (!mqttConnected || !state.esp.online)) {
-    showToast(t('hist.offlineBlockToast'));
+  if (!state.simMode && (!mqttConnected || !state.esp.online)) {
+    showToast(t('valve.offlineBlockToast'), 'error');
     renderAll();
     return;
   }
@@ -4188,12 +4227,24 @@ function toggleValve(zoneId, forceOpen = null, customDuration = null, source = '
     renderAll();
     return;
   }
+
+  const baseMin = Math.max(1, Number(customDuration ?? zone.selectedDuration) || 10);
+  const adj = computeSmartAdjustment();
+  const mult = source === 'Thủ công' ? 1 : adj.multiplier || 1;
+  const durSec = targetOpen ? Math.max(60, Math.round(baseMin * 60 * mult)) : 0;
+  const durMin = targetOpen ? Math.max(1, Math.ceil(durSec / 60)) : 0;
+
+  if (!state.simMode) {
+    if (pendingValveCmds.has(zone.id)) return;
+    pendingValveCmds.set(zone.id, { targetOpen, durationMin: durMin, sentAt: Date.now(), source });
+    publishValveCommand(zone.id, targetOpen, durMin);
+    renderAll();
+    return;
+  }
+
   zone.isOpen = targetOpen;
   if (targetOpen) {
-    const baseMin = customDuration ?? zone.selectedDuration;
-    const adj = computeSmartAdjustment();
-    const mult = source === 'Thủ công' ? 1 : adj.multiplier || 1;
-    zone.remainingSec = Math.max(60, Math.round(baseMin * 60 * mult));
+    zone.remainingSec = durSec;
     addLog('valve', `Mở Van ${zone.id} (${zone.name}) — ${Math.round(zone.remainingSec / 60)} phút [${source}].`);
     showToast(`Đã mở ${zone.name}`);
   } else {
@@ -4201,7 +4252,7 @@ function toggleValve(zoneId, forceOpen = null, customDuration = null, source = '
     addLog('valve', `Đóng Van ${zone.id} (${zone.name}) [${source}].`);
   }
 
-  publishValveCommand(zone.id, zone.isOpen, Math.ceil(zone.remainingSec / 60));
+  publishValveCommand(zone.id, zone.isOpen, durMin);
   recalcFlow();
   saveState();
   renderAll();
@@ -4431,6 +4482,129 @@ function syncAppConfigToCloud() {
   }, { retain: true });
 }
 
+function getEspLinkStatus(nowMs = Date.now()) {
+  if (state.simMode) return 'sim';
+  if (!mqttConnected) return 'disconnected';
+  if (state.esp.online) return 'online';
+  if (espLwtOffline) return 'offline';
+  if (mqttConnectedAtMs > 0 && nowMs - mqttConnectedAtMs < ESP_INITIAL_PROBE_MS) {
+    return 'checking';
+  }
+  return 'offline';
+}
+
+function renderEspConnectionUi(nowMs = Date.now()) {
+  const status = getEspLinkStatus(nowMs);
+  const pill = document.getElementById('espStatusPill');
+  const pillText = document.getElementById('espStatusPillText');
+  const banner = document.getElementById('globalOfflineBanner');
+  const bannerTitle = document.getElementById('globalOfflineTitle');
+  const bannerDesc = document.getElementById('globalOfflineDesc');
+  const reconnectLabel = document.getElementById('globalReconnectEspLabel');
+  const connStateEl = document.getElementById('mqttConnState');
+
+  if (reconnectLabel) {
+    reconnectLabel.textContent = t('esp.reconnectBtn');
+  }
+
+  const secSinceBeat = lastEspHeartbeatMs > 0 ? Math.max(0, Math.floor((nowMs - lastEspHeartbeatMs) / 1000)) : 0;
+  const secSinceConn = mqttConnectedAtMs > 0 ? Math.max(0, Math.floor((nowMs - mqttConnectedAtMs) / 1000)) : 0;
+
+  if (pill && pillText) {
+    pill.classList.remove('is-online', 'is-checking', 'is-offline', 'is-sim');
+    if (status === 'sim') {
+      pill.classList.add('is-sim');
+      pillText.textContent = t('esp.simBadge');
+      pill.title = t('mqtt.simState');
+    } else if (status === 'online') {
+      pill.classList.add('is-online');
+      pillText.textContent = t('esp.online');
+      const rssiPart = typeof state.esp.rssi === 'number' ? `RSSI ${state.esp.rssi} dBm • ` : '';
+      pill.title = `${rssiPart}${secSinceBeat}s`;
+    } else if (status === 'checking') {
+      pill.classList.add('is-checking');
+      pillText.textContent = t('esp.checking');
+      pill.title = t('mqtt.waitingEsp');
+    } else if (status === 'disconnected') {
+      pill.classList.add('is-offline');
+      pillText.textContent = t('esp.brokerDisconnected');
+      pill.title = t('mqtt.disconnectedState');
+    } else {
+      pill.classList.add('is-offline');
+      pillText.textContent = t('esp.offline');
+      pill.title = t('esp.offlineBannerTitle');
+    }
+  }
+
+  if (banner && bannerTitle && bannerDesc) {
+    const showBanner = !state.simMode && (status === 'offline' || status === 'disconnected');
+    banner.hidden = !showBanner;
+    if (showBanner) {
+      bannerTitle.textContent = t('esp.offlineBannerTitle');
+      if (status === 'disconnected') {
+        bannerDesc.textContent = t('esp.offlineBannerDescBroker');
+      } else if (espLwtOffline || espOfflineReason === 'LWT') {
+        bannerDesc.textContent = t('esp.offlineBannerDescLwt');
+      } else if (lastEspHeartbeatMs > 0) {
+        bannerDesc.textContent = t('esp.offlineBannerDescTimeout').replace('{sec}', String(secSinceBeat));
+      } else {
+        bannerDesc.textContent = t('esp.offlineBannerDescProbe').replace('{sec}', String(secSinceConn));
+      }
+    }
+  }
+
+  if (connStateEl) {
+    if (status === 'sim') connStateEl.textContent = t('mqtt.simState');
+    else if (status === 'online') connStateEl.textContent = `${t('esp.online')} (${secSinceBeat}s)`;
+    else if (status === 'checking') connStateEl.textContent = t('mqtt.waitingEsp');
+    else if (status === 'disconnected') connStateEl.textContent = t('mqtt.disconnectedState');
+    else connStateEl.textContent = t('esp.offline');
+  }
+}
+
+function markEspOnline(nowMs = Date.now()) {
+  lastEspHeartbeatMs = nowMs;
+  espLwtOffline = false;
+  if (!state.esp.online) {
+    state.esp.online = true;
+    if (espOfflineAlerted) {
+      pushAlert('INFO', 'NETWORK_RESTORED', 0, getLang() === 'en' ? 'ESP32 reconnected and sending live packets.' : 'ESP32 đã kết nối lại và đang gửi dữ liệu trực tiếp.');
+      showToast(t('esp.backOnlineToast'), 'success');
+    }
+    espOfflineAlerted = false;
+    renderEspConnectionUi(nowMs);
+  }
+}
+
+function markEspOffline(reason = 'TIMEOUT') {
+  const wasOnline = state.esp.online;
+  state.esp.online = false;
+  espOfflineReason = reason;
+  liveWaterInflightSec = 0;
+  pendingValveCmds.clear();
+  state.zones.forEach((z) => {
+    z.isOpen = false;
+    z.remainingSec = 0;
+    z.phaseRemainingSec = 0;
+  });
+  if (wasOnline || !espOfflineAlerted) {
+    espOfflineAlerted = true;
+    const isEn = getLang() === 'en';
+    const msg =
+      reason === 'LWT'
+        ? (isEn ? 'ESP32 disconnected unexpectedly (LWT).' : 'ESP32 ngắt kết nối đột ngột (LWT).')
+        : reason === 'BROKER_CLOSED'
+        ? (isEn ? 'MQTT Broker connection lost.' : 'Mất kết nối tới MQTT Broker.')
+        : reason === 'PROBE_TIMEOUT'
+        ? (isEn ? 'No live packet received from ESP32 after connecting to Broker.' : 'Đã nối Broker nhưng không nhận được gói tin sống nào từ ESP32.')
+        : (isEn ? 'No heartbeat from ESP32 for over 15 seconds.' : 'Quá 15 giây không nhận được gói tin từ ESP32.');
+    pushAlert('WARN', 'ESP32_OFFLINE', 0, msg);
+    showToast(t('esp.wentOfflineToast'), 'error');
+  }
+  recalcFlow();
+  renderAll();
+}
+
 function publishValveCommand(zoneId, open, durationMin) {
   publishMqtt(`valve/${zoneId}/set`, { state: open ? 'ON' : 'OFF', durationMin });
 }
@@ -4476,11 +4650,17 @@ function connectMqtt() {
 
   mqttClient.on('connect', () => {
     mqttConnected = true;
+    mqttConnectedAtMs = Date.now();
+    lastEspHeartbeatMs = 0;
+    espLwtOffline = false;
+    espOfflineAlerted = false;
+    espOfflineReason = 'PROBE_TIMEOUT';
+    pendingValveCmds.clear();
     state.simMode = false;
     state.loggedIn = true;
     state.esp.online = false;
     document.getElementById('simModeToggle').checked = false;
-    statusEl.textContent = 'Đã nối Broker — Chờ tín hiệu ESP32...';
+    statusEl.textContent = t('mqtt.waitingEsp');
     mqttClient.subscribe(`${prefix}/sensors`);
     mqttClient.subscribe(`${prefix}/status`);
     mqttClient.subscribe(`${prefix}/state`);
@@ -4489,6 +4669,7 @@ function connectMqtt() {
     mqttClient.subscribe(`${prefix}/history/d/+`);
     saveState();
     hideAuthOverlay();
+    renderEspConnectionUi();
     addLog('mqtt', `Đã kết nối MQTT Broker (${cfg.brokerUrl}), đang chờ gói tin từ ESP32.`);
     showToast('Đã nối MQTT Broker — Đang chờ tín hiệu ESP32');
   });
@@ -4499,8 +4680,7 @@ function connectMqtt() {
     try {
       const data = JSON.parse(text);
       if (topic.endsWith('/sensors')) {
-        state.esp.online = true;
-        statusEl.textContent = 'ESP32 trực tuyến';
+        markEspOnline();
         if (typeof data.airTemp === 'number') state.sensors.airTemp = data.airTemp;
         if (typeof data.airHum === 'number') state.sensors.airHum = data.airHum;
         if (typeof data.lightLux === 'number') state.sensors.lightLux = data.lightLux;
@@ -4579,7 +4759,7 @@ function connectMqtt() {
           if (historyViewState.popoverOpen) renderHistoryCalendar();
         }
       } else if (topic.endsWith('/state')) {
-        state.esp.online = true;
+        markEspOnline();
         if (typeof data.emergencyStop === 'boolean') {
           if (data.emergencyStop) {
             const remSec = typeof data.emergencyRemainingSec === 'number' && data.emergencyRemainingSec > 0
@@ -4594,7 +4774,22 @@ function connectMqtt() {
           data.zones.forEach((rz) => {
             const z = state.zones.find((item) => item.id === rz.id);
             if (!z) return;
-            z.isOpen = Boolean(rz.open);
+            const openState = Boolean(rz.open);
+            z.isOpen = openState;
+            if (!openState) {
+              z.remainingSec = 0;
+            } else if (typeof rz.remainingSec === 'number' && Number.isFinite(rz.remainingSec)) {
+              z.remainingSec = Math.max(0, Math.round(rz.remainingSec));
+            } else if (!(z.remainingSec > 0)) {
+              z.remainingSec = Math.max(60, (Number(z.selectedDuration) || 10) * 60);
+            }
+            if (typeof rz.phaseRemainingSec === 'number' && Number.isFinite(rz.phaseRemainingSec)) {
+              z.phaseRemainingSec = Math.max(0, Math.round(rz.phaseRemainingSec));
+            } else if (openState) {
+              z.phaseRemainingSec = z.remainingSec;
+            } else {
+              z.phaseRemainingSec = 0;
+            }
             if (typeof rz.phase === 'string') z.phase = rz.phase;
             if (typeof rz.fault === 'string') z.faultCode = rz.fault;
             if (typeof rz.faultCount === 'number') z.faultCount = rz.faultCount;
@@ -4602,6 +4797,18 @@ function connectMqtt() {
             if (typeof rz.smart === 'boolean' && z.hasSensor !== false) z.smartMode = rz.smart;
             if (typeof rz.dryRaw === 'number' && Number.isFinite(rz.dryRaw)) z.soilDryRaw = Math.round(rz.dryRaw);
             if (typeof rz.wetRaw === 'number' && Number.isFinite(rz.wetRaw)) z.soilWetRaw = Math.round(rz.wetRaw);
+
+            const pending = pendingValveCmds.get(z.id);
+            if (pending && openState === pending.targetOpen) {
+              pendingValveCmds.delete(z.id);
+              if (openState) {
+                addLog('valve', `ESP32 xác nhận mở Van ${z.id} (${z.name}) — ${Math.max(1, Math.round(z.remainingSec / 60))} phút [${pending.source || 'Thủ công'}].`);
+                showToast(getLang() === 'en' ? `Opened ${z.name}` : `Đã mở ${z.name}`, 'success');
+              } else {
+                addLog('valve', `ESP32 xác nhận đóng Van ${z.id} (${z.name}) [${pending.source || 'Thủ công'}].`);
+                showToast(getLang() === 'en' ? `Closed ${z.name}` : `Đã đóng ${z.name}`);
+              }
+            }
           });
         }
         if (activeValveModalId !== null) {
@@ -4711,10 +4918,12 @@ function connectMqtt() {
             : `Đã đồng bộ cấu hình (${state.zones.length} van) từ EMQX!`
         );
       } else if (topic.endsWith('/status')) {
-        state.esp.online = data.online !== false;
-        statusEl.textContent = state.esp.online ? 'ESP32 trực tuyến' : 'Đã nối Broker — ESP32 ngoại tuyến';
         if (typeof data.rssi === 'number') state.esp.rssi = data.rssi;
         if (typeof data.uptime === 'number') state.esp.uptimeSec = data.uptime;
+        if (data.online === false) {
+          espLwtOffline = true;
+          markEspOffline('LWT');
+        }
       }
     } catch {
       // ignore non-JSON payloads
@@ -4736,14 +4945,21 @@ function connectMqtt() {
   mqttClient.on('close', () => {
     const wasConnected = mqttConnected;
     mqttConnected = false;
-    state.esp.online = false;
+    mqttConnectedAtMs = 0;
+    lastEspHeartbeatMs = 0;
+    pendingValveCmds.clear();
     liveWaterInflightSec = 0;
     if (!state.simMode) {
-      state.zones.forEach((z) => {
-        z.isOpen = false;
-        z.remainingSec = 0;
-      });
-      statusEl.textContent = 'Đã ngắt kết nối';
+      if (state.esp.online || wasConnected) {
+        markEspOffline('BROKER_CLOSED');
+      } else {
+        state.esp.online = false;
+        state.zones.forEach((z) => {
+          z.isOpen = false;
+          z.remainingSec = 0;
+        });
+        renderEspConnectionUi();
+      }
     }
     const overlay = document.getElementById('authLoginOverlay');
     const submitBtn = document.getElementById('loginSubmitBtn');
@@ -4763,6 +4979,11 @@ function disconnectMqtt() {
     mqttClient = null;
   }
   mqttConnected = false;
+  mqttConnectedAtMs = 0;
+  lastEspHeartbeatMs = 0;
+  espLwtOffline = false;
+  espOfflineAlerted = false;
+  pendingValveCmds.clear();
   state.esp.online = false;
   liveWaterInflightSec = 0;
   if (!state.simMode) {
@@ -4771,9 +4992,7 @@ function disconnectMqtt() {
       z.remainingSec = 0;
     });
   }
-  document.getElementById('mqttConnState').textContent = state.simMode
-    ? t('mqtt.simState')
-    : t('mqtt.disconnectedState');
+  renderEspConnectionUi();
 }
 
 // ---------------- Simulation & v2 State Machine ----------------
@@ -5217,6 +5436,33 @@ function runTick() {
       updateChartsData();
     }
   } else {
+    // Check live ESP32 heartbeat & initial probe timeout (never auto-switch to simulation)
+    if (mqttConnected && state.esp.online && lastEspHeartbeatMs > 0 && nowMs - lastEspHeartbeatMs >= ESP_HEARTBEAT_TIMEOUT_MS) {
+      markEspOffline('TIMEOUT');
+    } else if (
+      mqttConnected &&
+      !state.esp.online &&
+      !espLwtOffline &&
+      !espOfflineAlerted &&
+      mqttConnectedAtMs > 0 &&
+      nowMs - mqttConnectedAtMs >= ESP_INITIAL_PROBE_MS
+    ) {
+      markEspOffline('PROBE_TIMEOUT');
+    }
+
+    // Expire unacknowledged valve commands and revert UI toggle back to actual ESP32 state
+    let cmdTimedOut = false;
+    pendingValveCmds.forEach((pending, zId) => {
+      if (nowMs - pending.sentAt >= VALVE_CMD_ACK_TIMEOUT_MS) {
+        pendingValveCmds.delete(zId);
+        cmdTimedOut = true;
+      }
+    });
+    if (cmdTimedOut) {
+      showToast(t('valve.ackTimeoutToast'), 'error');
+      renderAll();
+    }
+
     // Connected to real ESP32: track smooth inflight seconds without rounding drift (authoritative total comes from /history/d/<DD>)
     let anyOpen = false;
     state.zones.forEach((z) => {
@@ -5232,6 +5478,9 @@ function runTick() {
       lastChartRefreshMs = nowMs;
       updateChartsData();
     }
+    if (!isThemeTransitioning) {
+      renderEspConnectionUi(nowMs);
+    }
   }
 
   recalcFlow();
@@ -5246,6 +5495,11 @@ function resetLiveTelemetryForRealMode(clearZones = false) {
   state.esp.online = false;
   state.esp.rssi = null;
   state.esp.uptimeSec = 0;
+  lastEspHeartbeatMs = 0;
+  espLwtOffline = false;
+  espOfflineAlerted = false;
+  espOfflineReason = 'PROBE_TIMEOUT';
+  pendingValveCmds.clear();
   state.sensors.flowRate = 0;
   state.sensors.dailyLiters = 0;
   state.alerts = [];
@@ -5495,9 +5749,14 @@ function updateLiveTelemetryDom() {
       zSt.className = `badge ${st.badgeClass}`;
     }
 
+    const isPending = pendingValveCmds.has(z.id);
     const timerEl = document.getElementById(`valveTimer-${z.id}`);
     if (timerEl) {
-      timerEl.textContent = z.isOpen ? `${t('status.remaining')} ${formatCountdown(z.remainingSec)}` : t('status.closed');
+      timerEl.textContent = isPending
+        ? t('valve.sending')
+        : z.isOpen
+        ? `${t('status.remaining')} ${formatCountdown(z.remainingSec)}`
+        : t('status.closed');
     }
     const moistEl = document.getElementById(`valveMoist-${z.id}`);
     if (moistEl) moistEl.textContent = mText;
@@ -5506,7 +5765,11 @@ function updateLiveTelemetryDom() {
 
     const modalTimerEl = document.getElementById(`modalValveTimer-${z.id}`);
     if (modalTimerEl) {
-      modalTimerEl.textContent = z.isOpen ? `${t('status.remaining')} ${formatCountdown(z.remainingSec)}` : t('status.closed');
+      modalTimerEl.textContent = isPending
+        ? t('valve.sending')
+        : z.isOpen
+        ? `${t('status.remaining')} ${formatCountdown(z.remainingSec)}`
+        : t('status.closed');
     }
     const modalMoistEl = document.getElementById(`modalValveMoist-${z.id}`);
     if (modalMoistEl) modalMoistEl.textContent = mText;
@@ -5514,16 +5777,23 @@ function updateLiveTelemetryDom() {
     if (modalBarEl) modalBarEl.style.width = `${barPct}%`;
 
     const qvRow = document.getElementById(`quickValveRow-${z.id}`);
-    if (qvRow) qvRow.classList.toggle('is-open', Boolean(z.isOpen));
+    if (qvRow) {
+      qvRow.classList.toggle('is-open', Boolean(z.isOpen));
+      qvRow.classList.toggle('is-pending', isPending);
+    }
     const qvMoist = document.getElementById(`quickValveMoist-${z.id}`);
     if (qvMoist) qvMoist.textContent = mText;
     const qvTimer = document.getElementById(`quickValveTimer-${z.id}`);
     if (qvTimer) {
-      qvTimer.textContent = z.isOpen ? formatCountdown(z.remainingSec) : t('status.closedShort');
-      qvTimer.className = `badge ${z.isOpen ? 'badge-green' : 'badge-outline'}`;
+      qvTimer.textContent = isPending
+        ? t('valve.sending')
+        : z.isOpen
+        ? formatCountdown(z.remainingSec)
+        : t('status.closedShort');
+      qvTimer.className = `badge ${isPending ? 'badge-amber' : z.isOpen ? 'badge-green' : 'badge-outline'}`;
     }
     const qvToggle = document.getElementById(`quickValveToggle-${z.id}`);
-    if (qvToggle && qvToggle.checked !== Boolean(z.isOpen)) {
+    if (qvToggle && !isPending && qvToggle.checked !== Boolean(z.isOpen)) {
       qvToggle.checked = Boolean(z.isOpen);
     }
   });
@@ -5582,8 +5852,10 @@ function renderOverview() {
   } else {
     qvContainer.innerHTML = state.zones
       .map(
-        (z) => `
-      <div class="quick-valve-row ${z.isOpen ? 'is-open' : ''}" id="quickValveRow-${z.id}">
+        (z) => {
+          const isPending = pendingValveCmds.has(z.id);
+          return `
+      <div class="quick-valve-row ${z.isOpen ? 'is-open' : ''} ${isPending ? 'is-pending' : ''}" id="quickValveRow-${z.id}">
         <div class="qv-left">
           <span class="qv-dot"></span>
           <div>
@@ -5592,13 +5864,14 @@ function renderOverview() {
           </div>
         </div>
         <div class="qv-right">
-          <span class="badge ${z.isOpen ? 'badge-green' : 'badge-outline'}" id="quickValveTimer-${z.id}">${z.isOpen ? formatCountdown(z.remainingSec) : t('status.closedShort')}</span>
+          <span class="badge ${isPending ? 'badge-amber' : z.isOpen ? 'badge-green' : 'badge-outline'}" id="quickValveTimer-${z.id}">${isPending ? t('valve.sending') : z.isOpen ? formatCountdown(z.remainingSec) : t('status.closedShort')}</span>
           <label class="switch">
-            <input type="checkbox" id="quickValveToggle-${z.id}" aria-label="${escapeHtml(getZoneDisplayName(z))}" ${z.isOpen ? 'checked' : ''} data-quick-valve="${z.id}" />
+            <input type="checkbox" id="quickValveToggle-${z.id}" aria-label="${escapeHtml(getZoneDisplayName(z))}" ${z.isOpen ? 'checked' : ''} ${isPending ? 'disabled' : ''} data-quick-valve="${z.id}" />
             <span class="slider"></span>
           </label>
         </div>
-      </div>`
+      </div>`;
+        }
       )
       .join('');
   }
@@ -5812,15 +6085,16 @@ function renderValves() {
       const modeTitle = z.hasSensor === false
         ? (getLang() === 'en' ? 'Scheduled (No sensor)' : 'Theo lịch (Không cảm biến)')
         : (z.smartMode ? t('mode.auto') : t('mode.schedule'));
+      const isPending = pendingValveCmds.has(z.id);
       return `
-      <div class="card green-frame valve-card ${pm.cardClass}" data-open-valve-modal="${z.id}" role="button" tabindex="0">
+      <div class="card green-frame valve-card ${pm.cardClass} ${isPending ? 'is-pending' : ''}" data-open-valve-modal="${z.id}" role="button" tabindex="0">
         <div class="valve-top">
           <div>
             <h3 class="card-title">${escapeHtml(getZoneDisplayName(z))}</h3>
             <div class="muted" style="font-size:0.78rem;margin-top:2px">${escapeHtml(formatZonePinLabel(z.relayGpio, z.hasSensor !== false, z.sensorGpio))}</div>
           </div>
           <label class="switch" title="${t('valveModal.toggleLabel')}">
-            <input type="checkbox" ${z.isOpen ? 'checked' : ''} data-valve-toggle="${z.id}" />
+            <input type="checkbox" ${z.isOpen ? 'checked' : ''} ${isPending ? 'disabled' : ''} data-valve-toggle="${z.id}" />
             <span class="slider"></span>
           </label>
         </div>
@@ -5854,7 +6128,7 @@ function renderValves() {
 
         <div class="valve-timer-pill">
           <span>${getLang() === 'en' ? 'Valve status' : 'Trạng thái van'}</span>
-          <span id="valveTimer-${z.id}">${z.isOpen ? t('status.remaining') + ' ' + formatCountdown(z.remainingSec) : t('status.closed')}</span>
+          <span id="valveTimer-${z.id}">${isPending ? t('valve.sending') : z.isOpen ? t('status.remaining') + ' ' + formatCountdown(z.remainingSec) : t('status.closed')}</span>
         </div>
       </div>`;
     })
@@ -6031,10 +6305,10 @@ function renderValveSettingsModalBody() {
       <div class="valve-mode-row">
         <div class="valve-mode-info">
           <span class="valve-mode-title">${t('valveModal.toggleLabel')}</span>
-          <span class="valve-mode-sub" id="modalValveTimer-${z.id}">${z.isOpen ? t('status.remaining') + ' ' + formatCountdown(z.remainingSec) : t('status.closed')}</span>
+          <span class="valve-mode-sub" id="modalValveTimer-${z.id}">${pendingValveCmds.has(z.id) ? t('valve.sending') : z.isOpen ? t('status.remaining') + ' ' + formatCountdown(z.remainingSec) : t('status.closed')}</span>
         </div>
         <label class="switch">
-          <input type="checkbox" ${z.isOpen ? 'checked' : ''} data-modal-valve-toggle="${z.id}" />
+          <input type="checkbox" ${z.isOpen ? 'checked' : ''} ${pendingValveCmds.has(z.id) ? 'disabled' : ''} data-modal-valve-toggle="${z.id}" />
           <span class="slider"></span>
         </label>
       </div>
@@ -7121,13 +7395,7 @@ function renderMqttView() {
     simActions.hidden = !state.simMode;
   }
 
-  const connStateEl = document.getElementById('mqttConnState');
-  if (connStateEl) {
-    if (state.simMode) connStateEl.textContent = t('mqtt.simState');
-    else if (mqttConnected && state.esp.online) connStateEl.textContent = t('esp.online');
-    else if (mqttConnected) connStateEl.textContent = t('mqtt.waitingEsp');
-    else connStateEl.textContent = t('mqtt.disconnectedState');
-  }
+  renderEspConnectionUi();
 
   const prefix = state.mqttConfig.topicPrefix.replace(/\/+$/, '');
   const topics = [
@@ -7158,6 +7426,7 @@ function renderMqttView() {
 }
 
 function renderAll() {
+  renderEspConnectionUi();
   updateEmergencyStopBtnDom();
   updateLiveTelemetryDom();
   renderOverview();
@@ -8285,6 +8554,14 @@ function initEvents() {
   });
 
   // Fault banner & Alert Center controls
+  document.getElementById('globalReconnectEspBtn')?.addEventListener('click', () => {
+    if (state.simMode) return;
+    if (state.mqttConfig && state.mqttConfig.brokerUrl && state.mqttConfig.username && state.mqttConfig.password) {
+      connectMqtt();
+    } else {
+      showAuthOverlay();
+    }
+  });
   document.getElementById('globalResetFaultBtn')?.addEventListener('click', () => resetFaults(null));
   document.getElementById('clearAlertsBtn')?.addEventListener('click', () => {
     state.alerts = [];

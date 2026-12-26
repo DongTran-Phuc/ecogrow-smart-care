@@ -757,6 +757,27 @@ static void test_history_json_format_and_size(void)
     assert(irrigation_history_format_day_json(NULL, buf, sizeof(buf), &len) == IRRIGATION_ERR_NULL_PTR);
 }
 
+static void test_zone_remaining_sec_and_manual_phase(void)
+{
+    irrigation_ctrl_t ctrl;
+
+    assert(irrigation_ctrl_init(&ctrl) == IRRIGATION_OK);
+    assert(irrigation_get_zone_remaining_sec(NULL, 0U, 0UL) == 0UL);
+    assert(irrigation_get_zone_remaining_sec(&ctrl, IRRIGATION_ZONE_COUNT, 0UL) == 0UL);
+    assert(irrigation_get_zone_phase_remaining_sec(&ctrl, 0U, 0UL) == 0UL);
+
+    assert(irrigation_set_valve(&ctrl, 0U, VALVE_OPEN, 5U, 1000UL) == IRRIGATION_OK);
+    assert(ctrl.zones[0].phase == PHASE_WATER_FULL);
+    assert(irrigation_get_zone_remaining_sec(&ctrl, 0U, 1000UL) == 300UL);
+    assert(irrigation_get_zone_remaining_sec(&ctrl, 0U, 61000UL) == 240UL);
+    assert(irrigation_get_zone_phase_remaining_sec(&ctrl, 0U, 61000UL) == 240UL);
+
+    assert(irrigation_set_valve(&ctrl, 0U, VALVE_CLOSED, 0U, 62000UL) == IRRIGATION_OK);
+    assert(ctrl.zones[0].phase == PHASE_IDLE);
+    assert(irrigation_get_zone_remaining_sec(&ctrl, 0U, 62000UL) == 0UL);
+    assert(irrigation_get_zone_phase_remaining_sec(&ctrl, 0U, 62000UL) == 0UL);
+}
+
 int main(void)
 {
     test_init_and_null_guards();
@@ -775,6 +796,7 @@ int main(void)
     test_history_watering_exact_seconds_and_wrap();
     test_history_hourly_soil_mean_and_invalid();
     test_history_json_format_and_size();
+    test_zone_remaining_sec_and_manual_phase();
 
     (void)printf("ALL MISRA-C v2 IRRIGATION TESTS PASSED (%u zones).\n",
                  (unsigned int)IRRIGATION_ZONE_COUNT);

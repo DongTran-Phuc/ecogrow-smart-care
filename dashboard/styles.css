@@ -4046,6 +4046,135 @@ body {
   color: var(--text-secondary);
 }
 
+/* Global ESP32 Offline Banner & Topbar Status Pill */
+@keyframes espPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.22); opacity: 0.55; }
+}
+
+.esp-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border: 1.5px solid var(--glass-border);
+  background: var(--glass-pill-bg);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.esp-status-pill:hover {
+  transform: translateY(-1px);
+}
+
+.esp-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.esp-status-pill.is-online {
+  background: var(--accent-soft);
+  border-color: var(--border-frame);
+  color: var(--accent);
+}
+
+.esp-status-pill.is-online .esp-status-dot {
+  animation: espPulse 2.2s ease-in-out infinite;
+}
+
+.esp-status-pill.is-checking {
+  background: var(--amber-soft);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: var(--amber);
+}
+
+.esp-status-pill.is-checking .esp-status-dot {
+  animation: espPulse 1.1s ease-in-out infinite;
+}
+
+.esp-status-pill.is-offline {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.65);
+  color: var(--danger);
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.12);
+}
+
+.esp-status-pill.is-offline .esp-status-dot {
+  animation: espPulse 1s ease-in-out infinite;
+}
+
+.esp-status-pill.is-sim {
+  background: var(--cyan-soft);
+  border-color: rgba(6, 182, 212, 0.35);
+  color: var(--cyan);
+}
+
+.offline-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem 1.3rem;
+  margin-bottom: 1.25rem;
+  border-radius: 26px;
+  border: 1.5px solid rgba(239, 68, 68, 0.6);
+  background: linear-gradient(120deg, rgba(239, 68, 68, 0.18), var(--glass-bg));
+  backdrop-filter: blur(28px) saturate(210%) brightness(1.02);
+  -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.02);
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    inset 0 -22px 32px -18px var(--acrylic-fault-wash),
+    0 10px 28px rgba(239, 68, 68, 0.16);
+}
+
+.offline-banner[hidden] {
+  display: none !important;
+}
+
+.offline-banner-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(239, 68, 68, 0.22);
+  color: var(--danger);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  animation: espPulse 1.6s ease-in-out infinite;
+}
+
+.offline-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.valve-card.is-pending,
+.quick-valve-row.is-pending {
+  border-color: rgba(245, 158, 11, 0.55) !important;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.14);
+}
+
+@media (max-width: 860px) {
+  .esp-status-pill {
+    padding: 0.34rem 0.62rem;
+    font-size: 0.74rem;
+    gap: 0.32rem;
+  }
+}
+
 /* v2 Phase Pill & Fault Controls on Zones */
 .zone-phase-row {
   display: flex;

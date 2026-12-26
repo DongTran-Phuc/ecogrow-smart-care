@@ -452,6 +452,30 @@ irrigation_status_t irrigation_update_emergency_stop(irrigation_ctrl_t * const c
 uint32_t irrigation_get_emergency_remaining_sec(const irrigation_ctrl_t * const ctrl,
                                                 uint32_t now_ms);
 
+/**
+ * @brief  Get remaining open-valve watering time in seconds (ceiling).
+ * @param  ctrl    Pointer to controller instance.
+ * @param  zone_id Zero-based zone index.
+ * @param  now_ms  Current monotonic timestamp in milliseconds.
+ * @return Remaining seconds while VALVE_OPEN with active timer, or 0 otherwise.
+ */
+uint32_t irrigation_get_zone_remaining_sec(const irrigation_ctrl_t * const ctrl,
+                                           uint8_t zone_id,
+                                           uint32_t now_ms);
+
+/**
+ * @brief  Get remaining time of the active zone phase in seconds (ceiling).
+ *         Returns valve remaining time while VALVE_OPEN, or countdown for
+ *         CHECK_INFILTRATION / WAIT_RAIN / FAULT_RETRY_WAIT phases.
+ * @param  ctrl    Pointer to controller instance.
+ * @param  zone_id Zero-based zone index.
+ * @param  now_ms  Current monotonic timestamp in milliseconds.
+ * @return Remaining phase seconds, or 0 otherwise.
+ */
+uint32_t irrigation_get_zone_phase_remaining_sec(const irrigation_ctrl_t * const ctrl,
+                                                 uint8_t zone_id,
+                                                 uint32_t now_ms);
+
 /* -------------------------------------------------------------------------- */
 /* Telemetry History API (Exact Watering Seconds + Hourly Soil Moisture)      */
 /* -------------------------------------------------------------------------- */

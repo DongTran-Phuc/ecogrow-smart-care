@@ -152,6 +152,11 @@
             <span id="globalModeLabel">Tự động thông minh</span>
           </div>
 
+          <button type="button" class="esp-status-pill is-checking" id="espStatusPill" data-goto="mqtt" title="Trạng thái kết nối ESP32">
+            <span class="esp-status-dot" aria-hidden="true"></span>
+            <span id="espStatusPillText">Đang tìm ESP32...</span>
+          </button>
+
           <button class="btn-emergency" id="emergencyStopBtn" title="Dừng khẩn cấp toàn bộ van nước">
             <i data-lucide="octagon-alert"></i>
             <span data-i18n="action.emergencyStop">Dừng tất cả</span>
@@ -184,6 +189,27 @@
 
       <!-- Views Container -->
       <main class="content-area" id="mainContent" tabindex="-1">
+        <!-- Global ESP32 Offline Alert Banner (Real Mode) -->
+        <div class="offline-banner" id="globalOfflineBanner" role="alert" hidden>
+          <div class="fault-banner-left">
+            <div class="offline-banner-icon"><i data-lucide="wifi-off"></i></div>
+            <div>
+              <strong id="globalOfflineTitle">MẤT KẾT NỐI ESP32 (NGOẠI TUYẾN)</strong>
+              <p id="globalOfflineDesc">Không nhận được tín hiệu từ ESP32. Các nút điều khiển van đã bị khóa để tránh sai lệch trạng thái.</p>
+            </div>
+          </div>
+          <div class="offline-banner-actions">
+            <button type="button" class="btn btn-emergency" id="globalReconnectEspBtn">
+              <i data-lucide="refresh-cw"></i>
+              <span id="globalReconnectEspLabel">Thử kết nối lại</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="globalOpenMqttBtn" data-goto="mqtt">
+              <i data-lucide="radio"></i>
+              <span data-i18n="action.details">Chi tiết</span>
+            </button>
+          </div>
+        </div>
+
         <!-- Global Fault / Safety Alert Banner (v2) -->
         <div class="fault-banner" id="globalFaultBanner" hidden>
           <div class="fault-banner-left">

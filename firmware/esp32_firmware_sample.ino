@@ -1791,14 +1791,25 @@ static void ensure_network_nonblocking(uint32_t now_ms)
                        (unsigned long)ESP.getEfuseMac());
 
         bool mqtt_ok = false;
+        (void)snprintf(status_topic, sizeof(status_topic), "%s/status", TOPIC_PREFIX);
         (void)esp_task_wdt_reset();
         if (s_mqtt_user[0] != '\0')
         {
-            mqtt_ok = s_mqtt.connect(client_id, s_mqtt_user, s_mqtt_pass);
+            mqtt_ok = s_mqtt.connect(client_id,
+                                     s_mqtt_user,
+                                     s_mqtt_pass,
+                                     status_topic,
+                                     1U,
+                                     true,
+                                     "{\"online\":false}");
         }
         else
         {
-            mqtt_ok = s_mqtt.connect(client_id);
+            mqtt_ok = s_mqtt.connect(client_id,
+                                     status_topic,
+                                     1U,
+                                     true,
+                                     "{\"online\":false}");
         }
         (void)esp_task_wdt_reset();
 
@@ -2025,15 +2036,20 @@ static void publish_telemetry_and_state(uint32_t now_ms, const uint8_t * const s
     offset = ((written > 0) && ((size_t)written < sizeof(s_mqtt_tx_buf))) ? (size_t)written : 0U;
     for (idx = 0U; idx < IRRIGATION_ZONE_COUNT; idx++)
     {
+        uint32_t rem_sec = irrigation_get_zone_remaining_sec(&s_ctrl, idx, now_ms);
+        uint32_t phase_rem_sec = irrigation_get_zone_phase_remaining_sec(&s_ctrl, idx, now_ms);
         written = snprintf(
             &s_mqtt_tx_buf[offset],
             sizeof(s_mqtt_tx_buf) - offset,
-            "%s{\"id\":%u,\"open\":%s,\"phase\":\"%s\",\"fault\":\"%s\","
+            "%s{\"id\":%u,\"open\":%s,\"remainingSec\":%lu,\"phaseRemainingSec\":%lu,"
+            "\"phase\":\"%s\",\"fault\":\"%s\","
             "\"faultCount\":%u,\"rainDetected\":%s,\"smart\":%s,"
             "\"dryRaw\":%u,\"wetRaw\":%u}",
             (idx > 0U) ? "," : "",
             (unsigned int)(idx + 1U),
             (s_ctrl.zones[idx].state == VALVE_OPEN) ? "true" : "false",
+            (unsigned long)rem_sec,
+            (unsigned long)phase_rem_sec,
             phase_to_str(s_ctrl.zones[idx].phase),
             fault_to_str(s_ctrl.zones[idx].fault_code),
             (unsigned int)s_ctrl.zones[idx].fault_count,
