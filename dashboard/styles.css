@@ -2487,7 +2487,8 @@ input[type="range"] {
 }
 
 .sim-test-actions {
-  display: flex;
+  /* Tạm ẩn kịch bản kiểm thử nhanh trước khi báo cáo */
+  display: none !important;
   flex-direction: column;
   gap: 0.5rem;
   padding: 0.85rem 1rem;
