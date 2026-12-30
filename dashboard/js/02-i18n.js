@@ -948,6 +948,8 @@ function renderCitySelectOptions() {
     sel.appendChild(opt);
   });
   sel.value = activeKey;
+  const lbl = document.getElementById('citySelectLabel');
+  if (lbl) lbl.textContent = getCityName(activeKey);
 }
 
 // Trả về tên hiển thị của vùng tưới (ưu tiên dịch tự động sang tiếng Anh khi cần).

@@ -385,6 +385,8 @@ function renderWeather() {
       renderCitySelectOptions();
     }
     citySel.value = resolveCityKey(state.city);
+    const cityLbl = document.getElementById('citySelectLabel');
+    if (cityLbl) cityLbl.textContent = getCityName(state.city);
   }
   const isNightNow = state.weather.isDay === false;
   const info = weatherCodeToVi(state.weather.code);
