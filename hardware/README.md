@@ -1,6 +1,16 @@
-# Sơ đồ chân & Đấu nối phần cứng (EcoGrow Smart Care)
+# Phần cứng & Sơ đồ đấu nối — EcoGrow Smart Care
 
-## 1. Sơ đồ khối đấu nối tổng thể
+## Mục lục tài liệu phần cứng
+
+| Tài liệu | Nội dung |
+| --- | --- |
+| **Tài liệu này (`hardware/README.md`)** | Sơ đồ khối đấu nối nhanh bản thử nghiệm trên breadboard / module rời (`ESP32 DevKit V1`). |
+| [pcb_4layer/README.md](pcb_4layer/README.md) | Báo cáo thiết kế bo điều khiển trung tâm **PCB 4 lớp** (`ESP32-PICO-V3`, `165 × 110 mm`, Gerber/BOM/CPL/STEP 3D). |
+| [enclosure/README.md](enclosure/README.md) | Thiết kế **vỏ hộp kín treo tường ngoài trời** (`OpenSCAD` + 3 file `STL` in 3D, gioăng TPU, lỗ ốc siết cáp đáy). |
+
+---
+
+## Sơ đồ khối đấu nối bản thử nghiệm (`ESP32 DevKit V1` + Module rời)
 
 ```text
 [Nguồn Li-ion 12.6V-2A (Đo ~12.8V)]
@@ -26,3 +36,6 @@
  ├── Cực 2 của Van 12V      ──► [GND Chung (Cực âm nguồn 12.6V)]
  └── Diode 1N4007           ──► Mắc song song ngược chiều ngay tại 2 cực của Van 12V
                                 (Đầu có vạch trắng hướng về phía Chân NO / cực +12V)
+```
+
+> **Lưu ý mở rộng 2–6 van:** Relay dùng các chân an toàn `26, 27, 14, 25, 13, 18` *(DevKit; trên PCB 4 lớp dùng `ESP32-PICO-V3` thì kênh 6 là **`GPIO 19`**)*; cảm biến độ ẩm dùng đúng `6` chân **`ADC1`**: `34, 35, 32, 33, 36, 39`.
