@@ -1,0 +1,774 @@
+/* =========================================================
+ * MODULE CSS 02: KHUNG APP SHELL, SIDEBAR, TOPBAR & ĐỔI THEME/NGÔN NGỮ
+ * Thứ tự nạp: 02/10
+ * Nhiệm vụ: Bố cục tổng thể (.app-shell, .main-wrap), thanh điều hướng
+ * bên trái (.sidebar) kể cả chế độ thu gọn Rail trên desktop, thanh
+ * tiêu đề trên cùng (.topbar), nút chuyển ngôn ngữ VI/EN có hiệu ứng
+ * cuộn chữ và hiệu ứng lan tỏa tròn khi đổi Sáng/Tối (View Transitions).
+ * ========================================================= */
+
+/* Khung bố cục tổng thể: sidebar trái cố định và vùng nội dung phải */
+/* Layout */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+.sidebar {
+  width: 248px;
+  flex-shrink: 0;
+  background: var(--bg-sidebar);
+  border-right: 2px solid var(--border-frame);
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 0.85rem;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 40;
+  overflow: visible;
+  transition: width 0.58s cubic-bezier(.3, 1.3, .45, 1), padding 0.58s cubic-bezier(.3, 1.3, .45, 1), background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+.sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(2px);
+  z-index: 35;
+}
+
+.sidebar-backdrop.open {
+  display: block;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0.25rem 1.05rem;
+  border-bottom: 1px solid var(--border-soft);
+  margin-bottom: 0.85rem;
+}
+
+.brand-left {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.brand-logo {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--green-500), var(--green-700));
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 14px rgba(22, 163, 74, 0.28);
+}
+
+.brand-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: opacity 0.3s cubic-bezier(.2, .8, .2, 1) 0.12s, transform 0.45s cubic-bezier(.2, .8, .2, 1) 0.1s;
+}
+
+.sidebar-collapse-btn {
+  position: absolute;
+  right: -14px;
+  top: calc(1.5rem + 6px);
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border-frame);
+  border-radius: 50%;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  cursor: pointer;
+  transition: transform 0.5s cubic-bezier(.3, 1.6, .5, 1), color 0.2s, border-color 0.2s;
+}
+
+.sidebar-collapse-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  transform: scale(1.12);
+}
+
+.sidebar-collapse-btn svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.55s cubic-bezier(.3, 1.6, .5, 1);
+}
+
+.sidebar.collapsed .sidebar-collapse-btn svg {
+  transform: rotate(180deg);
+}
+
+.icon-btn.sidebar-close-btn {
+  display: none;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+}
+
+/* Chế độ thu gọn thanh Sidebar thành thanh icon hẹp trên desktop */
+/* Desktop Collapsed Rail (Prompt #417) */
+.sidebar.collapsed {
+  width: 72px;
+  padding: 1.25rem 12px;
+}
+
+.sidebar.collapsed .brand {
+  justify-content: center;
+  padding: 0.25rem 0 1.05rem;
+}
+
+.sidebar.collapsed .brand-left {
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+}
+
+.sidebar.collapsed .brand-text,
+.sidebar.collapsed .nav-item > span:not(.nav-badge),
+.sidebar.collapsed .sidebar-install-btn span,
+.sidebar.collapsed .sidebar-logout-btn span {
+  width: 0;
+  flex: 0 0 0;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  transform: none;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.sidebar.collapsed .nav-menu {
+  align-items: center;
+}
+
+.sidebar.collapsed .nav-active-pill {
+  left: 50%;
+  right: auto;
+  width: 42px;
+  height: 42px;
+  transform: translate(-50%, var(--py, 0px));
+}
+
+.sidebar.collapsed .nav-item {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+}
+
+.sidebar.collapsed .nav-badge.visible {
+  left: auto;
+  right: 2px;
+  top: 2px;
+  min-width: 15px;
+  height: 15px;
+  line-height: 15px;
+  padding: 0 4px;
+  font-size: 9px;
+}
+
+.sidebar.collapsed .sidebar-footer {
+  align-items: center;
+}
+
+.sidebar.collapsed .sidebar-install-btn,
+.sidebar.collapsed .sidebar-logout-btn {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+}
+
+.sidebar-install-btn,
+.sidebar-logout-btn {
+  font-size: 0.82rem;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sidebar-install-btn svg,
+.sidebar-logout-btn svg {
+  flex-shrink: 0;
+}
+
+.sidebar-install-btn span,
+.sidebar-logout-btn span {
+  transition: opacity 0.3s cubic-bezier(.2, .8, .2, 1) 0.12s, transform 0.45s cubic-bezier(.2, .8, .2, 1) 0.1s;
+}
+
+.brand-name {
+  display: block;
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+}
+
+.nav-menu {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.nav-active-pill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  border: 1.5px solid var(--border-frame);
+  transform: translateY(var(--py, 0px));
+  transition: transform 0.52s cubic-bezier(.3, 1.45, .5, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.nav-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 0.91rem;
+  cursor: pointer;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: color 0.2s ease, background-color 0.18s ease;
+}
+
+.nav-item > span:not(.nav-badge) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 0.3s cubic-bezier(.2, .8, .2, 1) 0.12s, transform 0.45s cubic-bezier(.2, .8, .2, 1) 0.1s;
+}
+
+.nav-item svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  transition: transform 0.45s cubic-bezier(.34, 1.45, .64, 1), color 0.2s ease;
+}
+
+.nav-item:active svg {
+  transform: scale(0.86);
+}
+
+.nav-item:hover:not(.active) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.nav-item.active {
+  background: transparent;
+  color: var(--accent);
+  border-color: transparent;
+}
+
+.nav-badge {
+  position: absolute;
+  right: 10px;
+  top: 11px;
+  min-width: 19px;
+  height: 19px;
+  line-height: 19px;
+  text-align: center;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 0 5px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px var(--bg-sidebar);
+  display: none;
+  transition: left 0.3s ease, right 0.3s ease, top 0.3s ease;
+}
+
+.nav-badge.visible {
+  display: inline-block;
+  animation: navBadgePop 0.45s cubic-bezier(.3, 1.8, .5, 1);
+}
+
+@keyframes navBadgePop {
+  from { transform: scale(0.3); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+/* Vùng nội dung chính bên phải và thanh Topbar trên cùng */
+/* Main Area */
+.main-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  background: var(--bg-card);
+  border-bottom: 1.5px solid var(--border-soft);
+  padding: 0.85rem 1.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  will-change: transform;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.topbar-left > div {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.icon-btn.mobile-menu-btn {
+  display: none;
+}
+
+.page-title {
+  margin: 0;
+  font-size: clamp(1rem, 1.35vw, 1.22rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.page-subtitle {
+  margin: 0.1rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-frame);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mode-pill svg {
+  width: 15px;
+  height: 15px;
+}
+
+.btn-emergency {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 10px;
+  border: 1.5px solid rgba(220, 38, 38, 0.35);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 700;
+  font-size: 0.84rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.btn-emergency:hover {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.btn-emergency svg {
+  width: 16px;
+  height: 16px;
+}
+
+#emergencyStopBtn {
+  background: var(--danger-solid);
+  border-color: var(--danger-solid-hover);
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#emergencyStopBtn:hover {
+  background: var(--danger-solid-hover);
+  border-color: var(--danger-solid-border);
+  color: #ffffff;
+}
+
+#emergencyStopBtn.is-active {
+  background: var(--danger-solid-hover);
+  border-color: var(--danger-solid-border);
+  color: #ffffff;
+  box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
+  animation: estopPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes estopPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); }
+  50% { box-shadow: 0 0 0 7px rgba(220, 38, 38, 0); }
+}
+
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-frame);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.2s ease, border-color 0.18s ease;
+  flex: none;
+}
+
+.theme-toggle:hover {
+  background: var(--bg-hover);
+}
+
+.theme-toggle:active {
+  transform: scale(0.94);
+}
+
+.theme-toggle svg {
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
+}
+
+/* Nút và menu thả xuống chuyển đổi ngôn ngữ VI / EN */
+/* Language Switcher (Prompt #267 adapted to EcoGrow tokens) */
+.lang-switcher {
+  position: relative;
+  flex: none;
+}
+
+.lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 38px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-frame);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.2s ease, border-color 0.18s ease;
+}
+
+.lang-btn:hover {
+  background: var(--bg-hover);
+}
+
+.lang-btn:active {
+  transform: scale(0.95);
+}
+
+.lang-btn svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+  flex: none;
+}
+
+.lang-btn:focus-visible,
+.lang-op:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.lang-dd {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: 162px;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-frame);
+  box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.25);
+  transform-origin: 90% 0;
+  transform: scale(0.9) translateY(-4px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 80;
+  transition: transform 0.26s cubic-bezier(.3, 1.5, .5, 1), opacity 0.16s ease;
+}
+
+.lang-switcher.is-open .lang-dd {
+  transform: scale(1) translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.lang-op {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.lang-op:hover {
+  background: var(--bg-subtle);
+}
+
+.lang-op-code {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-soft);
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.lang-op svg {
+  margin-left: auto;
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity 0.15s ease, transform 0.25s cubic-bezier(.3, 1.5, .5, 1);
+}
+
+.lang-op.is-on {
+  color: var(--accent);
+}
+
+.lang-op.is-on svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Hiệu ứng cuộn chữ mượt khi người dùng đổi ngôn ngữ */
+/* Text-roll animation during language switch (Prompt #267) */
+.lang-sw {
+  display: inline-block;
+  vertical-align: top;
+  overflow: hidden;
+}
+
+.lang-sw > span {
+  display: block;
+}
+
+.lang-sw.is-go > span {
+  animation: langSwapOut 0.22s ease-in forwards;
+}
+
+.lang-sw.is-in > span {
+  animation: langSwapIn 0.34s cubic-bezier(.2, .9, .3, 1.2);
+}
+
+@keyframes langSwapOut {
+  to {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes langSwapIn {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.theme-icon-wrap {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+}
+
+.theme-icon-wrap svg {
+  grid-area: 1 / 1;
+  width: 17px;
+  height: 17px;
+  transition: transform 0.6s cubic-bezier(.3, 1.4, .5, 1), opacity 0.3s ease;
+}
+
+[data-theme="light"] .theme-moon {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+[data-theme="light"] .theme-sun {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.6);
+}
+
+[data-theme="dark"] .theme-sun {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+[data-theme="dark"] .theme-moon {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.6);
+}
+
+/* Hiệu ứng lan tỏa hình tròn khi chuyển giao diện Sáng / Tối */
+/* Circular Theme Reveal (View Transitions API — Prompt #219) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+html.is-theme-vt,
+html.is-theme-vt * {
+  transition: none !important;
+}
+
+.content-area {
+  padding: 1.5rem 1.75rem 3rem;
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.view {
+  display: none;
+  flex-direction: column;
+  gap: 1.35rem;
+  min-width: 0;
+  animation: fadeIn 0.22s ease;
+}
+
+.view.active {
+  display: flex;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+

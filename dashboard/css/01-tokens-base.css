@@ -1,0 +1,187 @@
+/* =========================================================
+ * MODULE CSS 01: BIẾN MÀU (DESIGN TOKENS) & THIẾT LẬP CƠ BẢN
+ * Thứ tự nạp: 01/10 (nền tảng toàn cục)
+ * Nhiệm vụ: Khai báo bảng màu, bóng đổ, bo góc và độ mờ cho cả
+ * giao diện Sáng (:root / [data-theme="light"]) và Tối
+ * ([data-theme="dark"]), reset box-sizing, phông chữ Be Vietnam Pro
+ * và kiểu nền chung cho body.
+ * ========================================================= */
+
+/* =========================================================
+   EcoGrow ESP32 — Smart Irrigation Design System
+   Light Mode: Pure White + Fresh Nature Green Frames
+   Dark Mode: Deep Obsidian Forest + Luminous Emerald Borders
+   ========================================================= */
+
+:root,
+[data-theme="light"] {
+  --bg-page: #ffffff;
+  --bg-sidebar: #ffffff;
+  --bg-card: #ffffff;
+  --bg-subtle: #f5f5f5;
+  --bg-hover: #ebebeb;
+  --bg-input: #ffffff;
+
+  --text-primary: #0f291a;
+  --text-secondary: #3b5c49;
+  --text-muted: #527360;
+
+  --green-400: #4ade80;
+  --green-500: #22c55e;
+  --green-600: #16a34a;
+  --green-700: #15803d;
+
+  --border-frame: #7ee0a3;
+  --border-soft: #cdeeda;
+  --border-strong: #22c55e;
+
+  --accent: #16a34a;
+  --accent-hover: #15803d;
+  --on-accent: #ffffff;
+  --btn-primary-bg: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  --btn-primary-hover-bg: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  --btn-primary-shadow: 0 4px 12px rgba(22, 163, 74, 0.24);
+  --accent-soft: rgba(22, 163, 74, 0.12);
+  --cyan: #0284c7;
+  --cyan-soft: rgba(2, 132, 199, 0.12);
+  --amber: #d97706;
+  --amber-soft: rgba(217, 119, 6, 0.12);
+  --danger: #dc2626;
+  --danger-solid: #dc2626;
+  --danger-solid-hover: #b91c1c;
+  --danger-solid-border: #991b1b;
+  --danger-soft: rgba(220, 38, 38, 0.1);
+  --switch-track: #cbd5e1;
+  --select-option-fg: #0f172a;
+
+  --shadow-card: 0 6px 20px rgba(21, 128, 61, 0.06);
+  --shadow-glow: 0 0 0 1px rgba(34, 197, 94, 0.18), 0 8px 24px rgba(22, 163, 74, 0.1);
+  --chart-grid: rgba(21, 128, 61, 0.09);
+  --chart-text: #476855;
+  --console-bg: #0f2419;
+  --console-text: #a7f3d0;
+}
+
+[data-theme="dark"] {
+  --bg-page: #000000;
+  --bg-sidebar: #0a0a0a;
+  --bg-card: #111111;
+  --bg-subtle: #181818;
+  --bg-hover: #222222;
+  --bg-input: #0d0d0d;
+
+  --text-primary: #ecf7f1;
+  --text-secondary: #a4c3b2;
+  --text-muted: #6f907e;
+
+  --green-400: #34d399;
+  --green-500: #10b981;
+  --green-600: #10b981;
+  --green-700: #6ee7b7;
+
+  --border-frame: rgba(52, 211, 153, 0.28);
+  --border-soft: rgba(52, 211, 153, 0.14);
+  --border-strong: #34d399;
+
+  --accent: #10b981;
+  --accent-hover: #34d399;
+  --on-accent: #032116;
+  --btn-primary-bg: var(--accent);
+  --btn-primary-hover-bg: var(--accent-hover);
+  --btn-primary-shadow: none;
+  --accent-soft: rgba(16, 185, 129, 0.16);
+  --cyan: #38bdf8;
+  --cyan-soft: rgba(56, 189, 248, 0.15);
+  --amber: #fbbf24;
+  --amber-soft: rgba(251, 191, 36, 0.14);
+  --danger: #f87171;
+  --danger-solid: #dc2626;
+  --danger-solid-hover: #b91c1c;
+  --danger-solid-border: #991b1b;
+  --danger-soft: rgba(248, 113, 113, 0.15);
+  --switch-track: #2a2a2a;
+  --select-option-fg: #0f172a;
+
+  --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.45);
+  --shadow-glow: 0 0 24px rgba(16, 185, 129, 0.12);
+  --chart-grid: rgba(52, 211, 153, 0.08);
+  --chart-text: #8eb09d;
+  --console-bg: #050807;
+  --console-text: #6ee7b7;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  line-height: 1.5;
+  transition: background-color 0.25s ease, color 0.25s ease;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+}
+
+button,
+a,
+select,
+input,
+[role="button"],
+.switch {
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 9999;
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: 0.88rem;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  transform: translateY(-200%);
+  transition: transform 0.15s ease;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--on-accent);
+  outline-offset: -3px;
+}
+
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85em;
+  background: var(--bg-subtle);
+  padding: 0.15rem 0.4rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-soft);
+}
+

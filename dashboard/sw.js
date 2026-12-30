@@ -1,8 +1,17 @@
-const CACHE_NAME = 'ecogrow-v42';
+const CACHE_NAME = 'ecogrow-v43';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css',
+  './css/01-tokens-base.css',
+  './css/02-layout-topbar.css',
+  './css/03-components.css',
+  './css/04-views-valves-schedules.css',
+  './css/05-views-analytics-settings.css',
+  './css/06-overlays-modals.css',
+  './css/07-mobile-nav.css',
+  './css/08-theme-glass-banners.css',
+  './css/09-weather-oppo.css',
+  './css/10-responsive-mobile.css',
   './js/01-config-plants.js',
   './js/02-i18n.js',
   './js/03-state-persistence.js',

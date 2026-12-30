@@ -514,6 +514,9 @@ function switchView(viewId, opts = {}) {
   updatePageTitle(safeView);
   document.querySelector('.topbar')?.classList.remove('topbar-hidden');
   closeMobileSidebar();
+  if (prevView !== safeView) {
+    window.scrollTo(0, 0);
+  }
 
   if (opts.syncHash !== false && window.history && typeof window.history.pushState === 'function') {
     const nextHash = `#${safeView}`;

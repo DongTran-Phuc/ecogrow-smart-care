@@ -1,0 +1,633 @@
+/* =========================================================
+ * MODULE CSS 05: GIAO DIỆN BIỂU ĐỒ, MQTT, CÀI ĐẶT & CẨM NANG
+ * Thứ tự nạp: 05/10
+ * Nhiệm vụ: Bố cục khung biểu đồ Chart.js và hộp lịch chọn khoảng ngày
+ * lịch sử, bảng điều khiển/console MQTT, khối Cài đặt & hướng dẫn PWA,
+ * và bảng/bộ lọc Cẩm nang chăm sóc cây trồng.
+ * ========================================================= */
+
+/* Giao diện biểu đồ thống kê Chart.js và hộp lịch lọc 7 ngày */
+/* Analytics */
+.analytics-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.2rem;
+}
+
+.card-subtitle {
+  margin: 0.18rem 0 0;
+  font-size: 0.78rem;
+}
+
+.analytics-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1.05rem;
+  margin-bottom: 1.1rem;
+  position: relative;
+  z-index: 40;
+  overflow: visible;
+}
+
+.card.analytics-toolbar:hover {
+  transform: none;
+}
+
+.analytics-toolbar-left,
+.analytics-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.analytics-range-wrap {
+  position: relative;
+}
+
+.history-cal-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.history-cal-popover {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  width: 312px;
+  max-width: calc(100vw - 2rem);
+  padding: 0.9rem;
+  border-radius: 16px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-frame);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  z-index: 60;
+}
+
+[data-theme="dark"] .history-cal-popover {
+  background: #111111;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+}
+
+.cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.65rem;
+}
+
+.cal-month-title {
+  font-size: 0.92rem;
+  color: var(--text-primary);
+}
+
+.cal-nav-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.cal-weekdays,
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.24rem;
+}
+
+.cal-weekday {
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 0.2rem 0;
+}
+
+.cal-day-spacer {
+  height: 36px;
+}
+
+.cal-day {
+  position: relative;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0;
+  transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+
+.cal-day:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--border-soft);
+}
+
+.cal-day.has-data {
+  opacity: 1;
+  font-weight: 700;
+  background: var(--accent-soft);
+  border-color: var(--border-soft);
+  color: var(--text-primary);
+}
+
+.cal-day.no-data {
+  opacity: 0.34;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.cal-day.no-data:hover:not(:disabled) {
+  opacity: 0.68;
+}
+
+.cal-day.is-future {
+  opacity: 0.18;
+  cursor: not-allowed;
+}
+
+.cal-day.in-range {
+  background: var(--cyan-soft);
+  border-color: var(--cyan);
+  opacity: 1;
+}
+
+.cal-day.in-range.no-data {
+  opacity: 0.62;
+}
+
+.cal-day.range-start,
+.cal-day.range-end {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  opacity: 1;
+}
+
+.cal-day.range-start .cal-dot,
+.cal-day.range-end .cal-dot {
+  background: var(--on-accent);
+}
+
+.cal-day.is-today:not(.range-start):not(.range-end) {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.cal-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.cal-hint {
+  margin-top: 0.65rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.cal-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  margin-top: 0.45rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-soft);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.cal-legend span,
+.analytics-legend-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+}
+
+.cal-legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.cal-legend-dot.has {
+  background: var(--accent);
+}
+
+.cal-legend-dot.none {
+  background: var(--text-muted);
+  opacity: 0.38;
+}
+
+.moisture-day-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.day-select-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.3rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.day-select-pill.has-data {
+  opacity: 1;
+  border-color: var(--border-frame);
+}
+
+.day-select-pill.no-data {
+  opacity: 0.42;
+  border-style: dashed;
+}
+
+.day-select-pill .pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.day-select-pill.no-data .pill-dot {
+  background: var(--text-muted);
+  opacity: 0.55;
+}
+
+.day-select-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  opacity: 1;
+}
+
+.day-select-pill.active .pill-dot {
+  background: var(--on-accent);
+}
+
+.chart-box-rel {
+  position: relative;
+}
+
+.chart-empty-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1rem;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+[data-theme="dark"] .chart-empty-overlay {
+  background: rgba(17, 17, 17, 0.78);
+}
+
+.chart-empty-overlay[hidden] {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .history-cal-popover {
+    width: min(312px, calc(100vw - 2.4rem));
+  }
+}
+
+.log-controls {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.log-controls .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.log-table-wrap {
+  overflow-x: auto;
+  max-height: 360px;
+}
+
+.log-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.log-table th,
+.log-table td {
+  text-align: left;
+  padding: 0.68rem 0.75rem;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.log-table th {
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+}
+
+/* Giao diện trang kết nối MQTT, trạng thái broker và cửa sổ log console */
+/* MQTT View */
+.mqtt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.2rem;
+}
+
+.sim-toggle-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-frame);
+  margin-bottom: 1rem;
+}
+
+.sim-test-actions {
+  /* Tạm ẩn kịch bản kiểm thử nhanh trước khi báo cáo */
+  display: none !important;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px dashed var(--border-frame);
+  margin-bottom: 1rem;
+}
+
+.mqtt-status-bar {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 11px;
+  background: var(--bg-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.86rem;
+}
+
+.mqtt-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.sub-heading {
+  margin: 0.4rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.topic-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.topic-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-soft);
+  font-size: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.mqtt-console {
+  background: var(--console-bg);
+  color: var(--console-text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  padding: 0.85rem;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-frame);
+  height: 170px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.schedules-header {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.schedules-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+#scheduleSortSelect {
+  padding: 0.5rem 0.78rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-frame);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.modal-tabs[hidden] {
+  display: none;
+}
+
+.weather-impact-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.weather-impact-content {
+  flex: 1;
+  min-width: 240px;
+}
+
+/* Giao diện trang Cài đặt hệ thống và hướng dẫn cài App PWA */
+/* Settings & PWA View */
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.settings-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.settings-actions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.pwa-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.pwa-step-item {
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-soft);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* Giao diện trang Cẩm nang chăm sóc cây trồng và bảng tra cứu */
+/* Plant Care Guide View */
+.guide-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.guide-filters .chip-btn {
+  flex: 0 0 auto;
+  padding: 0.5rem 0.95rem;
+  font-size: 0.84rem;
+}
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+
+.guide-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.guide-card[hidden] {
+  display: none;
+}
+
+.guide-card-wide {
+  grid-column: 1 / -1;
+}
+
+.guide-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.guide-card h2,
+.guide-card h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.guide-card p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.guide-bullets {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.compare-box {
+  padding: 0.85rem 1rem;
+  border-radius: 13px;
+  border: 1.5px solid var(--border-soft);
+  font-size: 0.84rem;
+}
+
+.compare-box ul {
+  margin: 0.45rem 0 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  color: var(--text-secondary);
+}
+
+.compare-dry {
+  background: var(--amber-soft);
+  border-color: rgba(217, 119, 6, 0.3);
+}
+
+.compare-wet {
+  background: var(--cyan-soft);
+  border-color: rgba(2, 132, 199, 0.3);
+}
+
+.guide-table-wrap {
+  overflow-x: auto;
+}
+
