@@ -11,7 +11,6 @@
 
 | Tài liệu | Mục đích |
 | --- | --- |
-| [docs/product-report.md](docs/product-report.md) | **Tổng quan sản phẩm (nội dung lên Slide):** bài toán, khảo sát đối thủ, BOM chi phí, 6 USP, kết quả định lượng & lộ trình thương mại hóa. |
 | [docs/architecture.md](docs/architecture.md) | **Kiến trúc kỹ thuật & Dữ liệu:** Offline-first, Captive Portal + NVS, bản đồ **15 MQTT Topic**, bảo mật Multi-tenant QR, lưu lịch sử **31 ngày** không cần DB và bản đồ vị trí mã nguồn. |
 | [docs/irrigation-algorithm.md](docs/irrigation-algorithm.md) | **Thuật toán tưới thông minh v2:** 6 cấp ưu tiên, Dừng khẩn cấp `15p`, tưới mồi `1/3` (*Rain Headroom*), hiệu chuẩn 2 điểm, lỗi 2 tầng & bảng tham số `irrigation_config.h`. |
 | [docs/operations-and-dev.md](docs/operations-and-dev.md) | **Vận hành, kiểm thử & phát triển:** Thực tế vs Giả lập, 3 chế độ van, 7 kịch bản theo giờ, chuẩn **MISRA-C:2012**, Unit Test GCC, nạp ESP32 & CI/CD. |
@@ -95,8 +94,7 @@ ecogrow-smart-care/
 ├── docs/                               # Tài liệu kỹ thuật, thuật toán, vận hành & báo cáo sản phẩm
 │   ├── architecture.md
 │   ├── irrigation-algorithm.md
-│   ├── operations-and-dev.md
-│   └── product-report.md
+│   └── operations-and-dev.md
 ├── netlify.toml                        # publish = "dashboard" + ignore build thừa
 └── README.md
 ```

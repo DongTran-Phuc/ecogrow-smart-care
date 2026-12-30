@@ -21,6 +21,7 @@ firmware/build/
 
 # Local-only handoff notes (do not push to GitHub)
 PROJECT_HANDOFF.md
+docs/product-report.md
 
 # KiCad temporary & lock files
 ~*.lck
