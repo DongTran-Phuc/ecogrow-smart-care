@@ -7,6 +7,26 @@
 
 ---
 
+## Hình ảnh sản phẩm
+
+### Web Dashboard PWA (Light / Dark · 48 cảnh thời tiết động)
+
+![Trang chủ EcoGrow Smart Care — Giao diện Sáng](docs/images/dashboard-overview-light.png)
+
+| Dự báo thời tiết (Giao diện Tối · Biểu đồ 7 ngày) | Điều khiển van 0–6 kênh & Ngưỡng ẩm |
+| --- | --- |
+| ![Trang Thời tiết nền Tối](docs/images/dashboard-weather-dark.png) | ![Trang Điều khiển van](docs/images/dashboard-valves-light.png) |
+
+### Mạch PCB 4 lớp (`ESP32-PICO-V3`) & Vỏ hộp kín ngoài trời
+
+![Tổng quan 3D mạch PCB 4 lớp EcoGrow Smart Care](hardware/pcb_4layer/fab/render_3d_iso.png)
+
+| Vỏ hộp kín treo tường ngoài trời | Tách lớp lắp ghép (Đáy · PCB · Gioăng TPU · Nắp kín) |
+| --- | --- |
+| ![Vỏ hộp kín ngoài trời](hardware/enclosure/docs/outdoor_assembled.png) | ![Tách lớp vỏ hộp ngoài trời](hardware/enclosure/docs/outdoor_exploded.png) |
+
+---
+
 ## Bản đồ tài liệu dự án
 
 | Tài liệu | Mục đích |
