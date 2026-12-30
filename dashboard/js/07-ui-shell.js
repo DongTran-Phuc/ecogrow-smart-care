@@ -556,6 +556,7 @@ function initUndoController() {
   let last = 0;
   let paused = false;
 
+  // Hiện hoặc ẩn thanh hoàn tác (Undo Pill) và tùy chọn focus nút hoàn tác khi thao tác bằng bàn phím.
   function showPill(on, keyboard) {
     pill.classList.toggle('is-on', on);
     pill.tabIndex = on ? 0 : -1;
@@ -564,6 +565,7 @@ function initUndoController() {
     if (on && keyboard) pill.focus();
   }
 
+  // Chốt ngay thao tác đang chờ hoàn tác khi hết thời gian đếm ngược hoặc có thao tác mới.
   function commitNow() {
     if (!slot) return;
     const current = slot;
@@ -574,6 +576,7 @@ function initUndoController() {
     if (current.onCommit) current.onCommit();
   }
 
+  // Cập nhật vòng tròn tiến trình đếm ngược 5 giây trên Undo Pill theo từng khung hình.
   function tick(now) {
     raf = 0;
     if (!pill.isConnected || !slot) return;
@@ -589,6 +592,7 @@ function initUndoController() {
     raf = requestAnimationFrame(tick);
   }
 
+  // Bắt đầu một phiên hoàn tác mới kèm nhãn hiển thị, callback chốt (onCommit) và callback hoàn tác (onUndo).
   function start({ label = 'Hoàn tác', announce = '', onCommit, onUndo, keyboard = false }) {
     if (slot) commitNow();
     slot = { left: LIFE, onCommit, onUndo };
@@ -645,11 +649,13 @@ function initSlideConfirmController() {
   let tComplete = 0;
   let tIdle = 0;
 
+  // Tính quãng đường kéo trượt tối đa hợp lệ của nút tròn bên trong thanh trượt xác nhận.
   function getMax() {
     const w = tr.clientWidth || 280;
     return Math.max(80, w - TH - PAD * 2);
   }
 
+  // Cập nhật vị trí nút trượt, độ dài nền tiến trình và giá trị aria-valuenow theo tọa độ kéo xr.
   function paint(xr) {
     const max = getMax();
     const px = Math.max(0, Math.min(max, xr));
@@ -662,6 +668,7 @@ function initSlideConfirmController() {
     th.setAttribute('aria-valuenow', String(Math.round(p * 100)));
   }
 
+  // Hoàn tất xác nhận khi người dùng kéo đủ ngưỡng và kích hoạt callback hành động.
   function finish() {
     done = true;
     cancelAnimationFrame(raf);
@@ -678,10 +685,12 @@ function initSlideConfirmController() {
     }, rm ? 220 : 620);
   }
 
+  // Xử lý đưa trạng thái thanh trượt về nghỉ sạch sẽ sau khi hoàn tất hoặc hủy kéo.
   function onRest() {
     if (target >= getMax() && !done && !drag) finish();
   }
 
+  // Nội suy lò xo theo từng frame để nút trượt bật về đầu thanh mượt mà khi người dùng thả sớm.
   function frame() {
     raf = 0;
     if (!root.isConnected) return;
@@ -706,6 +715,7 @@ function initSlideConfirmController() {
     raf = requestAnimationFrame(frame);
   }
 
+  // Đặt mục tiêu vị trí trượt t và kích hoạt hoạt ảnh lò xo về vị trí đó.
   function go(t) {
     target = t;
     if (rm) {
@@ -718,6 +728,7 @@ function initSlideConfirmController() {
     if (!raf) raf = requestAnimationFrame(frame);
   }
 
+  // Đặt lại thanh trượt xác nhận về trạng thái ban đầu ngay lập tức không qua hoạt ảnh.
   function resetInstant() {
     cancelAnimationFrame(raf);
     raf = 0;
@@ -734,6 +745,7 @@ function initSlideConfirmController() {
     if (liveEl) liveEl.textContent = '';
   }
 
+  // Đổi nhãn hướng dẫn trước khi kéo và nhãn hiển thị sau khi kéo xác nhận xong.
   function setLabels(promptText, doneText = 'Đã xác nhận') {
     if (labelEl) labelEl.textContent = promptText || 'Trượt để xác nhận';
     if (doneLabelEl) doneLabelEl.textContent = doneText;
@@ -781,6 +793,7 @@ function initSlideConfirmController() {
     }
   });
 
+  // Kết thúc thao tác kéo (thả chuột/chạm tay): chốt xác nhận nếu vượt ngưỡng, ngược lại bật về đầu.
   function up() {
     if (!drag) return;
     const max = getMax();

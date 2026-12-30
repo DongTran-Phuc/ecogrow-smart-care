@@ -1,4 +1,13 @@
+/* =========================================================
+ * MODULE SERVICE WORKER (PWA): CACHE & CHẾ ĐỘ OFFLINE
+ * Nhiệm vụ: Lưu sẵn toàn bộ 39 tệp cốt lõi (HTML, 10 CSS,
+ * 15 JS, manifest, icon, weather-sky và 8 ảnh WebP) để hỗ trợ
+ * cài App điện thoại và mở giao diện khi mất mạng.
+ * ========================================================= */
+
+// Tên phiên bản cache (tăng số mỗi lần cập nhật để trình duyệt tự làm mới tệp).
 const CACHE_NAME = 'ecogrow-v43';
+// Danh sách toàn bộ tệp cốt lõi cùng origin được tải trước khi cài Service Worker.
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -41,6 +50,7 @@ const CORE_ASSETS = [
   './weather-sky/assets/sunny_rays.webp',
 ];
 
+// Sự kiện install: mở cache mới, tải trước CORE_ASSETS và kích hoạt Service Worker ngay.
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
@@ -48,6 +58,7 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
+// Sự kiện activate: xóa toàn bộ cache phiên bản cũ và tiếp quản các tab đang mở.
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -57,6 +68,7 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Sự kiện fetch: chiến lược Network-First with Cache Fallback cho các request GET cùng origin.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;

@@ -1,3 +1,12 @@
+/* =========================================================
+ * MODULE CSS ĐỒ HỌA BẦU TRỜI THỜI TIẾT (WEATHER-SKY.CSS)
+ * Nhiệm vụ: Định dạng dải nền bầu trời 48 cảnh (8 WMO × 6
+ * khung giờ), hiệu ứng hòa trộn ánh sáng mặt trời/mặt trăng
+ * (mix-blend-mode: screen), bộ lọc màu cho 7 lớp mây WebP,
+ * băng sương mù trôi, chớp sét, màn mưa và lớp phủ tối giúp
+ * chữ trắng luôn rõ nét trên nền trời sáng ban ngày.
+ * ========================================================= */
+
 /* EcoGrow Weather Sky — 48-scene WebP + CSS + Canvas 2D module (8 WMO modes x 6 time periods) */
 
 .ws-host {
@@ -5,6 +14,7 @@
   overflow: hidden;
 }
 
+/* Ẩn nền tròn tĩnh cũ trên #smartBanner và #weatherStage để nhường chỗ cho nền động */
 /* Hide legacy static radial-gradient blobs on #smartBanner / #weatherStage */
 .ws-host::before {
   opacity: 0 !important;
@@ -27,6 +37,7 @@
   z-index: 1;
 }
 
+/* Dải màu bầu trời theo 8 thời tiết & 6 khung giờ (hoàng hôn vàng cam chỉ hiện khi trời quang/ít mây) */
 /* Sky gradients: golden/coral sunset ONLY for clear & partly */
 .ws-backdrop.w-clear.t-morning   { background: linear-gradient(155deg, #1b69c9 0%, #4c9be8 52%, #98d4fa 100%); }
 .ws-backdrop.w-clear.t-noon      { background: linear-gradient(155deg, #0b4eb4 0%, #2279de 48%, #6eb7f7 100%); }
@@ -83,6 +94,7 @@
 .ws-backdrop.w-snow.t-evening   { background: #1b2842; }
 .ws-backdrop.w-snow.t-midnight  { background: #0e182d; }
 
+/* Các lớp con trực tiếp của .ws-backdrop (tránh tạo stacking context làm hỏng mix-blend-mode) */
 /* Direct children of .ws-backdrop — NO wrapping stacking context around mix-blend-mode elements */
 .ws-sunset-glow {
   position: absolute;
@@ -181,6 +193,7 @@
 .ws-backdrop.t-evening .ws-moon::after  { opacity: 0.72; transform: translate(-34%, -10%) scale(1.06); }
 .ws-backdrop.t-midnight .ws-moon::after { opacity: 0.14; transform: translate(-54%, -10%) scale(1.02); }
 
+/* Lớp hào quang và tia nắng mặt trời hòa trộn kiểu screen kèm mặt nạ tròn */
 /* Sun layers directly under .ws-backdrop with mix-blend-mode: screen + radial mask */
 .ws-sun-layer {
   position: absolute;
@@ -249,6 +262,7 @@
   background: radial-gradient(circle, rgba(255, 212, 146, 0.90) 0%, rgba(255, 168, 92, 0) 74%);
 }
 
+/* Lớp chồng ảnh mây WebP đặt phía trên mặt trăng và sao trời đêm */
 /* Cloud stacks above moon & stars */
 .ws-cloud-stack {
   position: absolute;
@@ -286,6 +300,7 @@
 .ws-overcast-hero { background-image: url("./assets/layer_hero.webp"); z-index: 2; top: -4px; height: calc(100% + 8px); }
 .ws-overcast-wisp { background-image: url("./assets/layer_wisp.webp"); z-index: 3; top: -6px; height: calc(100% + 12px); }
 
+/* Bộ lọc màu mây cho trạng thái ít mây (partly cloudy) */
 /* Filters: partly cloudy */
 .ws-backdrop.w-partly.t-morning .ws-partly-stack   { filter: brightness(1.02) contrast(0.98); }
 .ws-backdrop.w-partly.t-noon .ws-partly-stack      { filter: none; }
@@ -294,6 +309,7 @@
 .ws-backdrop.w-partly.t-evening .ws-partly-stack   { filter: brightness(0.36) sepia(0.28) hue-rotate(185deg) saturate(1.45) contrast(1.12); }
 .ws-backdrop.w-partly.t-midnight .ws-partly-stack  { filter: brightness(0.24) sepia(0.32) hue-rotate(190deg) saturate(1.55) contrast(1.18); }
 
+/* Bộ lọc màu mây xám lạnh cho trạng thái nhiều mây/âm u (overcast) */
 /* Filters: overcast (realistic cool dusk) */
 .ws-backdrop.w-overcast.t-morning .ws-overcast-stack   { filter: brightness(1.40) contrast(0.86) saturate(0.62); }
 .ws-backdrop.w-overcast.t-noon .ws-overcast-stack      { filter: brightness(1.34) contrast(0.88) saturate(0.60); }
@@ -302,6 +318,7 @@
 .ws-backdrop.w-overcast.t-evening .ws-overcast-stack   { filter: brightness(0.92) contrast(1.08) saturate(0.96); }
 .ws-backdrop.w-overcast.t-midnight .ws-overcast-stack  { filter: brightness(0.68) contrast(1.20) saturate(0.90); }
 
+/* Bộ lọc màu mây dịu mờ cho trạng thái sương mù (fog) */
 /* Filters: fog */
 .ws-backdrop.w-fog.t-morning .ws-overcast-stack   { filter: blur(8px) brightness(1.56) contrast(0.55) saturate(0.35); }
 .ws-backdrop.w-fog.t-noon .ws-overcast-stack      { filter: blur(8px) brightness(1.46) contrast(0.58) saturate(0.36); }
@@ -310,6 +327,7 @@
 .ws-backdrop.w-fog.t-evening .ws-overcast-stack   { filter: blur(9px) brightness(0.76) contrast(0.70) saturate(0.68); }
 .ws-backdrop.w-fog.t-midnight .ws-overcast-stack  { filter: blur(10px) brightness(0.56) contrast(0.74) saturate(0.70); }
 
+/* Bộ lọc màu mây ẩm cho trạng thái mưa nhỏ (light rain) */
 /* Filters: light rain */
 .ws-backdrop.w-light-rain.t-morning .ws-overcast-stack   { filter: brightness(1.16) contrast(0.92) saturate(0.72); }
 .ws-backdrop.w-light-rain.t-noon .ws-overcast-stack      { filter: brightness(1.06) contrast(0.96) saturate(0.70); }
@@ -318,6 +336,7 @@
 .ws-backdrop.w-light-rain.t-evening .ws-overcast-stack   { filter: brightness(0.78) contrast(1.14) saturate(0.92); }
 .ws-backdrop.w-light-rain.t-midnight .ws-overcast-stack  { filter: brightness(0.56) contrast(1.22) saturate(0.86); }
 
+/* Bộ lọc màu mây sẫm nặng cho trạng thái mưa to (heavy rain) */
 /* Filters: heavy rain */
 .ws-backdrop.w-heavy-rain.t-morning .ws-overcast-stack   { filter: brightness(0.86) contrast(1.08) saturate(0.66); }
 .ws-backdrop.w-heavy-rain.t-noon .ws-overcast-stack      { filter: brightness(0.78) contrast(1.12) saturate(0.64); }
@@ -326,6 +345,7 @@
 .ws-backdrop.w-heavy-rain.t-evening .ws-overcast-stack   { filter: brightness(0.56) contrast(1.24) saturate(0.88); }
 .ws-backdrop.w-heavy-rain.t-midnight .ws-overcast-stack  { filter: brightness(0.40) contrast(1.30) saturate(0.82); }
 
+/* Bộ lọc màu mây đen đặc cho trạng thái mưa dông (storm) */
 /* Filters: storm */
 .ws-backdrop.w-storm.t-morning .ws-overcast-stack   { filter: brightness(0.66) contrast(1.22) saturate(0.68); }
 .ws-backdrop.w-storm.t-noon .ws-overcast-stack      { filter: brightness(0.58) contrast(1.26) saturate(0.66); }
@@ -334,6 +354,7 @@
 .ws-backdrop.w-storm.t-evening .ws-overcast-stack   { filter: brightness(0.38) contrast(1.32) saturate(0.80); }
 .ws-backdrop.w-storm.t-midnight .ws-overcast-stack  { filter: brightness(0.28) contrast(1.36) saturate(0.78); }
 
+/* Bộ lọc màu mây sáng lạnh cho trạng thái tuyết rơi (snow) */
 /* Filters: snow */
 .ws-backdrop.w-snow.t-morning .ws-overcast-stack   { filter: brightness(1.52) contrast(0.78) saturate(0.50); }
 .ws-backdrop.w-snow.t-noon .ws-overcast-stack      { filter: brightness(1.42) contrast(0.82) saturate(0.48); }
@@ -342,6 +363,7 @@
 .ws-backdrop.w-snow.t-evening .ws-overcast-stack   { filter: brightness(0.92) contrast(1.04) saturate(0.82); }
 .ws-backdrop.w-snow.t-midnight .ws-overcast-stack  { filter: brightness(0.68) contrast(1.14) saturate(0.78); }
 
+/* Các dải sương mù trôi chậm theo chiều ngang */
 /* Fog drifting mist bands */
 .ws-fog-band {
   position: absolute;
@@ -381,6 +403,7 @@
   visibility: hidden;
 }
 
+/* Lớp chớp sáng tia sét (chỉ bật khi storm) và thẻ <canvas> vẽ hạt mưa/tuyết */
 /* Lightning flash (storm only) & precipitation canvas */
 .ws-lightning {
   position: absolute;
@@ -401,6 +424,7 @@
   pointer-events: none;
 }
 
+/* Màn hơi nước mờ phía dưới khi trời mưa */
 /* Rain mist */
 .ws-rain-mist {
   position: absolute;
@@ -434,6 +458,7 @@
   background: linear-gradient(to top, rgba(95, 128, 175, 0.18) 0%, transparent 36%);
 }
 
+/* Lớp chuyển sắc mờ nhẹ ở đường chân trời phía dưới khung */
 /* Horizon fade */
 .ws-horizon {
   position: absolute;
@@ -497,6 +522,7 @@
 .ws-backdrop.w-snow.t-evening .ws-horizon   { background: linear-gradient(to bottom, rgba(18, 26, 44, 0.36) 0%, transparent 26%, transparent 64%, rgba(116, 142, 180, 0.28) 100%); }
 .ws-backdrop.w-snow.t-midnight .ws-horizon  { background: linear-gradient(to bottom, rgba(8, 14, 26, 0.48) 0%, transparent 28%, transparent 64%, rgba(102, 130, 172, 0.22) 100%); }
 
+/* Lớp phủ tối mờ giúp chữ trắng luôn dễ đọc khi nền ban ngày sáng (mây/nắng/sương mù/tuyết) */
 /* Readability scrim so white text stays crisp over bright daytime clouds/sun/fog/snow */
 .ws-scrim {
   position: absolute;

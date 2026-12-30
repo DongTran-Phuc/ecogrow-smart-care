@@ -617,6 +617,7 @@ function renderValveSettingsModalBody() {
   const durChipsWrap = body.querySelector('#modalDurationChips');
   let lastGapToastMs = 0;
 
+  // Hiện cảnh báo nhẹ khi người dùng kéo ngưỡng ẩm dưới/trên sát hơn khoảng cách tối thiểu 10%.
   function warnMinGap() {
     const now = Date.now();
     if (now - lastGapToastMs >= 1800) {
@@ -625,6 +626,7 @@ function renderValveSettingsModalBody() {
     }
   }
 
+  // Làm mới toàn bộ chỉ số ADC thô, mốc khô/ướt và nhãn trạng thái hiệu chuẩn trong Modal van.
   function refreshCalibrationDom() {
     const rawEl = body.querySelector('#modalCalRawVal');
     const dryEl = body.querySelector('#modalCalDryVal');
@@ -702,6 +704,7 @@ function renderValveSettingsModalBody() {
     showToast(t('valveModal.calResetToast'));
   });
 
+  // Cập nhật huy hiệu tóm tắt khoảng ngưỡng độ ẩm đang chọn của van.
   function refreshThresholdBadge() {
     const prof = resolveDraftProfile(draft);
     const matchesPreset =
@@ -719,6 +722,7 @@ function renderValveSettingsModalBody() {
     }
   }
 
+  // Render lại các nút chọn nhanh thời lượng tưới (phút) và đánh dấu nút đang kích hoạt.
   function renderDurationChipsDom() {
     if (!durChipsWrap) return;
     const durChoices = Array.from(new Set([5, 10, 15, 30, Number(draft.selectedDuration) || 10]))
@@ -740,6 +744,7 @@ function renderValveSettingsModalBody() {
     });
   }
 
+  // Đồng bộ giá trị hiển thị của thanh trượt và ô nhập ngưỡng độ ẩm với dữ liệu bản nháp hiện tại.
   function syncThresholdControlsDom() {
     if (minSlider) minSlider.value = String(draft.minMoisture);
     if (maxSlider) maxSlider.value = String(draft.maxMoisture);

@@ -1,6 +1,17 @@
+/* =========================================================
+ * MODULE ĐỒ HỌA BẦU TRỜI THỜI TIẾT (WEATHER-SKY.JS)
+ * Nhiệm vụ: Dựng 48 cảnh bầu trời động (8 nhóm mã thời tiết
+ * WMO × 6 khung giờ thực tế theo sunrise/sunset) bằng tổ hợp
+ * ảnh WebP nhẹ (177.3 KB) + CSS gradients + Canvas 2D (không
+ * dùng WebGL). Tự tạm dừng hoạt ảnh khi ẩn tab và tôn trọng
+ * tùy chọn prefers-reduced-motion của hệ điều hành.
+ * Xuất API công khai tại `window.EcoGrowWeatherSky`.
+ * ========================================================= */
+
 (function () {
   'use strict';
 
+  // Bảng 8 nhóm trạng thái thời tiết chuẩn hóa từ mã WMO của Open-Meteo.
   const WEATHER_META = {
     clear:        { label: 'Trời quang', wmo: 'WMO 0' },
     partly:       { label: 'Ít mây',     wmo: 'WMO 1–2' },
@@ -12,6 +23,7 @@
     snow:         { label: 'Tuyết',      wmo: 'WMO 71–77, 85–86' },
   };
 
+  // Nhãn tiếng Việt của 6 khung giờ bầu trời trong ngày.
   const TIME_LABELS = {
     morning: 'Sáng',
     noon: 'Trưa',
@@ -21,6 +33,7 @@
     midnight: 'Đêm muộn',
   };
 
+  // Tham số tọa độ mặt trời/trăng, độ sáng tia nắng, mật độ sao và độ mờ lớp mây WebP theo khung giờ.
   const TIME_CFG = {
     morning: {
       isNight: false, sx: 0.78, sy: 0.28, coronaOp: 0.82, rayOp: 0.44,
@@ -60,15 +73,18 @@
     },
   };
 
+  // Hàm băm số giả ngẫu nhiên ổn định dùng để sinh vị trí sao và hạt ánh sáng.
   function hash(n) {
     const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
     return s - Math.floor(s);
   }
 
+  // Sinh số thực ngẫu nhiên trong khoảng [min, max).
   function rand(min, max) {
     return min + Math.random() * (max - min);
   }
 
+  // Quy đổi mã thời tiết WMO từ Open-Meteo sang 1 trong 8 trạng thái chuẩn.
   function wmoToWeather(code) {
     const c = Number(code);
     if (!Number.isFinite(c) || c === 0) return 'clear';
@@ -82,6 +98,7 @@
     return 'overcast';
   }
 
+  // Chuyển chuỗi thời gian ISO (HH:MM) thành tổng số phút tính từ 00:00.
   function parseMinutesFromIso(iso) {
     if (typeof iso !== 'string') return null;
     const m = iso.match(/T(\d{2}):(\d{2})/);
@@ -92,6 +109,7 @@
     return hh * 60 + mm;
   }
 
+  // Xác định khung giờ trong ngày (Sáng/Trưa/Chiều/Chiều tà/Tối/Đêm muộn) theo giờ sunrise/sunset thực tế.
   function resolveTimePeriod(opts) {
     const cfg = opts || {};
     let nowMin = parseMinutesFromIso(cfg.nowIso);
@@ -121,11 +139,13 @@
     return 'sunset';
   }
 
+  // Kiểm tra cài đặt hệ thống giảm chuyển động và quản lý danh sách các khung thời tiết đang gắn.
   const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const instances = new Map();
   let rafId = null;
   let lastTs = performance.now();
 
+  // Theo dõi thay đổi kích thước khung để tự căn lại canvas và lớp mây WebP.
   const resizeObserver = (typeof ResizeObserver === 'function')
     ? new ResizeObserver((entries) => {
         for (let i = 0; i < entries.length; i++) {
@@ -139,6 +159,7 @@
       })
     : null;
 
+  // Khởi tạo các lớp DOM nền bầu trời (hoàng hôn, sao, trăng, tia nắng, hào quang, mây WebP, sương mù, sét và <canvas>).
   function buildMarkup(root) {
     root.innerHTML = [
       '<div class="ws-sunset-glow"></div>',
@@ -174,6 +195,7 @@
     ].join('');
   }
 
+  // Tạo tập hợp ngôi sao trời đêm kèm vị trí, kích thước và pha nhấp nháy.
   function createStars(starsWrap) {
     const colors = [
       'rgba(255, 255, 255, 0.96)',
@@ -207,6 +229,7 @@
     return stars;
   }
 
+  // Tạo các hạt ánh sáng lơ lửng trang trí cho nền trời nắng ban ngày.
   function createMotes(motesWrap) {
     const motes = [];
     for (let i = 0; i < 14; i++) {
@@ -229,6 +252,7 @@
     return motes;
   }
 
+  // Khởi tạo mảng giọt mưa (drops), vòng bắn (splashes), bông tuyết (flakes) và bộ đếm chớp sét theo kích thước khung.
   function initPrecipitation(inst) {
     inst.drops = [];
     inst.splashes = [];
@@ -280,6 +304,7 @@
     }
   }
 
+  // Sinh đường gấp khúc và các nhánh phụ ngẫu nhiên của tia sét (chỉ dùng cho trạng thái storm).
   function buildBolt(inst) {
     const w = inst.dims.w;
     const h = inst.dims.h;
@@ -313,6 +338,7 @@
     inst.flashStrength = 0.84;
   }
 
+  // Đồng bộ kích thước <canvas> theo devicePixelRatio và căn chỉnh tọa độ các lớp mây WebP khi đổi kích thước.
   function syncInstanceLayout(inst) {
     const rect = inst.el.getBoundingClientRect();
     const w = rect.width;
@@ -415,6 +441,7 @@
     }
   }
 
+  // Cập nhật vị trí rơi của mưa/tuyết, hiệu ứng giọt bắn và chu kỳ phát tia sét sau khoảng thời gian dt.
   function updatePrecipitation(inst, dt) {
     const w = inst.dims.w;
     const h = inst.dims.h;
@@ -478,6 +505,7 @@
     }
   }
 
+  // Vẽ nét tia sét phát sáng nhiều lớp lên Canvas 2D.
   function drawBoltPath(ctx, pts, width, alpha) {
     if (pts.length < 2) return;
     ctx.beginPath();
@@ -495,6 +523,7 @@
     ctx.stroke();
   }
 
+  // Xóa canvas và vẽ lại toàn bộ giọt mưa, vòng bắn, bông tuyết và tia sét cho từng khung hình.
   function drawPrecipitation(inst) {
     const w = inst.dims.w;
     const h = inst.dims.h;
@@ -551,6 +580,7 @@
     }
   }
 
+  // Cập nhật vị trí mây WebP, mặt trời/trăng, hào quang, tia nắng và sao băng bằng CSS transform tối ưu GPU.
   function applyInstanceFrame(inst) {
     if (inst.dims.w <= 0 || inst.dims.h <= 0) return;
     const t = inst.simTime;
@@ -675,6 +705,7 @@
     inst.lightning.style.opacity = inst.weather === 'storm' ? inst.flashStrength.toFixed(3) : '0';
   }
 
+  // Quản lý vòng lặp requestAnimationFrame chung cho mọi khung thời tiết; tự tạm dừng khi tab ẩn hoặc khung không hiển thị.
   function ensureLoop() {
     if (rafId !== null) return;
     lastTs = performance.now();
@@ -714,6 +745,7 @@
     lastTs = performance.now();
   });
 
+  // Gắn cấu trúc DOM nền bầu trời và canvas vào một phần tử chứa lần đầu tiên.
   function mount(el) {
     if (!el) return null;
     if (instances.has(el)) return instances.get(el);
@@ -778,6 +810,7 @@
     return inst;
   }
 
+  // Cập nhật cảnh bầu trời theo mã thời tiết và khung giờ mới (chỉ tạo lại hạt mưa/tuyết khi loại thời tiết thay đổi).
   function update(el, opts) {
     const inst = mount(el);
     if (!inst) return null;
