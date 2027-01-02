@@ -2,7 +2,7 @@
 
 **EcoGrow Smart Care** là hệ thống IoT chăm sóc sân vườn hoạt động theo kiến trúc **Offline-first**, kết hợp **đo độ ẩm đất trực tiếp tại gốc cây (ESP32 + cảm biến điện dung + van điện từ 12V NC)** với **dự báo thời tiết trực tuyến (Open-Meteo API)** và **điều khiển bảo mật qua EMQX Cloud MQTT (TLS)**.
 
-- **Phiên bản hiện tại:** **`v3.5.2`** (đã chia module Dashboard: **`15` file JS + `10` file CSS**, Service Worker **`ecogrow-v43`**)
+- **Phiên bản hiện tại:** **`v3.5.4`** (Dashboard **`15` file JS + `10` file CSS**, Firmware ESP32 **`6` module C++ + lõi MISRA-C**, Service Worker **`ecogrow-v48`**)
 - **Web Dashboard PWA trực tuyến:** https://egrow32.pages.dev *(Cloudflare Pages)* · https://egrow32.netlify.app *(Netlify)*
 
 ---
@@ -66,13 +66,13 @@ ecogrow-smart-care/
 │   ├── js/                             # 15 module JavaScript đánh số 01 → 15 (tách logic rõ ràng, chú thích tiếng Việt)
 │   │   ├── 01-config-plants.js         # Hằng số an toàn, chân GPIO, 16 preset & 206 từ khóa cây trồng
 │   │   ├── 02-i18n.js                  # 34 tỉnh/thành, từ điển song ngữ VI/EN, dịch log & cảnh báo
-│   │   ├── 03-state-persistence.js     # DEFAULT_STATE, biến runtime/UI, đọc/ghi localStorage
+│   │   ├── 03-state-persistence.js     # DEFAULT_STATE, biến runtime/UI, localStorage & sessionStorage
 │   │   ├── 04-history.js               # Lịch sử 31 ngày, chuỗi độ ẩm 24h trượt & dữ liệu mẫu giả lập
 │   │   ├── 05-helpers.js               # Hàm tiện ích thời gian, nhật ký, Toast, escapeHtml
 │   │   ├── 06-plant-engine.js          # Nhận diện cây trồng 3 lớp (nội bộ + tiền tố + Wikipedia)
 │   │   ├── 07-ui-shell.js              # Theme Sáng/Tối, Sidebar, focus trap WAI-ARIA, view/hash, Undo/Slide/PWA
 │   │   ├── 08-weather.js               # Open-Meteo API, hệ số tưới thông minh & renderWeather()
-│   │   ├── 09-valve-control.js         # Bật/tắt van, Dừng khẩn cấp 15p (E-Stop), tính lưu lượng
+│   │   ├── 09-valve-control.js         # Bật/tắt van & Dừng khẩn cấp 15p (E-Stop)
 │   │   ├── 10-mqtt.js                  # Kết nối WSS MQTT, LWT, ACK 6s, đồng bộ lịch & màn hình đăng nhập
 │   │   ├── 11-simulation.js            # Máy trạng thái v2, chuyển đổi Thực tế ↔ Giả lập & vòng lặp runTick()
 │   │   ├── 12-render-overview.js       # Render Tổng quan, cảm biến, banner lỗi, cảnh báo, Cài đặt, Nhật ký, MQTT
@@ -95,7 +95,7 @@ ecogrow-smart-care/
 │   │   ├── weather-sky.js              # Logic dựng lớp WebP + mưa/sét/tuyết Canvas 2D (không WebGL)
 │   │   └── assets/                     # 8 ảnh WebP nhẹ (tổng 177.3 KB)
 │   ├── manifest.json                   # Cấu hình cài đặt PWA (Android / iOS / Desktop)
-│   ├── sw.js                           # Service Worker cache 39 tệp cốt lõi (ecogrow-v43)
+│   ├── sw.js                           # Service Worker cache 39 tệp cốt lõi (ecogrow-v48)
 │   └── icon.svg                        # Biểu tượng ứng dụng vector
 ├── tools/
 │   └── weather-sky-demo.html           # Trang kiểm thử cục bộ 48 cảnh (không deploy lên web)
@@ -106,7 +106,14 @@ ecogrow-smart-care/
 │   ├── test/test_irrigation_ctrl.c     # Bộ Unit Test C99 cho 6 vùng tưới & lịch sử 7 ngày
 │   ├── test/check_esp32_connection.py  # Kiểm tra cổng COM, Flash ID, MAC & Serial ESP32
 │   ├── esp32_hardware_test/            # Sketch kiểm thử riêng 6 kênh Relay & 6 kênh ADC1
-│   └── esp32_firmware_sample.ino       # Adapter ESP32 (Captive Portal, NVS, TLS 8883, LWT, WDT 8s)
+│   └── esp32_firmware_sample/          # Adapter ESP32 đã tách 6 module C++ (Arduino IDE tự nhận tab)
+│       ├── esp32_firmware_sample.ino   # Module chính: khởi tạo setup() & vòng lặp loop()
+│       ├── ecogrow_state.h             # Module 00: Kiểu dữ liệu, hằng số & trạng thái extern dùng chung
+│       ├── 01_hw_io.h / .cpp           # Module 01: GPIO Relay, đọc ADC đất & Watchdog 8s
+│       ├── 02_storage_nvs.h / .cpp     # Module 02: Lưu/đọc NVS (cấu hình, lịch, lịch sử, Wi-Fi/MQTT)
+│       ├── 03_wifi_portal.h / .cpp     # Module 03: Captive Portal EcoGrow-Setup & nút BOOT 3s
+│       ├── 04_mqtt_bridge.h / .cpp     # Module 04: Wi-Fi/MQTT TLS, LWT, nhận lệnh & gửi telemetry/alert
+│       └── 05_scheduler_weather.h/.cpp # Module 05: NTP UTC+7, lịch cục bộ & thời tiết HTTPS Open-Meteo
 ├── hardware/
 │   ├── README.md                       # Sơ đồ đấu nối bản thử nghiệm & mục lục phần cứng
 │   ├── pcb_4layer/                     # Bo điều khiển trung tâm 4 lớp ESP32-PICO-V3 (165 × 110 mm)
@@ -161,7 +168,8 @@ gcc -std=c99 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow -Wstrict-pro
 
 ### Biên dịch & nạp ESP32 (`Arduino CLI`, thay `COM3` bằng cổng thực tế)
 ```powershell
-Copy-Item firmware/esp32_firmware_sample.ino firmware/build/esp32_firmware_sample/esp32_firmware_sample.ino -Force
+New-Item -ItemType Directory -Force -Path firmware/build/esp32_firmware_sample/include | Out-Null
+Copy-Item firmware/esp32_firmware_sample/* firmware/build/esp32_firmware_sample/ -Force
 Copy-Item firmware/include/irrigation_config.h firmware/build/esp32_firmware_sample/irrigation_config.h -Force
 Copy-Item firmware/include/irrigation_config.h firmware/build/esp32_firmware_sample/include/irrigation_config.h -Force
 Copy-Item firmware/include/irrigation_ctrl.h firmware/build/esp32_firmware_sample/irrigation_ctrl.h -Force

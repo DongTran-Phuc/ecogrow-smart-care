@@ -122,7 +122,7 @@ flowchart LR
 | --- | --- |
 | **Hằng số, GPIO, biên tham số v2** | [`firmware/include/irrigation_config.h`](../firmware/include/irrigation_config.h) · [`dashboard/js/01-config-plants.js`](../dashboard/js/01-config-plants.js) |
 | **Lõi State Machine v2 & History C99** | [`firmware/src/irrigation_ctrl.c`](../firmware/src/irrigation_ctrl.c) · [`firmware/include/irrigation_ctrl.h`](../firmware/include/irrigation_ctrl.h) |
-| **Adapter ESP32 (Portal, NVS, TLS, LWT)** | [`firmware/esp32_firmware_sample.ino`](../firmware/esp32_firmware_sample.ino) |
+| **Adapter ESP32 (6 module C++)** | [`firmware/esp32_firmware_sample/`](../firmware/esp32_firmware_sample/) (`esp32_firmware_sample.ino`, `ecogrow_state.h`, `01_hw_io`, `02_storage_nvs`, `03_wifi_portal`, `04_mqtt_bridge`, `05_scheduler_weather`) |
 | **Unit Test C99 & Test phần cứng 6 kênh** | [`firmware/test/test_irrigation_ctrl.c`](../firmware/test/test_irrigation_ctrl.c) · [`firmware/esp32_hardware_test/esp32_hardware_test.ino`](../firmware/esp32_hardware_test/esp32_hardware_test.ino) |
 | **Đa ngôn ngữ VI/EN & 34 tỉnh/thành** | [`dashboard/js/02-i18n.js`](../dashboard/js/02-i18n.js) |
 | **Nhận diện cây trồng 3 lớp** | [`dashboard/js/06-plant-engine.js`](../dashboard/js/06-plant-engine.js) |

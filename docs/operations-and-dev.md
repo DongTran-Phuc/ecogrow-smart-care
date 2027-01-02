@@ -47,7 +47,7 @@ Các kịch bản chính kiểm tra được trên Web:
 ## 5. Quy trình Git & Triển khai Cloudflare Pages / Netlify
 - **Nhánh ổn định `main`:** tự deploy đồng thời lên **Cloudflare Pages** (`https://egrow32.pages.dev`) và **Netlify** (`https://egrow32.netlify.app`).
 - **Tiết kiệm lượt build:** [netlify.toml](../netlify.toml) cấu hình `ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- dashboard/"` — chỉ build lại Web khi `dashboard/` thay đổi. Khi chỉ sửa `firmware/` hoặc `docs/`, thêm `[skip ci]` vào commit message.
-- **Lưu ý PWA:** mỗi khi sửa tài nguyên tĩnh trong `dashboard/`, tăng `CACHE_NAME` trong [dashboard/sw.js](../dashboard/sw.js) (hiện **`ecogrow-v43`**).
+- **Lưu ý PWA:** mỗi khi sửa tài nguyên tĩnh trong `dashboard/`, tăng `CACHE_NAME` trong [dashboard/sw.js](../dashboard/sw.js) (hiện **`ecogrow-v48`**).
 - **Quy ước commit & bảo mật:** Conventional Commits (`feat`, `fix`, `refactor`, `docs`, `test`, `chore`). Không bao giờ commit mật khẩu Wi-Fi/EMQX, `.env`, `*.exe`, `firmware/build/` hay `PROJECT_HANDOFF.md`.
 
 ## 6. Chuẩn lập trình Firmware (MISRA-C:2012 & Ganssle Standard)

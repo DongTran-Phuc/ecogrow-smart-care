@@ -225,12 +225,14 @@ function initEvents() {
         const keepLang = getLang();
         const keepSim = state.simMode;
         const keepLoggedIn = state.loggedIn;
+        const keepRemember = Boolean(state.rememberMe);
         const keepMqtt = structuredClone(state.mqttConfig);
         localStorage.removeItem(STORAGE_KEY);
         state = structuredClone(DEFAULT_STATE);
         state.lang = keepLang;
         state.simMode = keepSim;
         state.loggedIn = keepLoggedIn;
+        state.rememberMe = keepRemember;
         state.mqttConfig = keepMqtt;
         seedDefaultSchedulesForZones(state.zones);
         if (keepSim) {
