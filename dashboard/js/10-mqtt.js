@@ -17,7 +17,7 @@ function publishMqtt(subtopic, payloadObj, opts = {}) {
     mqttClient.publish(topic, payload, { qos: 0, retain: Boolean(opts.retain) });
     logMqttConsole('PUB', topic, payload);
   } else if (!state.simMode) {
-    logMqttConsole('QUEUE', topic, payload);
+    logMqttConsole('OFFLINE-DROP', topic, payload);
   } else {
     logMqttConsole('SIM-PUB', topic, payload);
   }
@@ -50,11 +50,15 @@ function syncAppConfigToCloud() {
       smartMode: z.hasSensor !== false ? Boolean(z.smartMode) : false,
       defaultTime: z.defaultTime,
       selectedDuration: z.selectedDuration,
-      flowLpm: z.flowLpm,
     })),
     schedules: state.schedules.filter((s) => !s.fromSim),
   };
   publishMqtt('app/config', payload, { retain: true });
+}
+
+// Đồng bộ riêng sơ đồ chân GPIO phần cứng xuống ESP32 (chỉ gọi khi thêm/xóa van hoặc đổi chân/cảm biến).
+function publishHardwareConfigToEsp() {
+  if (state.simMode || !mqttClient || !mqttConnected) return;
   publishMqtt('hardware/config', {
     zones: state.zones.map((z) => ({
       id: z.id,
@@ -193,7 +197,6 @@ function markEspOffline(reason = 'TIMEOUT') {
     pushAlert('WARN', 'ESP32_OFFLINE', 0, msg);
     showToast(t('esp.wentOfflineToast'), 'error');
   }
-  recalcFlow();
   renderAll();
 }
 
@@ -225,7 +228,7 @@ function connectMqtt() {
   statusEl.textContent = 'Đang kết nối Broker...';
 
   const opts = {
-    clientId: cfg.clientId || 'ecogrow_web_' + Math.random().toString(16).slice(2, 8),
+    clientId: `ecogrow_${WEB_SESSION_ID}_${Math.random().toString(16).slice(2, 6)}`,
     clean: true,
     reconnectPeriod: 4000,
     connectTimeout: 8000,
@@ -275,12 +278,7 @@ function connectMqtt() {
       const data = JSON.parse(text);
       if (topic.endsWith('/sensors')) {
         markEspOnline();
-        if (typeof data.airTemp === 'number') state.sensors.airTemp = data.airTemp;
         if (typeof data.airHum === 'number') state.sensors.airHum = data.airHum;
-        if (typeof data.lightLux === 'number') state.sensors.lightLux = data.lightLux;
-        if (typeof data.isRaining === 'boolean') state.sensors.isRaining = data.isRaining;
-        if (typeof data.tankLevel === 'number') state.sensors.tankLevel = data.tankLevel;
-        if (typeof data.flowRate === 'number') state.sensors.flowRate = data.flowRate;
         if (Array.isArray(data.soil)) {
           let hasNumeric = false;
           data.soil.forEach((val, idx) => {
@@ -321,7 +319,7 @@ function connectMqtt() {
         if (!data || typeof data.d !== 'string' || !parseDateKey(data.d)) return;
         const todayYmd = formatDateKey();
         const age = diffDaysKey(data.d, todayYmd);
-        if (age < 0 || age >= HISTORY_RETENTION_DAYS) return;
+        if (age < -1 || age >= HISTORY_RETENTION_DAYS) return;
         const rec = createEmptyDayRecord(data.d);
         rec.waterSec = Math.max(0, Math.round(Number(data.w) || 0));
         rec.hasWaterRecord = true;
@@ -354,6 +352,9 @@ function connectMqtt() {
         }
       } else if (topic.endsWith('/state')) {
         markEspOnline();
+        if (typeof data.mode === 'string' && (data.mode === 'auto' || data.mode === 'schedule' || data.mode === 'manual')) {
+          state.mode = data.mode;
+        }
         if (typeof data.emergencyStop === 'boolean') {
           if (data.emergencyStop) {
             const remSec = typeof data.emergencyRemainingSec === 'number' && data.emergencyRemainingSec > 0
@@ -420,22 +421,36 @@ function connectMqtt() {
             }
           }
         }
-        recalcFlow();
         saveState();
         renderAll();
       } else if (topic.endsWith('/alert')) {
-        const zNum = Number(data.zone || 1);
+        const zNum = Number.isFinite(Number(data.zone)) ? Number(data.zone) : 0;
         const code = String(data.code || 'ESP32_ALERT');
         const isEn = getLang() === 'en';
+        const zonePrefixVi = zNum > 0 ? `Van ${zNum}` : 'Toàn hệ thống';
+        const zonePrefixEn = zNum > 0 ? `Valve ${zNum}` : 'System';
         const alertTextMap = {
-          CAL_DRY_SAVED: isEn ? `Valve ${zNum}: Saved dry (0%) calibration point to ESP32 NVS.` : `Van ${zNum}: Đã lưu mốc khô (0%) vào NVS ESP32.`,
-          CAL_WET_SAVED: isEn ? `Valve ${zNum}: Saved wet (100%) calibration point to ESP32 NVS.` : `Van ${zNum}: Đã lưu mốc ướt (100%) vào NVS ESP32.`,
-          CAL_SAVED: isEn ? `Valve ${zNum}: Saved 2-point soil calibration to ESP32 NVS.` : `Van ${zNum}: Đã lưu hiệu chuẩn 2 điểm vào NVS ESP32.`,
-          CAL_RESET_DEFAULT: isEn ? `Valve ${zNum}: Reset soil calibration to default (3200 / 1200).` : `Van ${zNum}: Đã đặt lại hiệu chuẩn mặc định (3200 / 1200).`,
-          CAL_INVALID_RANGE: isEn ? `Valve ${zNum}: Invalid calibration reading (must be 100–4000 and Dry ≥ Wet + 300).` : `Van ${zNum}: Giá trị hiệu chuẩn không hợp lệ (cần trong 100–4000 và Khô ≥ Ướt + 300).`,
-          INVALID_THRESHOLD_GAP: isEn ? `Valve ${zNum}: ESP32 rejected thresholds (min/max gap must be ≥ 10%).` : `Van ${zNum}: ESP32 từ chối ngưỡng ẩm (khoảng chênh phải ≥ 10%).`,
+          CAL_DRY_SAVED: isEn ? `${zonePrefixEn}: Saved dry (0%) calibration point to ESP32 NVS.` : `${zonePrefixVi}: Đã lưu mốc khô (0%) vào NVS ESP32.`,
+          CAL_WET_SAVED: isEn ? `${zonePrefixEn}: Saved wet (100%) calibration point to ESP32 NVS.` : `${zonePrefixVi}: Đã lưu mốc ướt (100%) vào NVS ESP32.`,
+          CAL_SAVED: isEn ? `${zonePrefixEn}: Saved 2-point soil calibration to ESP32 NVS.` : `${zonePrefixVi}: Đã lưu hiệu chuẩn 2 điểm vào NVS ESP32.`,
+          CAL_RESET_DEFAULT: isEn ? `${zonePrefixEn}: Reset soil calibration to default (3200 / 1200).` : `${zonePrefixVi}: Đã đặt lại hiệu chuẩn mặc định (3200 / 1200).`,
+          CAL_INVALID_RANGE: isEn ? `${zonePrefixEn}: Invalid calibration reading (must be 100–4000 and Dry ≥ Wet + 300).` : `${zonePrefixVi}: Giá trị hiệu chuẩn không hợp lệ (cần trong 100–4000 và Khô ≥ Ướt + 300).`,
+          INVALID_THRESHOLD_GAP: isEn ? `${zonePrefixEn}: ESP32 rejected thresholds (min/max gap must be ≥ 10%).` : `${zonePrefixVi}: ESP32 từ chối ngưỡng ẩm (khoảng chênh phải ≥ 10%).`,
+          INVALID_SYS_CONFIG: isEn ? 'ESP32 rejected system safety configuration (value out of range).' : 'ESP32 từ chối cấu hình an toàn hệ thống (giá trị vượt giới hạn).',
+          NETWORK_OFFLINE: isEn ? 'ESP32 lost Wi-Fi connection (running offline).' : 'ESP32 mất kết nối Wi-Fi (đang chạy ngoại tuyến).',
+          NETWORK_RESTORED: isEn ? 'ESP32 network connection restored.' : 'ESP32 đã khôi phục kết nối mạng.',
+          EMERGENCY_STOP: isEn ? 'ESP32 activated Emergency Stop for all valves.' : 'ESP32 đã kích hoạt Dừng khẩn cấp toàn bộ van.',
+          EMERGENCY_STOP_CLEARED: isEn ? 'ESP32 cleared Emergency Stop manually.' : 'ESP32 đã tắt Dừng khẩn cấp thủ công.',
+          EMERGENCY_STOP_EXPIRED: isEn ? 'ESP32 Emergency Stop expired — resuming checks.' : 'ESP32 đã hết thời gian Dừng khẩn cấp — tự động kiểm tra lại.',
+          FAULT_RESET: isEn ? `${zonePrefixEn}: Fault lock cleared on ESP32.` : `${zonePrefixVi}: Đã xóa khóa lỗi trên ESP32.`,
+          ADC_LOW: isEn ? `${zonePrefixEn}: Sensor ADC too low (shorted/disconnected wire).` : `${zonePrefixVi}: Lỗi cảm biến ADC quá thấp (nghi chập/đứt dây).`,
+          ADC_HIGH: isEn ? `${zonePrefixEn}: Sensor ADC too high (open/floating wire).` : `${zonePrefixVi}: Lỗi cảm biến ADC quá cao (nghi hở mạch/tuột dây).`,
+          NO_MOISTURE_RISE_WARN: isEn ? `${zonePrefixEn}: Soil moisture did not rise after watering (retry scheduled).` : `${zonePrefixVi}: Độ ẩm không tăng sau khi tưới (sẽ tự thử lại).`,
+          NO_MOISTURE_RISE_LOCKED: isEn ? `${zonePrefixEn}: Fault locked — moisture failed to rise twice!` : `${zonePrefixVi}: KHÓA LỖI — 2 lần tưới liên tiếp không tăng ẩm!`,
         };
-        const msg = alertTextMap[code] || `ESP32 [${code}] tại Van ${zNum}`;
+        const msg = alertTextMap[code] || (zNum > 0
+          ? (isEn ? `ESP32 [${code}] at Valve ${zNum}` : `ESP32 [${code}] tại Van ${zNum}`)
+          : `ESP32 [${code}] (${zonePrefixVi})`);
         pushAlert(data.level || 'WARN', code, zNum, msg);
         if (alertTextMap[code]) showToast(msg);
         renderAll();
@@ -646,12 +661,14 @@ function showAuthOverlay(errMsg = '') {
   if (!overlay) return;
   const userEl = document.getElementById('loginUsername');
   const passEl = document.getElementById('loginPassword');
+  const rememberEl = document.getElementById('loginRememberMe');
   const errEl = document.getElementById('loginErrorMsg');
   const submitBtn = document.getElementById('loginSubmitBtn');
 
   if (!errMsg) {
     if (userEl) userEl.value = '';
     if (passEl) passEl.value = '';
+    if (rememberEl) rememberEl.checked = Boolean(state.rememberMe);
   }
   if (submitBtn) {
     submitBtn.disabled = false;
@@ -688,9 +705,15 @@ function hideAuthOverlay() {
 function logoutAuth() {
   disconnectMqtt();
   state.loggedIn = false;
+  state.rememberMe = false;
   state.simMode = false;
   state.mqttConfig.username = '';
   state.mqttConfig.password = '';
+  try {
+    sessionStorage.removeItem(SESSION_CRED_KEY);
+  } catch {
+    // ignore sessionStorage errors
+  }
   resetLiveTelemetryForRealMode(true);
   saveState();
   rebuildCharts();

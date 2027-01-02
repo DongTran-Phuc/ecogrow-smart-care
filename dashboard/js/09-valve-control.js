@@ -1,7 +1,7 @@
 /* =========================================================
  * MODULE 09: ĐIỀU KHIỂN VAN & DỪNG KHẨN CẤP (E-STOP)
- * Nhiệm vụ: Bật/tắt van thủ công, quản lý chế độ dừng khẩn cấp
- * (Emergency Stop - E-Stop) toàn hệ thống và tính lưu lượng nước tức thời.
+ * Nhiệm vụ: Bật/tắt van thủ công và quản lý chế độ dừng khẩn cấp
+ * (Emergency Stop - E-Stop) toàn hệ thống.
  * ========================================================= */
 
 // ---------------- Valve Control ----------------
@@ -47,7 +47,6 @@ function toggleValve(zoneId, forceOpen = null, customDuration = null, source = '
   }
 
   publishValveCommand(zone.id, zone.isOpen, durMin);
-  recalcFlow();
   saveState();
   renderAll();
 }
@@ -88,6 +87,11 @@ function updateEmergencyStopBtnDom() {
 
 // Kích hoạt dừng khẩn cấp toàn bộ van trong khoảng thời gian quy định và ghi cảnh báo.
 function activateEmergencyStop(durationSec = 900) {
+  if (!state.simMode && (!mqttConnected || !state.esp.online)) {
+    showToast(t('valve.offlineBlockToast'), 'error');
+    renderAll();
+    return;
+  }
   let stopped = 0;
   state.emergencyStopUntil = Date.now() + durationSec * 1000;
   state.zones.forEach((z) => {
@@ -109,7 +113,6 @@ function activateEmergencyStop(durationSec = 900) {
     }
   });
   publishEmergencyStopCommand(true, durationSec);
-  recalcFlow();
   saveState();
   renderAll();
   addLog('valve', `DỪNG KHẨN CẤP toàn bộ van (${stopped} van đã đóng, khóa tạm 15 phút).`);
@@ -119,7 +122,7 @@ function activateEmergencyStop(durationSec = 900) {
 // Khôi phục cho phép hàng đợi tưới tự động chạy lại sau khi gỡ dừng khẩn cấp.
 function resumeQueuedAfterEmergencyStop() {
   if (isEmergencyStopActive() || isAnyZoneLockedV2()) return;
-  if (state.simMode || state.mode !== 'manual') {
+  if (state.simMode) {
     dispatchQueuedZonesV2();
   }
 }
@@ -133,7 +136,6 @@ function clearEmergencyStop(autoExpired = false) {
     publishEmergencyStopCommand(false, 0);
   }
   resumeQueuedAfterEmergencyStop();
-  recalcFlow();
   saveState();
   renderAll();
   addLog(
@@ -166,10 +168,4 @@ function emergencyStopAll() {
       onConfirm: () => activateEmergencyStop(15 * 60),
     });
   }
-}
-
-// Tính lại tổng lưu lượng nước tức thời dựa trên các van đang mở ở chế độ mô phỏng.
-function recalcFlow() {
-  const totalFlow = state.zones.reduce((sum, z) => sum + (z.isOpen ? z.flowLpm : 0), 0);
-  state.sensors.flowRate = Math.round(totalFlow * 10) / 10;
 }

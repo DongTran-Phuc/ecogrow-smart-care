@@ -125,6 +125,15 @@
 /** @brief Extra watering duration percentage applied during hot weather (%). */
 #define WEATHER_HOT_BOOST_PCT           (25U)
 
+/** @brief Cool ambient temperature threshold for weather duration reduction (C). */
+#define WEATHER_COOL_TEMP_C             (22)
+
+/** @brief High air humidity threshold for weather duration reduction (%). */
+#define WEATHER_COOL_HUM_PCT            (80U)
+
+/** @brief Watering duration reduction percentage during cool/humid weather (%). */
+#define WEATHER_COOL_REDUCE_PCT         (30U)
+
 /** @brief Midday heat protection start hour (24h local time). */
 #define MIDDAY_GUARD_START_HOUR         (11U)
 
@@ -155,9 +164,6 @@
 
 /** @brief Number of recent days kept locally in ESP32 NVS ring buffer. */
 #define HISTORY_LOCAL_DAYS              (7U)
-
-/** @brief Number of rotating daily retained slots on MQTT broker (d/01..d/31). */
-#define HISTORY_BROKER_SLOTS            (31U)
 
 /** @brief Sentinel value indicating missing/disabled/invalid hourly soil reading. */
 #define HISTORY_SOIL_UNSET              (-1)

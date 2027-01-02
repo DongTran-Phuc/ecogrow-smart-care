@@ -72,6 +72,9 @@ typedef struct
     uint8_t  emergency_dry_pct;
     bool     sequential_queue;
     bool     midday_guard;
+    bool     skip_rain;
+    bool     hot_boost;
+    bool     cool_reduce;
 } irrigation_sys_config_t;
 
 /** @brief Cached weather forecast snapshot (updated online, preserved offline). */
@@ -115,6 +118,7 @@ typedef struct
     bool          rain_detected;
     bool          pending_remain;
     bool          infiltration_from_prime;
+    bool          manual_override;
 } irrigation_zone_t;
 
 /** @brief Top-level controller state holding all zones and v2 settings. */

@@ -778,6 +778,94 @@ static void test_zone_remaining_sec_and_manual_phase(void)
     assert(irrigation_get_zone_phase_remaining_sec(&ctrl, 0U, 62000UL) == 0UL);
 }
 
+static void test_manual_override_and_timer_phase_reset(void)
+{
+    irrigation_ctrl_t ctrl;
+    uint8_t soils[IRRIGATION_ZONE_COUNT] = { 90U, 30U, 60U, 60U, 60U, 60U };
+    uint8_t changed = 0U;
+    uint8_t faults = 0U;
+    uint8_t expired = 0U;
+
+    assert(irrigation_ctrl_init(&ctrl) == IRRIGATION_OK);
+
+    /* Manual open while soil (90%) >= max_moisture (72%): must NOT auto-close on step */
+    assert(irrigation_set_valve(&ctrl, 0U, VALVE_OPEN, 5U, 1000UL) == IRRIGATION_OK);
+    assert(ctrl.zones[0].manual_override == true);
+    assert(irrigation_step(&ctrl, soils, 2000UL, &changed, &faults) == IRRIGATION_OK);
+    assert(ctrl.zones[0].state == VALVE_OPEN);
+    assert(ctrl.zones[0].phase == PHASE_WATER_FULL);
+    assert(changed == 0U);
+
+    /* Manual expiry via irrigation_step goes straight to PHASE_IDLE (no CHECK_INFILTRATION) */
+    assert(irrigation_step(&ctrl, soils, 1000UL + (5UL * MS_PER_MINUTE), &changed, &faults) == IRRIGATION_OK);
+    assert(ctrl.zones[0].state == VALVE_CLOSED);
+    assert(ctrl.zones[0].phase == PHASE_IDLE);
+    assert(ctrl.zones[0].manual_override == false);
+    assert(faults == 0U);
+
+    /* Manual expiry via irrigation_update_timers resets phase to PHASE_IDLE */
+    assert(irrigation_set_valve(&ctrl, 0U, VALVE_OPEN, 2U, 10000UL) == IRRIGATION_OK);
+    assert(irrigation_update_timers(&ctrl, 10000UL + (2UL * MS_PER_MINUTE), &expired) == IRRIGATION_OK);
+    assert(expired == 1U);
+    assert(ctrl.zones[0].state == VALVE_CLOSED);
+    assert(ctrl.zones[0].phase == PHASE_IDLE);
+    assert(ctrl.zones[0].manual_override == false);
+
+    /* Auto-mode zone must NOT be prematurely expired by irrigation_update_timers */
+    assert(irrigation_request_zone_cycle(&ctrl, 1U, 20000UL, NULL) == IRRIGATION_OK);
+    assert(irrigation_step(&ctrl, soils, 20000UL, &changed, &faults) == IRRIGATION_OK);
+    assert(ctrl.zones[1].state == VALVE_OPEN);
+    assert(ctrl.zones[1].manual_override == false);
+    assert(irrigation_update_timers(&ctrl, 20000UL + (60UL * MS_PER_MINUTE), &expired) == IRRIGATION_OK);
+    assert(expired == 0U);
+    assert(ctrl.zones[1].state == VALVE_OPEN);
+}
+
+static void test_weather_rule_flags(void)
+{
+    irrigation_ctrl_t ctrl;
+    uint8_t soils[IRRIGATION_ZONE_COUNT] = { 30U, 60U, 60U, 60U, 60U, 60U };
+    uint8_t changed = 0U;
+    uint8_t faults = 0U;
+
+    /* skip_rain = false -> must run FULL instead of PRIME even at 90% rain probability */
+    assert(irrigation_ctrl_init(&ctrl) == IRRIGATION_OK);
+    ctrl.zones[0].auto_duration_min = 10U;
+    ctrl.sys_cfg.skip_rain = false;
+    assert(irrigation_update_weather(&ctrl, true, 90U, 26, 65U, 0UL) == IRRIGATION_OK);
+    assert(irrigation_request_zone_cycle(&ctrl, 0U, 0UL, NULL) == IRRIGATION_OK);
+    assert(irrigation_step(&ctrl, soils, 0UL, &changed, &faults) == IRRIGATION_OK);
+    assert(ctrl.zones[0].phase == PHASE_WATER_FULL);
+    assert(ctrl.zones[0].duration_ms == 600UL * MS_PER_SECOND);
+
+    /* hot_boost = false -> no +25% boost at 38C */
+    assert(irrigation_ctrl_init(&ctrl) == IRRIGATION_OK);
+    ctrl.zones[0].auto_duration_min = 10U;
+    ctrl.sys_cfg.hot_boost = false;
+    assert(irrigation_update_weather(&ctrl, true, 10U, 38, 50U, 0UL) == IRRIGATION_OK);
+    assert(irrigation_request_zone_cycle(&ctrl, 0U, 0UL, NULL) == IRRIGATION_OK);
+    assert(irrigation_step(&ctrl, soils, 0UL, &changed, &faults) == IRRIGATION_OK);
+    assert(ctrl.zones[0].duration_ms == 600UL * MS_PER_SECOND);
+
+    /* cool_reduce = true -> -30% at 20C and 85% humidity */
+    assert(irrigation_ctrl_init(&ctrl) == IRRIGATION_OK);
+    ctrl.zones[0].auto_duration_min = 10U;
+    ctrl.sys_cfg.cool_reduce = true;
+    assert(irrigation_update_weather(&ctrl, true, 10U, 20, 85U, 0UL) == IRRIGATION_OK);
+    assert(irrigation_request_zone_cycle(&ctrl, 0U, 0UL, NULL) == IRRIGATION_OK);
+    assert(irrigation_step(&ctrl, soils, 0UL, &changed, &faults) == IRRIGATION_OK);
+    assert(ctrl.zones[0].duration_ms == 420UL * MS_PER_SECOND);
+
+    /* cool_reduce = false -> keeps full 600s */
+    assert(irrigation_ctrl_init(&ctrl) == IRRIGATION_OK);
+    ctrl.zones[0].auto_duration_min = 10U;
+    ctrl.sys_cfg.cool_reduce = false;
+    assert(irrigation_update_weather(&ctrl, true, 10U, 20, 85U, 0UL) == IRRIGATION_OK);
+    assert(irrigation_request_zone_cycle(&ctrl, 0U, 0UL, NULL) == IRRIGATION_OK);
+    assert(irrigation_step(&ctrl, soils, 0UL, &changed, &faults) == IRRIGATION_OK);
+    assert(ctrl.zones[0].duration_ms == 600UL * MS_PER_SECOND);
+}
+
 int main(void)
 {
     test_init_and_null_guards();
@@ -797,6 +885,8 @@ int main(void)
     test_history_hourly_soil_mean_and_invalid();
     test_history_json_format_and_size();
     test_zone_remaining_sec_and_manual_phase();
+    test_manual_override_and_timer_phase_reset();
+    test_weather_rule_flags();
 
     (void)printf("ALL MISRA-C v2 IRRIGATION TESTS PASSED (%u zones).\n",
                  (unsigned int)IRRIGATION_ZONE_COUNT);

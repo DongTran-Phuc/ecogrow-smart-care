@@ -149,7 +149,14 @@ static uint32_t s_last_mqtt_retry_ms = 0UL;
 static uint32_t s_last_weather_ms = 0UL;
 static uint32_t s_last_sched_check_ms = 0UL;
 
-static bool s_auto_mode = true;
+typedef enum
+{
+    OP_MODE_AUTO = 0,
+    OP_MODE_SCHEDULE = 1,
+    OP_MODE_MANUAL = 2
+} op_mode_t;
+
+static op_mode_t s_op_mode = OP_MODE_AUTO;
 static bool s_wifi_begin_called = false;
 static bool s_ntp_configured = false;
 static bool s_was_offline = false;
@@ -199,6 +206,7 @@ static void start_wifi_portal(void);
 static void stop_wifi_portal(void);
 static void poll_wifi_reset_button(uint32_t now_ms);
 static void poll_wifi_portal(uint32_t now_ms);
+static const char *op_mode_to_str(op_mode_t mode);
 static const char *phase_to_str(zone_phase_t phase);
 static const char *fault_to_str(fault_code_t fault);
 static void mqtt_message_callback(char *topic, byte *payload, unsigned int length);
@@ -490,7 +498,9 @@ static void flush_alert_queue(void)
                                "{\"level\":\"%s\",\"code\":\"%s\",\"zone\":%u,\"uptime\":%lu}",
                                s_alert_queue[s_alert_head].level,
                                s_alert_queue[s_alert_head].code,
-                               (unsigned int)(s_alert_queue[s_alert_head].zone_id + 1U),
+                               (s_alert_queue[s_alert_head].zone_id == (uint8_t)IRRIGATION_NO_ACTIVE_ZONE)
+                                   ? 0U
+                                   : (unsigned int)(s_alert_queue[s_alert_head].zone_id + 1U),
                                (unsigned long)s_alert_queue[s_alert_head].uptime_sec);
         if ((written <= 0) || ((size_t)written >= sizeof(s_mqtt_tx_buf)))
         {
@@ -523,6 +533,10 @@ static void save_config_to_nvs(void)
         s_prefs.putUChar("emg_dry", s_ctrl.sys_cfg.emergency_dry_pct);
         s_prefs.putBool("seq_q", s_ctrl.sys_cfg.sequential_queue);
         s_prefs.putBool("mid_grd", s_ctrl.sys_cfg.midday_guard);
+        s_prefs.putBool("skip_rn", s_ctrl.sys_cfg.skip_rain);
+        s_prefs.putBool("hot_bst", s_ctrl.sys_cfg.hot_boost);
+        s_prefs.putBool("cool_rd", s_ctrl.sys_cfg.cool_reduce);
+        s_prefs.putUChar("op_mode", (uint8_t)s_op_mode);
         s_prefs.putFloat("lat", s_weather_lat);
         s_prefs.putFloat("lon", s_weather_lon);
 
@@ -570,6 +584,15 @@ static void load_config_from_nvs(void)
         cfg.emergency_dry_pct = s_prefs.getUChar("emg_dry", cfg.emergency_dry_pct);
         cfg.sequential_queue = s_prefs.getBool("seq_q", cfg.sequential_queue);
         cfg.midday_guard = s_prefs.getBool("mid_grd", cfg.midday_guard);
+        cfg.skip_rain = s_prefs.getBool("skip_rn", cfg.skip_rain);
+        cfg.hot_boost = s_prefs.getBool("hot_bst", cfg.hot_boost);
+        cfg.cool_reduce = s_prefs.getBool("cool_rd", cfg.cool_reduce);
+        {
+            uint8_t saved_mode = s_prefs.getUChar("op_mode", (uint8_t)OP_MODE_AUTO);
+            s_op_mode = (saved_mode <= (uint8_t)OP_MODE_MANUAL)
+                            ? (op_mode_t)saved_mode
+                            : OP_MODE_AUTO;
+        }
         s_weather_lat = s_prefs.getFloat("lat", s_weather_lat);
         s_weather_lon = s_prefs.getFloat("lon", s_weather_lon);
         (void)irrigation_set_sys_config(&s_ctrl, &cfg);
@@ -1273,6 +1296,17 @@ static void poll_wifi_portal(uint32_t now_ms)
     }
 }
 
+static const char *op_mode_to_str(op_mode_t mode)
+{
+    switch (mode)
+    {
+        case OP_MODE_SCHEDULE: return "schedule";
+        case OP_MODE_MANUAL:   return "manual";
+        case OP_MODE_AUTO:
+        default:               return "auto";
+    }
+}
+
 static const char *phase_to_str(zone_phase_t phase)
 {
     switch (phase)
@@ -1396,6 +1430,22 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                 uint16_t dur_min = (uint16_t)(doc["durationMin"] | DEFAULT_WATERING_MIN);
                 bool changed_mode = false;
 
+                if (doc.containsKey("relayGpio"))
+                {
+                    uint8_t r_pin = (uint8_t)(doc["relayGpio"] | 0U);
+                    if (is_valid_relay_gpio(r_pin) && (r_pin != s_relay_pins[zone_idx]))
+                    {
+                        (void)irrigation_set_valve(&s_ctrl, zone_idx, VALVE_CLOSED, 0U, now_ms);
+                        apply_valve_gpio(zone_idx, false);
+                        s_relay_pins[zone_idx] = r_pin;
+                        pinMode(r_pin, OUTPUT);
+                        digitalWrite(r_pin, (uint8_t)RELAY_INACTIVE_LEVEL);
+                    }
+                    if (is_valid_relay_gpio(r_pin))
+                    {
+                        s_zone_enabled[zone_idx] = true;
+                    }
+                }
                 if (doc.containsKey("hasSensor"))
                 {
                     s_zone_has_sensor[zone_idx] = doc["hasSensor"].as<bool>();
@@ -1406,6 +1456,14 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                         s_soil_raw_last[zone_idx] = 0U;
                     }
                     changed_mode = true;
+                }
+                if (doc.containsKey("sensorGpio") && s_zone_has_sensor[zone_idx])
+                {
+                    uint8_t s_pin = (uint8_t)(doc["sensorGpio"] | 0U);
+                    if (is_valid_sensor_gpio(s_pin))
+                    {
+                        s_sensor_pins[zone_idx] = s_pin;
+                    }
                 }
                 if (doc.containsKey("smartMode") || changed_mode)
                 {
@@ -1512,7 +1570,20 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
             if (strcmp(sub, "mode/set") == 0)
             {
                 const char *mode_str = doc["mode"] | "auto";
-                s_auto_mode = (strncmp(mode_str, "auto", 5U) == 0);
+                if (strncmp(mode_str, "manual", 7U) == 0)
+                {
+                    s_op_mode = OP_MODE_MANUAL;
+                }
+                else if (strncmp(mode_str, "schedule", 9U) == 0)
+                {
+                    s_op_mode = OP_MODE_SCHEDULE;
+                }
+                else
+                {
+                    s_op_mode = OP_MODE_AUTO;
+                }
+                save_config_to_nvs();
+                s_force_state_publish = true;
             }
 
             if (strcmp(sub, "system/config") == 0)
@@ -1527,14 +1598,32 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                 cfg.emergency_dry_pct = (uint8_t)(doc["emergencyDryPct"] | DEFAULT_EMERGENCY_DRY_PCT);
                 cfg.sequential_queue = doc["sequentialQueue"] | true;
                 cfg.midday_guard = doc["middayGuard"] | true;
+                cfg.skip_rain = doc["skipRain"] | cfg.skip_rain;
+                cfg.hot_boost = doc["hotBoost"] | cfg.hot_boost;
+                cfg.cool_reduce = doc["coolReduce"] | cfg.cool_reduce;
 
+                bool coords_changed = false;
                 if (doc.containsKey("lat"))
                 {
-                    s_weather_lat = doc["lat"].as<float>();
+                    float next_lat = doc["lat"].as<float>();
+                    if ((next_lat > s_weather_lat + 0.0005f) || (next_lat < s_weather_lat - 0.0005f))
+                    {
+                        s_weather_lat = next_lat;
+                        coords_changed = true;
+                    }
                 }
                 if (doc.containsKey("lon"))
                 {
-                    s_weather_lon = doc["lon"].as<float>();
+                    float next_lon = doc["lon"].as<float>();
+                    if ((next_lon > s_weather_lon + 0.0005f) || (next_lon < s_weather_lon - 0.0005f))
+                    {
+                        s_weather_lon = next_lon;
+                        coords_changed = true;
+                    }
+                }
+                if (coords_changed)
+                {
+                    s_last_weather_ms = 0UL;
                 }
 
                 if (irrigation_set_sys_config(&s_ctrl, &cfg) == IRRIGATION_OK)
@@ -1543,7 +1632,7 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                 }
                 else
                 {
-                    queue_alert("WARN", "INVALID_SYS_CONFIG", 0U, now_ms);
+                    queue_alert("WARN", "INVALID_SYS_CONFIG", (uint8_t)IRRIGATION_NO_ACTIVE_ZONE, now_ms);
                 }
             }
 
@@ -1557,13 +1646,13 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                     uint8_t changed_mask = 0U;
                     (void)irrigation_emergency_stop_all(&s_ctrl, dur_sec, now_ms, &changed_mask);
                     sync_all_valve_gpios();
-                    queue_alert("WARN", "EMERGENCY_STOP", 0U, now_ms);
+                    queue_alert("WARN", "EMERGENCY_STOP", (uint8_t)IRRIGATION_NO_ACTIVE_ZONE, now_ms);
                     s_force_state_publish = true;
                 }
                 else
                 {
                     (void)irrigation_clear_emergency_stop(&s_ctrl);
-                    queue_alert("INFO", "EMERGENCY_STOP_CLEARED", 0U, now_ms);
+                    queue_alert("INFO", "EMERGENCY_STOP_CLEARED", (uint8_t)IRRIGATION_NO_ACTIVE_ZONE, now_ms);
                     s_force_state_publish = true;
                 }
             }
@@ -1577,23 +1666,21 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                 if (irrigation_reset_fault(&s_ctrl, z_idx, reset_all) == IRRIGATION_OK)
                 {
                     sync_all_valve_gpios();
-                    queue_alert("INFO", "FAULT_RESET", z_idx, now_ms);
+                    queue_alert("INFO",
+                                "FAULT_RESET",
+                                reset_all ? (uint8_t)IRRIGATION_NO_ACTIVE_ZONE : z_idx,
+                                now_ms);
+                    s_force_state_publish = true;
                 }
             }
 
             if ((strcmp(sub, "hardware/config") == 0) && doc["zones"].is<JsonArray>())
             {
+                bool next_enabled[IRRIGATION_ZONE_COUNT] = { false, false, false, false, false, false };
+                uint8_t next_relay[IRRIGATION_ZONE_COUNT] = { 0U, 0U, 0U, 0U, 0U, 0U };
+                bool next_has_sensor[IRRIGATION_ZONE_COUNT] = { false, false, false, false, false, false };
+                uint8_t next_sensor[IRRIGATION_ZONE_COUNT] = { 0U, 0U, 0U, 0U, 0U, 0U };
                 uint8_t z_i = 0U;
-                for (z_i = 0U; z_i < IRRIGATION_ZONE_COUNT; z_i++)
-                {
-                    (void)irrigation_set_valve(&s_ctrl, z_i, VALVE_CLOSED, 1U, now_ms);
-                    apply_valve_gpio(z_i, false);
-                    s_zone_enabled[z_i] = false;
-                    s_zone_has_sensor[z_i] = false;
-                    s_sensor_pins[z_i] = 0U;
-                    s_soil_sensor_valid[z_i] = false;
-                    s_soil_raw_last[z_i] = 0U;
-                }
 
                 JsonArray zarr = doc["zones"].as<JsonArray>();
                 for (JsonObject item : zarr)
@@ -1606,20 +1693,48 @@ static void mqtt_message_callback(char *topic, byte *payload, unsigned int lengt
                         uint8_t s_pin = (uint8_t)(item["s"] | 0U);
                         if (is_valid_relay_gpio(r_pin))
                         {
-                            s_zone_enabled[idx] = true;
-                            s_relay_pins[idx] = r_pin;
-                            pinMode(r_pin, OUTPUT);
-                            digitalWrite(r_pin, (uint8_t)RELAY_INACTIVE_LEVEL);
+                            next_enabled[idx] = true;
+                            next_relay[idx] = r_pin;
                             if (is_valid_sensor_gpio(s_pin))
                             {
-                                s_zone_has_sensor[idx] = true;
-                                s_sensor_pins[idx] = s_pin;
+                                next_has_sensor[idx] = true;
+                                next_sensor[idx] = s_pin;
                             }
                         }
                     }
                 }
+
                 for (z_i = 0U; z_i < IRRIGATION_ZONE_COUNT; z_i++)
                 {
+                    bool was_enabled = s_zone_enabled[z_i];
+                    uint8_t old_relay = s_relay_pins[z_i];
+                    bool relay_changed = (!next_enabled[z_i]) || (next_relay[z_i] != old_relay);
+
+                    if (relay_changed)
+                    {
+                        (void)irrigation_set_valve(&s_ctrl, z_i, VALVE_CLOSED, 0U, now_ms);
+                        apply_valve_gpio(z_i, false);
+                    }
+
+                    s_zone_enabled[z_i] = next_enabled[z_i];
+                    if (next_enabled[z_i])
+                    {
+                        s_relay_pins[z_i] = next_relay[z_i];
+                        if ((!was_enabled) || (next_relay[z_i] != old_relay))
+                        {
+                            pinMode(next_relay[z_i], OUTPUT);
+                            digitalWrite(next_relay[z_i], (uint8_t)RELAY_INACTIVE_LEVEL);
+                        }
+                    }
+
+                    s_zone_has_sensor[z_i] = next_has_sensor[z_i];
+                    s_sensor_pins[z_i] = next_has_sensor[z_i] ? next_sensor[z_i] : 0U;
+                    if (!next_has_sensor[z_i])
+                    {
+                        s_soil_sensor_valid[z_i] = false;
+                        s_soil_raw_last[z_i] = 0U;
+                    }
+
                     (void)irrigation_set_zone_mode(&s_ctrl,
                                                    z_i,
                                                    s_ctrl.zones[z_i].smart_mode,
@@ -1743,7 +1858,7 @@ static void ensure_network_nonblocking(uint32_t now_ms)
         if (!s_was_offline)
         {
             s_was_offline = true;
-            queue_alert("WARN", "NETWORK_OFFLINE", 0U, now_ms);
+            queue_alert("WARN", "NETWORK_OFFLINE", (uint8_t)IRRIGATION_NO_ACTIVE_ZONE, now_ms);
         }
         if ((!s_portal_active) &&
             ((uint32_t)(now_ms - s_wifi_offline_since_ms) >= WIFI_PORTAL_FAIL_FALLBACK_MS))
@@ -1841,7 +1956,7 @@ static void ensure_network_nonblocking(uint32_t now_ms)
             if (s_was_offline)
             {
                 s_was_offline = false;
-                queue_alert("INFO", "NETWORK_RESTORED", 0U, now_ms);
+                queue_alert("INFO", "NETWORK_RESTORED", (uint8_t)IRRIGATION_NO_ACTIVE_ZONE, now_ms);
             }
             flush_alert_queue();
         }
@@ -1881,11 +1996,17 @@ static void maybe_fetch_weather(uint32_t now_ms)
                    (double)s_weather_lat,
                    (double)s_weather_lon);
 
+    WiFiClientSecure weather_tls;
+    weather_tls.setInsecure();
+    weather_tls.setTimeout(3U);
+
     HTTPClient http;
     http.setTimeout(3500U);
-    if (http.begin(url))
+    (void)esp_task_wdt_reset();
+    if (http.begin(weather_tls, url))
     {
         int code = http.GET();
+        (void)esp_task_wdt_reset();
         if (code == 200)
         {
 #if ARDUINOJSON_VERSION_MAJOR >= 7
@@ -1902,6 +2023,7 @@ static void maybe_fetch_weather(uint32_t now_ms)
             }
         }
         http.end();
+        (void)esp_task_wdt_reset();
     }
 }
 
@@ -1910,7 +2032,7 @@ static void evaluate_local_schedules(uint32_t now_ms)
     struct tm timeinfo;
     uint8_t idx = 0U;
 
-    if ((!s_auto_mode) ||
+    if ((s_op_mode == OP_MODE_MANUAL) ||
         s_ctrl.emergency_stop_active ||
         ((uint32_t)(now_ms - s_last_sched_check_ms) < SCHEDULE_CHECK_INTERVAL_MS))
     {
@@ -2022,9 +2144,10 @@ static void publish_telemetry_and_state(uint32_t now_ms, const uint8_t * const s
     written = snprintf(
         s_mqtt_tx_buf,
         sizeof(s_mqtt_tx_buf),
-        "{\"uptime\":%lu,\"weatherValid\":%s,\"rainProb\":%u,"
+        "{\"mode\":\"%s\",\"uptime\":%lu,\"weatherValid\":%s,\"rainProb\":%u,"
         "\"emergencyStop\":%s,\"emergencyRemainingSec\":%lu,"
         "\"activeQueueZone\":%u,\"zones\":[",
+        op_mode_to_str(s_op_mode),
         (unsigned long)(now_ms / MS_PER_SECOND),
         s_ctrl.weather.valid ? "true" : "false",
         (unsigned int)s_ctrl.weather.rain_prob_pct,
@@ -2159,7 +2282,7 @@ void loop(void)
     if ((irrigation_update_emergency_stop(&s_ctrl, now_ms, &estop_expired) == IRRIGATION_OK) &&
         estop_expired)
     {
-        queue_alert("INFO", "EMERGENCY_STOP_EXPIRED", 0U, now_ms);
+        queue_alert("INFO", "EMERGENCY_STOP_EXPIRED", (uint8_t)IRRIGATION_NO_ACTIVE_ZONE, now_ms);
         s_force_state_publish = true;
     }
 
@@ -2199,7 +2322,7 @@ void loop(void)
             }
         }
 
-        if (s_auto_mode)
+        if (s_op_mode != OP_MODE_MANUAL)
         {
             if (irrigation_step(&s_ctrl, soils, now_ms, &valve_changed, &fault_events) == IRRIGATION_OK)
             {

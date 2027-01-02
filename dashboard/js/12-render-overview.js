@@ -482,6 +482,7 @@ function renderMqttView() {
   renderEspConnectionUi();
 
   const prefix = state.mqttConfig.topicPrefix.replace(/\/+$/, '');
+  const isEn = getLang() === 'en';
   const topics = [
     { role: t('mqtt.topicSensors'), topic: `${prefix}/sensors` },
     { role: t('hist.mqttTopicHistory'), topic: `${prefix}/history/d/{01..31}` },
@@ -493,6 +494,8 @@ function renderMqttView() {
     { role: t('mqtt.topicZoneMode'), topic: `${prefix}/zone/{id}/mode` },
     { role: t('mqtt.topicZoneCal'), topic: `${prefix}/zone/{id}/calibrate` },
     { role: t('mqtt.topicScheduleSet'), topic: `${prefix}/schedule/set` },
+    { role: isEn ? 'Web → ESP32 (Operating Mode)' : 'Web → ESP32 (Chế độ vận hành)', topic: `${prefix}/mode/set` },
+    { role: isEn ? 'Web → ESP32 (GPIO Pin Mapping)' : 'Web → ESP32 (Cấu hình chân GPIO)', topic: `${prefix}/hardware/config` },
     { role: 'Web → ESP32 (Tham số an toàn)', topic: `${prefix}/system/config` },
     { role: t('mqtt.topicEmergencyStop'), topic: `${prefix}/emergency/stop` },
     { role: 'Web → ESP32 (Reset khóa lỗi)', topic: `${prefix}/fault/reset` },

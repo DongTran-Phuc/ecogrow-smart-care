@@ -8,6 +8,8 @@
  * toàn bộ 15 module đã được trình duyệt tải xong.
  * ========================================================= */
 
+const SESSION_CRED_KEY = 'ecogrow_mqtt_session_v1';
+
 const DEFAULT_STATE = {
   theme: 'light',
   lang: 'vi',
@@ -15,6 +17,7 @@ const DEFAULT_STATE = {
   mode: 'auto', // 'auto' | 'schedule' | 'manual'
   simMode: false,
   loggedIn: false,
+  rememberMe: false,
   emergencyStopUntil: 0,
   city: 'hanoi',
   esp: {
@@ -23,13 +26,7 @@ const DEFAULT_STATE = {
     uptimeSec: 18420,
   },
   sensors: {
-    airTemp: 28.4,
     airHum: 68,
-    lightLux: 14200,
-    isRaining: false,
-    tankLevel: 84,
-    flowRate: 0,
-    dailyLiters: 42.5,
   },
   zones: [
     {
@@ -51,7 +48,6 @@ const DEFAULT_STATE = {
       defaultTime: '06:00',
       selectedDuration: 10,
       remainingSec: 0,
-      flowLpm: 6.5,
       phase: 'IDLE',
       phaseRemainingSec: 0,
       faultCode: 'NONE',
@@ -84,7 +80,6 @@ const DEFAULT_STATE = {
       defaultTime: '06:15',
       selectedDuration: 10,
       remainingSec: 0,
-      flowLpm: 5.2,
       phase: 'IDLE',
       phaseRemainingSec: 0,
       faultCode: 'NONE',
@@ -117,7 +112,6 @@ const DEFAULT_STATE = {
       defaultTime: '06:30',
       selectedDuration: 7,
       remainingSec: 0,
-      flowLpm: 3.8,
       phase: 'IDLE',
       phaseRemainingSec: 0,
       faultCode: 'NONE',
@@ -161,7 +155,6 @@ const DEFAULT_STATE = {
   mqttConfig: {
     brokerUrl: 'wss://m8f5efb6.ala.asia-southeast1.emqxsl.com:8084/mqtt',
     topicPrefix: 'ecogrow/esp32',
-    clientId: 'ecogrow_web_' + Math.random().toString(16).slice(2, 8),
     username: '',
     password: '',
   },
@@ -210,6 +203,25 @@ const schedAutoDraft = {
 };
 
 // ---------------- Persistence ----------------
+// Đọc thông tin phiên MQTT tạm thời từ sessionStorage (tự xóa khi đóng tab/trình duyệt).
+function readSessionMqttCreds() {
+  try {
+    const raw = sessionStorage.getItem(SESSION_CRED_KEY);
+    if (!raw) return null;
+    const sess = JSON.parse(raw);
+    if (sess && typeof sess.username === 'string' && typeof sess.password === 'string' && sess.username && sess.password) {
+      return {
+        username: sess.username,
+        password: sess.password,
+        loggedIn: Boolean(sess.loggedIn),
+      };
+    }
+  } catch {
+    // ignore sessionStorage errors
+  }
+  return null;
+}
+
 // Tải trạng thái hệ thống từ localStorage, hợp nhất với DEFAULT_STATE và kiểm tra hợp lệ từng vùng tưới.
 function loadState() {
   try {
@@ -222,8 +234,12 @@ function loadState() {
       fresh.esp.online = false;
       fresh.esp.rssi = null;
       fresh.esp.uptimeSec = 0;
-      fresh.sensors.flowRate = 0;
-      fresh.sensors.dailyLiters = 0;
+      const sess = readSessionMqttCreds();
+      if (sess) {
+        fresh.mqttConfig.username = sess.username;
+        fresh.mqttConfig.password = sess.password;
+        fresh.loggedIn = sess.loggedIn;
+      }
       return fresh;
     }
     const parsed = JSON.parse(raw);
@@ -253,6 +269,7 @@ function loadState() {
       sidebarCollapsed: Boolean(parsed.sidebarCollapsed),
       simMode: typeof parsed.simMode === 'boolean' ? parsed.simMode : false,
       loggedIn: Boolean(parsed.loggedIn),
+      rememberMe: Boolean(parsed.rememberMe),
       emergencyStopUntil: Number(parsed.emergencyStopUntil) || 0,
       zones: mergedZones,
       schedules: Array.isArray(parsed.schedules) ? parsed.schedules.filter((s) => zoneIdSet.has(s.zoneId)) : [],
@@ -265,6 +282,18 @@ function loadState() {
       mqttConfig: { ...DEFAULT_STATE.mqttConfig, ...(parsed.mqttConfig || {}) },
     };
     loaded.city = resolveCityKey(loaded.city);
+    if (!loaded.rememberMe) {
+      const sess = readSessionMqttCreds();
+      if (sess) {
+        loaded.mqttConfig.username = sess.username;
+        loaded.mqttConfig.password = sess.password;
+        loaded.loggedIn = sess.loggedIn;
+      } else {
+        loaded.mqttConfig.username = '';
+        loaded.mqttConfig.password = '';
+        loaded.loggedIn = false;
+      }
+    }
     if (!parsed.rainThresholdMigrated70 && loaded.rules.rainThreshold === 60) {
       loaded.rules.rainThreshold = 70;
       loaded.rainThresholdMigrated70 = true;
@@ -276,8 +305,6 @@ function loadState() {
       loaded.esp.online = false;
       loaded.esp.rssi = null;
       loaded.esp.uptimeSec = 0;
-      loaded.sensors.flowRate = 0;
-      loaded.sensors.dailyLiters = 0;
       loaded.alerts = [];
       loaded.schedules = loaded.schedules.filter((s) => !s.fromSim);
       if (!loaded.loggedIn) {
@@ -333,10 +360,44 @@ function loadState() {
   }
 }
 
-// Lưu toàn bộ đối tượng state hiện tại xuống localStorage (bỏ qua nếu vượt quota).
+// Lưu toàn bộ đối tượng state hiện tại xuống localStorage (chỉ lưu mật khẩu lâu dài khi bật Ghi nhớ đăng nhập; ngược lại lưu trong sessionStorage).
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (state.rememberMe) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      try {
+        sessionStorage.removeItem(SESSION_CRED_KEY);
+      } catch {
+        // ignore sessionStorage errors
+      }
+    } else {
+      const persisted = {
+        ...state,
+        loggedIn: false,
+        mqttConfig: {
+          ...state.mqttConfig,
+          username: '',
+          password: '',
+        },
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
+      try {
+        if (state.loggedIn && state.mqttConfig?.username && state.mqttConfig?.password) {
+          sessionStorage.setItem(
+            SESSION_CRED_KEY,
+            JSON.stringify({
+              username: state.mqttConfig.username,
+              password: state.mqttConfig.password,
+              loggedIn: true,
+            })
+          );
+        } else {
+          sessionStorage.removeItem(SESSION_CRED_KEY);
+        }
+      } catch {
+        // ignore sessionStorage errors
+      }
+    }
   } catch {
     // ignore storage quota errors
   }

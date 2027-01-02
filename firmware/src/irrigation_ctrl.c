@@ -101,6 +101,7 @@ static void reset_zone_runtime_fields(irrigation_zone_t * const zone)
         zone->rain_detected = false;
         zone->pending_remain = false;
         zone->infiltration_from_prime = false;
+        zone->manual_override = false;
     }
 }
 
@@ -135,9 +136,26 @@ static uint32_t compute_weather_adjusted_sec(const irrigation_ctrl_t * const ctr
             dur_sec = (uint32_t)DEFAULT_WATERING_MIN * SEC_PER_MINUTE;
         }
 
-        if ((ctrl->weather.valid) && (ctrl->weather.temp_c > (int16_t)WEATHER_HOT_TEMP_C))
+        if ((ctrl->weather.valid) &&
+            (ctrl->sys_cfg.hot_boost) &&
+            (ctrl->weather.temp_c > (int16_t)WEATHER_HOT_TEMP_C))
         {
             dur_sec = (uint32_t)((dur_sec * (100UL + (uint32_t)WEATHER_HOT_BOOST_PCT)) / 100UL);
+        }
+        else if ((ctrl->weather.valid) &&
+                 (ctrl->sys_cfg.cool_reduce) &&
+                 (ctrl->weather.temp_c < (int16_t)WEATHER_COOL_TEMP_C) &&
+                 (ctrl->weather.air_hum_pct > (uint8_t)WEATHER_COOL_HUM_PCT))
+        {
+            dur_sec = (uint32_t)((dur_sec * (100UL - (uint32_t)WEATHER_COOL_REDUCE_PCT)) / 100UL);
+            if (dur_sec < SEC_PER_MINUTE)
+            {
+                dur_sec = SEC_PER_MINUTE;
+            }
+        }
+        else
+        {
+            /* Keep base duration */
         }
 
         if (dur_sec > ctrl->sys_cfg.max_valve_on_sec)
@@ -186,6 +204,7 @@ static void close_zone_internal(irrigation_ctrl_t * const ctrl,
             ctrl->zones[zone_id].last_closed_ms = now_ms;
             ctrl->zones[zone_id].baseline_closed_moisture = soil_pct;
             ctrl->zones[zone_id].closed_baseline_valid = true;
+            ctrl->zones[zone_id].manual_override = false;
             if (ctrl->active_queue_zone == zone_id)
             {
                 ctrl->active_queue_zone = (uint8_t)IRRIGATION_NO_ACTIVE_ZONE;
@@ -272,20 +291,27 @@ static void step_active_watering(irrigation_ctrl_t * const ctrl,
     uint32_t phase_elapsed_ms = (uint32_t)(now_ms - zone->phase_start_ms);
     uint32_t hard_elapsed_ms = (uint32_t)(now_ms - zone->start_ms);
     uint32_t hard_limit_ms = ctrl->sys_cfg.max_valve_on_sec * MS_PER_SECOND;
-    bool hit_max_moisture = (zone->smart_mode && zone->has_sensor && (soil_pct >= zone->max_moisture_pct));
-    bool hit_duration = (phase_elapsed_ms >= zone->phase_duration_ms);
-    bool hit_hard_cap = (hard_elapsed_ms >= hard_limit_ms);
+    bool is_manual = zone->manual_override;
+    bool hit_max_moisture = (!is_manual) &&
+                            (zone->smart_mode && zone->has_sensor && (soil_pct >= zone->max_moisture_pct));
+    bool hit_duration = is_manual
+                            ? ((zone->phase_duration_ms > 0UL) && (phase_elapsed_ms >= zone->phase_duration_ms))
+                            : (phase_elapsed_ms >= zone->phase_duration_ms);
+    bool hit_hard_cap = (!is_manual) && (hard_elapsed_ms >= hard_limit_ms);
 
     if (hit_max_moisture || hit_duration || hit_hard_cap)
     {
         zone_phase_t prev_phase = zone->phase;
         close_zone_internal(ctrl, zone_id, soil_pct, now_ms, valve_changed_mask);
 
-        if ((prev_phase == PHASE_WATER_REMAIN) || (!zone->has_sensor))
+        if (is_manual || (prev_phase == PHASE_WATER_REMAIN) || (!zone->has_sensor))
         {
             zone->remaining_sec = 0UL;
-            zone->fault_count = 0U;
-            zone->fault_code = FAULT_NONE;
+            if (!is_manual)
+            {
+                zone->fault_count = 0U;
+                zone->fault_code = FAULT_NONE;
+            }
             zone->phase = PHASE_IDLE;
             zone->phase_start_ms = now_ms;
             zone->phase_duration_ms = 0UL;
@@ -597,6 +623,7 @@ static void step_queued_zone(irrigation_ctrl_t * const ctrl,
                                             ? compute_weather_adjusted_sec(ctrl, zone->auto_duration_min)
                                             : compute_fixed_sec(ctrl, zone->auto_duration_min));
             bool do_prime = use_smart &&
+                            (ctrl->sys_cfg.skip_rain) &&
                             (ctrl->weather.valid) &&
                             (ctrl->weather.rain_prob_pct >= ctrl->sys_cfg.rain_prob_threshold_pct) &&
                             (soil_pct < zone->min_moisture_pct);
@@ -671,6 +698,9 @@ irrigation_status_t irrigation_ctrl_init(irrigation_ctrl_t * const ctrl)
         ctrl->sys_cfg.emergency_dry_pct = (uint8_t)DEFAULT_EMERGENCY_DRY_PCT;
         ctrl->sys_cfg.sequential_queue = true;
         ctrl->sys_cfg.midday_guard = true;
+        ctrl->sys_cfg.skip_rain = true;
+        ctrl->sys_cfg.hot_boost = true;
+        ctrl->sys_cfg.cool_reduce = true;
 
         ctrl->weather.valid = false;
         ctrl->weather.rain_prob_pct = 0U;
@@ -929,6 +959,8 @@ irrigation_status_t irrigation_set_valve(irrigation_ctrl_t * const ctrl,
             ctrl->zones[zone_id].phase = PHASE_WATER_FULL;
             ctrl->zones[zone_id].phase_start_ms = now_ms;
             ctrl->zones[zone_id].phase_duration_ms = ctrl->zones[zone_id].duration_ms;
+            ctrl->zones[zone_id].moisture_before_water = ctrl->zones[zone_id].soil_pct;
+            ctrl->zones[zone_id].manual_override = true;
         }
         else
         {
@@ -941,6 +973,7 @@ irrigation_status_t irrigation_set_valve(irrigation_ctrl_t * const ctrl,
             ctrl->zones[zone_id].phase_duration_ms = 0UL;
             ctrl->zones[zone_id].remaining_sec = 0UL;
             ctrl->zones[zone_id].pending_remain = false;
+            ctrl->zones[zone_id].manual_override = false;
             if (ctrl->active_queue_zone == zone_id)
             {
                 ctrl->active_queue_zone = (uint8_t)IRRIGATION_NO_ACTIVE_ZONE;
@@ -969,6 +1002,7 @@ irrigation_status_t irrigation_update_timers(irrigation_ctrl_t * const ctrl,
         for (idx = 0U; idx < IRRIGATION_ZONE_COUNT; idx++)
         {
             if ((ctrl->zones[idx].state == VALVE_OPEN) &&
+                (ctrl->zones[idx].manual_override) &&
                 (ctrl->zones[idx].duration_ms > 0UL))
             {
                 elapsed_ms = now_ms - ctrl->zones[idx].start_ms;
@@ -978,6 +1012,12 @@ irrigation_status_t irrigation_update_timers(irrigation_ctrl_t * const ctrl,
                     ctrl->zones[idx].start_ms = 0UL;
                     ctrl->zones[idx].duration_ms = 0UL;
                     ctrl->zones[idx].last_closed_ms = now_ms;
+                    ctrl->zones[idx].phase = PHASE_IDLE;
+                    ctrl->zones[idx].phase_start_ms = now_ms;
+                    ctrl->zones[idx].phase_duration_ms = 0UL;
+                    ctrl->zones[idx].remaining_sec = 0UL;
+                    ctrl->zones[idx].pending_remain = false;
+                    ctrl->zones[idx].manual_override = false;
                     if (ctrl->active_queue_zone == idx)
                     {
                         ctrl->active_queue_zone = (uint8_t)IRRIGATION_NO_ACTIVE_ZONE;

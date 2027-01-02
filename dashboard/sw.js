@@ -6,7 +6,7 @@
  * ========================================================= */
 
 // Tên phiên bản cache (tăng số mỗi lần cập nhật để trình duyệt tự làm mới tệp).
-const CACHE_NAME = 'ecogrow-v44';
+const CACHE_NAME = 'ecogrow-v47';
 // Danh sách toàn bộ tệp cốt lõi cùng origin được tải trước khi cài Service Worker.
 const CORE_ASSETS = [
   './',

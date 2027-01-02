@@ -76,7 +76,6 @@ function resetFaults(zoneId = null) {
       ? `Fault lock cleared${zoneId ? ` for Valve ${zoneId}` : ' for all zones'}.`
       : `Đã xác nhận & mở khóa lỗi${zoneId ? ` cho Van ${zoneId}` : ' toàn hệ thống'}.`
   );
-  recalcFlow();
   saveState();
   renderAll();
   showToast(isEn ? 'Faults cleared!' : 'Đã reset lỗi hệ thống!');
@@ -95,6 +94,9 @@ function buildSystemConfigPayload() {
     emergencyDryPct: state.v2Config.emergencyDryPct,
     sequentialQueue: state.v2Config.sequentialQueue,
     middayGuard: Boolean(state.rules.middayGuard),
+    skipRain: Boolean(state.rules.skipRain),
+    hotBoost: Boolean(state.rules.hotBoost),
+    coolReduce: Boolean(state.rules.coolReduce),
     lat: city.lat,
     lon: city.lon,
   };
@@ -198,7 +200,6 @@ function advanceZoneV2BySeconds(z, dtSec) {
           const gain = Math.min(25, dtSec * 0.14);
           z.soilMoisture = Math.min(95, Math.round((z.soilMoisture + gain) * 10) / 10);
         }
-        state.sensors.dailyLiters = Math.round((state.sensors.dailyLiters + (z.flowLpm / 60) * dtSec) * 100) / 100;
       }
     }
 
@@ -380,7 +381,6 @@ function fastForwardSim(minutes) {
     dispatchQueuedZonesV2();
   }
   recordSimHourlyMoisture();
-  recalcFlow();
   saveState();
   updateChartsData();
   renderHistoryToolbarAndPills();
@@ -399,16 +399,16 @@ function runTick() {
     clearEmergencyStop(true);
   }
 
-  if (isEmergencyStopActive()) {
-    recalcFlow();
-    if (!document.hidden && !isThemeTransitioning) {
-      updateLiveTelemetryDom();
-      renderFaultBanner();
-    }
-    return;
-  }
+  const emergencyActive = isEmergencyStopActive();
 
   if (state.simMode) {
+    if (emergencyActive) {
+      if (!document.hidden && !isThemeTransitioning) {
+        updateLiveTelemetryDom();
+        renderFaultBanner();
+      }
+      return;
+    }
     state.zones.forEach((z) => {
       advanceZoneV2BySeconds(z, dtSec);
       if (z.hasSensor !== false && typeof z.soilMoisture === 'number' && !z.isOpen && z.phase === 'IDLE' && Math.random() < 0.06) {
@@ -490,15 +490,22 @@ function runTick() {
 
     // Connected to real ESP32: track smooth inflight seconds without rounding drift (authoritative total comes from /history/d/<DD>)
     let anyOpen = false;
-    state.zones.forEach((z) => {
-      if (z.isOpen) {
-        if (z.remainingSec > 0) z.remainingSec = Math.max(0, z.remainingSec - Math.round(dtSec));
-        if (mqttConnected && state.esp.online) {
-          liveWaterInflightSec += dtSec;
-          anyOpen = true;
+    if (!emergencyActive) {
+      state.zones.forEach((z) => {
+        if (z.isOpen) {
+          if (z.remainingSec > 0) z.remainingSec = Math.max(0, z.remainingSec - Math.round(dtSec));
+          if (mqttConnected && state.esp.online) {
+            liveWaterInflightSec += dtSec;
+            anyOpen = true;
+          }
+        } else if (
+          z.phaseRemainingSec > 0 &&
+          (z.phase === 'CHECK_INFILTRATION' || z.phase === 'WAIT_RAIN' || z.phase === 'FAULT_RETRY_WAIT')
+        ) {
+          z.phaseRemainingSec = Math.max(0, z.phaseRemainingSec - Math.round(dtSec));
         }
-      }
-    });
+      });
+    }
     if (anyOpen && nowMs - lastChartRefreshMs >= 5000) {
       lastChartRefreshMs = nowMs;
       updateChartsData();
@@ -508,7 +515,6 @@ function runTick() {
     }
   }
 
-  recalcFlow();
   if (!document.hidden && !isThemeTransitioning) {
     updateLiveTelemetryDom();
     renderFaultBanner();
@@ -534,8 +540,6 @@ function resetLiveTelemetryForRealMode(clearZones = false) {
   espOfflineAlerted = false;
   espOfflineReason = 'PROBE_TIMEOUT';
   pendingValveCmds.clear();
-  state.sensors.flowRate = 0;
-  state.sensors.dailyLiters = 0;
   state.alerts = [];
   liveWaterInflightSec = 0;
   lastWaterTickMs = Date.now();

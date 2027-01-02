@@ -817,6 +817,25 @@ body.auth-locked .mobile-bottom-nav {
   cursor: pointer;
 }
 
+.auth-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  width: fit-content;
+}
+
+.auth-remember input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 .auth-error {
   padding: 0.65rem 0.85rem;
   border-radius: 12px;

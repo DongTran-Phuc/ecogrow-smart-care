@@ -103,7 +103,18 @@ function initEvents() {
     const hasSensor = document.getElementById('addValveHasSensor').checked;
     const sensorGpio = hasSensor ? Number(document.getElementById('addValveSensorGpio').value) : null;
     const durationMin = Math.max(1, Math.min(120, Number(document.getElementById('addValveDuration').value) || 10));
-    const nextId = state.zones.reduce((mx, z) => Math.max(mx, Number(z.id) || 0), 0) + 1;
+    const usedIds = new Set(state.zones.map((z) => Number(z.id)));
+    let nextId = null;
+    for (let cand = 1; cand <= MAX_DYNAMIC_ZONES; cand += 1) {
+      if (!usedIds.has(cand)) {
+        nextId = cand;
+        break;
+      }
+    }
+    if (nextId === null) {
+      showToast(isEn ? `Maximum ${MAX_DYNAMIC_ZONES} valves supported.` : `Tối đa ${MAX_DYNAMIC_ZONES} van tưới.`, 'error');
+      return;
+    }
     const minsOffset = ((nextId - 1) % 6) * 15;
     const defHh = String(6 + Math.floor(minsOffset / 60)).padStart(2, '0');
     const defMm = String(minsOffset % 60).padStart(2, '0');
@@ -128,7 +139,6 @@ function initEvents() {
       defaultTime,
       selectedDuration: durationMin,
       remainingSec: 0,
-      flowLpm: 5.0,
       phase: 'IDLE',
       phaseRemainingSec: 0,
       faultCode: 'NONE',
@@ -145,6 +155,7 @@ function initEvents() {
 
     state.zones.push(newZone);
     ensureDefaultSchedulesForZone(newZone);
+    publishHardwareConfigToEsp();
     publishSchedulesToEsp();
     publishMqtt(`zone/${newZone.id}/config`, {
       name: newZone.name,
@@ -229,7 +240,23 @@ function initEvents() {
           resetHistoryRangeToLast7();
         } else {
           resetLiveTelemetryForRealMode(false);
+          publishHardwareConfigToEsp();
           publishSchedulesToEsp();
+          publishMqtt('mode/set', { mode: state.mode });
+          publishMqtt('system/config', buildSystemConfigPayload());
+          state.zones.forEach((z) => {
+            publishMqtt(`zone/${z.id}/config`, {
+              name: z.name,
+              plantType: z.plantType,
+              minMoisture: z.minMoisture,
+              maxMoisture: z.maxMoisture,
+              durationMin: z.selectedDuration,
+              relayGpio: z.relayGpio,
+              hasSensor: z.hasSensor !== false,
+              sensorGpio: z.hasSensor !== false ? z.sensorGpio : null,
+              smartMode: Boolean(z.smartMode),
+            });
+          });
           syncAppConfigToCloud();
         }
         applyLanguageStatic(false);
@@ -276,10 +303,14 @@ function initEvents() {
         state.mode = targetMode;
         let added = 0;
         if (targetMode === 'auto') {
-          state.zones.forEach((z) => (z.smartMode = z.hasSensor !== false));
+          state.zones.forEach((z) => {
+            z.smartMode = z.hasSensor !== false;
+            publishMqtt(`zone/${z.id}/mode`, { smartMode: Boolean(z.smartMode) });
+          });
         } else if (targetMode === 'schedule') {
           state.zones.forEach((z) => {
             z.smartMode = false;
+            publishMqtt(`zone/${z.id}/mode`, { smartMode: false });
             added += ensureDefaultSchedulesForZone(z);
           });
           publishSchedulesToEsp();
@@ -532,12 +563,22 @@ function initEvents() {
     fetchWeather();
   });
 
+  let weatherRuleSyncTimer = null;
+  const syncWeatherRulesToEsp = () => {
+    syncAppConfigToCloud();
+    if (!state.simMode && mqttConnected) {
+      publishMqtt('system/config', buildSystemConfigPayload());
+    }
+  };
+
   document.getElementById('rainThreshSlider').addEventListener('input', (e) => {
     state.rules.rainThreshold = Number(e.target.value);
     saveState();
     renderWeather();
     renderSettings();
     renderOverview();
+    clearTimeout(weatherRuleSyncTimer);
+    weatherRuleSyncTimer = setTimeout(syncWeatherRulesToEsp, 300);
   });
 
   ['ruleSkipRain', 'ruleHotBoost', 'ruleCoolReduce', 'ruleMiddayGuard'].forEach((id) => {
@@ -547,6 +588,7 @@ function initEvents() {
       state.rules.coolReduce = document.getElementById('ruleCoolReduce').checked;
       state.rules.middayGuard = document.getElementById('ruleMiddayGuard').checked;
       saveState();
+      syncWeatherRulesToEsp();
       renderWeather();
       renderSettings();
       renderOverview();
@@ -797,6 +839,7 @@ function initEvents() {
     }
 
     state.simMode = false;
+    state.rememberMe = Boolean(document.getElementById('loginRememberMe')?.checked);
     state.mqttConfig = {
       ...state.mqttConfig,
       brokerUrl,

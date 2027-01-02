@@ -103,7 +103,11 @@ function setValveSmartMode(zone, targetSmart, onDone) {
       return;
     }
     zone.smartMode = true;
-    if (state.mode === 'manual') state.mode = 'auto';
+    const modeChanged = state.mode === 'manual';
+    if (modeChanged) {
+      state.mode = 'auto';
+      publishMqtt('mode/set', { mode: state.mode });
+    }
     publishMqtt(`zone/${zone.id}/mode`, { smartMode: true });
     addLog('auto', `Van ${zone.id} (${zone.name}): bật chế độ Tự động thông minh.`, `Valve ${zone.id} (${zName}): switched to Smart Auto.`);
     showToast(isEn ? `Valve ${zone.id}: switched to Smart Auto` : `Van ${zone.id}: đã chuyển sang Tự động thông minh`);
@@ -123,7 +127,11 @@ function setValveSmartMode(zone, targetSmart, onDone) {
     requireSlide: true,
     onConfirm: () => {
       zone.smartMode = false;
-      if (state.mode === 'manual') state.mode = 'schedule';
+      const modeChanged = state.mode === 'manual';
+      if (modeChanged) {
+        state.mode = 'schedule';
+        publishMqtt('mode/set', { mode: state.mode });
+      }
       const added = ensureDefaultSchedulesForZone(zone);
       if (added > 0) {
         publishSchedulesToEsp();
@@ -340,6 +348,7 @@ function deleteValveById(zoneId) {
       state.schedules = state.schedules.filter((s) => s.zoneId !== zoneId);
       delete plantUiDrafts[zoneId];
       publishSchedulesToEsp();
+      publishHardwareConfigToEsp();
       addLog('valve', `Đã xóa Van ${z.id} (${z.name}).`, `Deleted Valve ${z.id} (${z.name}).`);
       showToast(isEn ? `Deleted "${z.name}"` : `Đã xóa "${z.name}"`);
       saveState();
@@ -644,6 +653,10 @@ function renderValveSettingsModalBody() {
 
   body.querySelector('#modalCalDryBtn')?.addEventListener('click', () => {
     const isEn = getLang() === 'en';
+    if (!state.simMode && (!mqttConnected || !state.esp.online)) {
+      showToast(t('valve.offlineBlockToast'), 'error');
+      return;
+    }
     publishMqtt(`zone/${z.id}/calibrate`, { action: 'capture_dry' });
     if (state.simMode) {
       const drySample = 3140;
@@ -669,6 +682,10 @@ function renderValveSettingsModalBody() {
 
   body.querySelector('#modalCalWetBtn')?.addEventListener('click', () => {
     const isEn = getLang() === 'en';
+    if (!state.simMode && (!mqttConnected || !state.esp.online)) {
+      showToast(t('valve.offlineBlockToast'), 'error');
+      return;
+    }
     publishMqtt(`zone/${z.id}/calibrate`, { action: 'capture_wet' });
     if (state.simMode) {
       const wetSample = 1180;
@@ -693,6 +710,10 @@ function renderValveSettingsModalBody() {
   });
 
   body.querySelector('#modalCalResetBtn')?.addEventListener('click', () => {
+    if (!state.simMode && (!mqttConnected || !state.esp.online)) {
+      showToast(t('valve.offlineBlockToast'), 'error');
+      return;
+    }
     z.soilDryRaw = DEFAULT_SOIL_DRY_RAW;
     z.soilWetRaw = DEFAULT_SOIL_WET_RAW;
     if (state.simMode) z.soilRaw = simRawFromZone(z);
@@ -914,12 +935,19 @@ function renderValveSettingsModalBody() {
       confirmText: isEn ? 'Slide to apply valve settings' : 'Trượt để áp dụng cài đặt van',
       requireSlide: true,
       onConfirm: () => {
+        const prevRelayGpio = Number(z.relayGpio || 0);
+        const prevHasSensor = z.hasSensor !== false;
+        const prevSensorGpio = prevHasSensor ? Number(z.sensorGpio || 0) : null;
         const cleanZoneName = String(draft.name || '').trim() || z.name;
         z.name = cleanZoneName;
         z.relayGpio = Number(draft.relayGpio || z.relayGpio || ESP32_RELAY_GPIOS[0]);
         z.hasSensor = Boolean(draft.hasSensor);
         z.sensorGpio = z.hasSensor ? Number(draft.sensorGpio || ESP32_SENSOR_ADC1_GPIOS[0]) : null;
         z.gpioPin = `GPIO ${z.relayGpio}`;
+        const hwChanged =
+          z.relayGpio !== prevRelayGpio ||
+          z.hasSensor !== prevHasSensor ||
+          z.sensorGpio !== prevSensorGpio;
 
         if (!z.hasSensor) {
           z.smartMode = false;
@@ -964,6 +992,9 @@ function renderValveSettingsModalBody() {
 
         if (!z.hasSensor) {
           publishSchedulesToEsp();
+        }
+        if (hwChanged) {
+          publishHardwareConfigToEsp();
         }
 
         draft.plantDirty = false;
